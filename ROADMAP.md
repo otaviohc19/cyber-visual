@@ -13,5 +13,5 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 - [ ] **Cartão de compartilhamento** (Open Graph) com imagem para o link no LinkedIn e no WhatsApp.
 
 ## Acabamento
-- [ ] Corrigir as 12 sobreposições de etiquetas nos diagramas: controles 2/8/9, ransomware 8–10, rede 8, ia 3, mfa 5, vuln 6/8, entra 4.
+- [x] Corrigir as 12 sobreposições de etiquetas nos diagramas (feito em 02/12/2026).
 - [ ] Teste do Lighthouse (desempenho e acessibilidade).

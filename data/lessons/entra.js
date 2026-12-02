@@ -25,7 +25,7 @@
     pos: {
       ana:  B(-26, -9,  2.2, 2.2, 30, 'blue',   'user',   'Ana (funcionária)'),
       gst:  B(-24,  2,  2.2, 2.2, 30, 'slate',  'user',   'Parceiro (convidado)'),
-      atk:  B(-21, 13,  2.2, 2.2, 34, 'red',    'hood',   'Atacante'),
+      atk:  B(-25, 13,  2.2, 2.2, 34, 'red',    'hood',   'Atacante'),
       ad:   B(-8,  14,  2.4, 2.4, 40, 'slate',  'server', 'AD local'),
       sync: B(-2,   8,  2,   2,   30, 'slate',  'switch', 'Entra Connect'),
       eid:  B(-4,  -4,  2.6, 2.6, 48, 'violet', 'key',    'Microsoft Entra ID'),

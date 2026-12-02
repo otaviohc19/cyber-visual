@@ -23,7 +23,7 @@
     pos: {
       atk:   B(-12, -16, 2.2, 2.2, 38, 'red',    'hood',   'Atacante'),
       fake:  B(-6,  -14, 2.2, 2.2, 36, 'red',    'server', 'Login falso'),
-      fido:  B(-15, -5, 1.6, 1.6, 20, 'green',  'key',    'Chave FIDO2'),
+      fido:  B(-14, -2, 1.6, 1.6, 20, 'green',  'key',    'Chave FIDO2'),
       ana:   B(-22,   2, 2.2, 2.2, 32, 'slate',  'user',   'Ana'),
       cel:   B(-18,   8, 1.6, 1.6, 22, 'slate',  'phone',  'Celular da Ana'),
       op:    B(-8,   14, 2.2, 2.2, 32, 'amber',  'phone',  'Operadora'),

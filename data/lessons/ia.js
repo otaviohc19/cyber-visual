@@ -25,7 +25,7 @@
     pos: {
       cli:   B(-27, -8,  2.2, 2.2, 30, 'blue',   'user',   'Cliente'),
       atk:   B(-25,  2,  2.2, 2.2, 36, 'red',    'hood',   'Atacante'),
-      rev:   B(-21, 12,  2.2, 2.2, 32, 'slate',  'globe',  'Avaliações de produtos'),
+      rev:   B(-22, 16,  2.2, 2.2, 32, 'slate',  'globe',  'Avaliações de produtos'),
       guard: B(-10,  2,  1.6, 2.6, 46, 'green',  'shield', 'Guardrails'),
       bot:   B(-4,  -4,  2.4, 2.4, 44, 'violet', 'ai',     'Assistente da loja'),
       llm:   B(0,  -12,  2.4, 2.4, 50, 'violet', 'server', 'Modelo (LLM)'),

@@ -41,10 +41,10 @@
       pc2:  B(-4,   4.6,  2.2, 2.2, 30, 'slate',  'pc',     'PC Bruno'),
       ifw:  B(6.5,  0,  1.2, 2.4, 36, 'amber',  'wall',   'FW interno'),
       fs:   B(11.5, 2,  2.4, 2.4, 50, 'blue',   'server', 'Arquivos'),
-      dc:   B(15.5, -2, 2.4, 2.4, 50, 'violet', 'key',    'AD (logins)'),
+      dc:   B(18.5, -3, 2.4, 2.4, 50, 'violet', 'key',    'AD (logins)'),
       soc:  B(5,  -11,  2.6, 2.6, 42, 'violet', 'eye',    'SIEM / SOC'),
-      bkp:  B(12,  13,  2.4, 2.4, 42, 'blue',   'db',     'Backup'),
-      cld:  B(16,   9,  2.2, 2.2, 34, 'green',  'cloud',  'Cópia offsite')
+      bkp:  B(11, 15.5, 2.4, 2.4, 42, 'blue',   'db',     'Backup'),
+      cld:  B(17.5, 12.5, 2.2, 2.2, 34, 'green',  'cloud',  'Cópia offsite')
     },
     zones: [
       { id: 'inet', lb: 'INTERNET',   c: 'red',    ids: ['web', 'atk'] },

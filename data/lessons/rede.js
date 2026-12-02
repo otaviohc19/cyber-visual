@@ -33,7 +33,7 @@
       loja:  B(10,  -4,  2.4, 2.4, 46, 'blue',   'server', 'Loja (real)'),
       fake:  B(14,  10,  2.2, 2.2, 40, 'red',    'server', 'Loja falsa'),
       open:  B(16,   0,  2.2, 2.2, 34, 'slate',  'globe',  'DNS abertos'),
-      bot:   B(20,  -8,  2.2, 2.2, 36, 'red',    'hood',   'Botnet')
+      bot:   B(21, -14,  2.2, 2.2, 36, 'red',    'hood',   'Botnet')
     },
     zones: [
       { id: 'lan',  lb: 'REDE DA EMPRESA', c: 'blue', ids: ['rogue', 'ap', 'ana', 'bruno', 'atk', 'sw', 'dns', 'gw'] },

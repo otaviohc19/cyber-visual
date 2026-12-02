@@ -699,6 +699,11 @@ kbd { font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--line); border
   .inb { display: none; }
 }
 
+/* trilha como gaveta fora da aula (início, certificações, simulado), em qualquer largura */
+body.side-float .side { display: block; position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-height: none; z-index: 50; background: var(--bg); border-right: 1px solid var(--line); padding: 16px 10px; transform: translateX(-102%); transition: transform .25s; }
+body.side-float.drawer .side { transform: none; }
+body.side-float.drawer .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(5, 10, 18, .45); }
+
 /* ---------- responsivo ---------- */
 .scrim { display: none; }
 @media (max-width: 1499px) {

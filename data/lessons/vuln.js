@@ -32,11 +32,11 @@
       pt:   B(-3,  -16, 2,   2,   32, 'amber',  'hood',   'Pentest / bug bounty'),
       vpn:  B(4,  -10,  2.2, 2.2, 38, 'blue',   'lock',   'VPN'),
       web:  B(9,  -15, 2.2, 2.2, 42, 'blue',   'server', 'Site'),
-      erp:  B(12,  -2,  2.2, 2.2, 42, 'blue',   'server', 'ERP'),
-      pcs:  B(8,    6,  2.2, 2.2, 30, 'slate',  'pc',     'PCs (180)'),
+      erp:  B(13.5, -0.5,  2.2, 2.2, 42, 'blue',   'server', 'ERP'),
+      pcs:  B(8,   10,  2.2, 2.2, 30, 'slate',  'pc',     'PCs (180)'),
       leg:  B(18,   4,  2.2, 2.2, 40, 'slate',  'server', 'Sistema legado'),
       lab:  B(24,  -8,  2,   2,   34, 'slate',  'server', 'Servidor de testes'),
-      stg:  B(18,  14,  2,   2,   34, 'green',  'server', 'Homologação')
+      stg:  B(19,  18,  2,   2,   34, 'green',  'server', 'Homologação')
     },
     zones: [
       { id: 'seg',  lb: 'SEGURANÇA',    c: 'violet', ids: ['inv', 'scan', 'mgr'] },

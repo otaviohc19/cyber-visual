@@ -34,7 +34,7 @@
       srv:   B(7,    0,  2.4, 2.4, 52, 'blue',   'server', 'Servidor'),
       mon:   B(12,  -6,  2.2, 2.2, 38, 'violet', 'eye',    'Monitoramento'),
       bkp:   B(13,   4,  2.2, 2.2, 40, 'blue',   'db',     'Backup'),
-      pol:   B(3,   11,  2,   2,   30, 'violet', 'doc',    'Política')
+      pol:   B(-1,  12,  2,   2,   30, 'violet', 'doc',    'Política')
     },
     zones: [
       { id: 'rua',  lb: 'RUA',                c: 'red',    ids: ['intr', 'sign'] },

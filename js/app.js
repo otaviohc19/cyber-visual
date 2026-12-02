@@ -229,6 +229,12 @@
     S.view = v;
     document.querySelectorAll('#tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     document.body.classList.toggle('at-home', v === 'home');
+    /* Fora da aula, a trilha sai do layout (que fica escondido) e vira uma gaveta aberta pelo ☰. */
+    const sd = $('#side'), float = v !== 'learn';
+    if (float && sd.parentNode !== document.body) document.body.appendChild(sd);
+    if (!float && sd.parentNode !== $('#app')) $('#app').prepend(sd);
+    document.body.classList.toggle('side-float', float);
+    if (was !== v) drawer(false);
     $('#app').hidden = v !== 'learn';
     $('#secplus').hidden = v !== 'secplus';
     $('#home').hidden = v !== 'home';
@@ -264,8 +270,10 @@
   /* Tela larga: o botão recolhe/mostra a trilha. Tela menor: abre a trilha como gaveta. */
   if (store.get('sidecol', false)) document.body.classList.add('sidecol');
   $('#menuB').onclick = () => {
-    if (window.innerWidth >= 1500) { const c = document.body.classList.toggle('sidecol'); store.set('sidecol', c); }
-    else drawer(!document.body.classList.contains('drawer'));
+    if (window.innerWidth >= 1500 && S.view === 'learn') { const c = document.body.classList.toggle('sidecol'); store.set('sidecol', c); return; }
+    const open = !document.body.classList.contains('drawer');
+    if (open && !$('#side').innerHTML) side();
+    drawer(open);
   };
   $('#scrim').onclick = () => drawer(false);
 
