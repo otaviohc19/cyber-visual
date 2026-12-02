@@ -67,14 +67,25 @@ jobs:
             exit 1
           fi
       - name: Criar o projeto no Pages (só na primeira vez)
-        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || echo "Projeto já existe."
+        run: |
+          if out=$(npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main 2>&1); then
+            echo "$out"
+          elif echo "$out" | grep -qi "already exists"; then
+            echo "Projeto já existe."
+          else
+            echo "$out"
+            echo "::error::Não foi possível criar o projeto no Cloudflare Pages. Confira se o token tem a permissão Cloudflare Pages: Edit."
+            exit 1
+          fi
       - name: Publicar
         id: deploy
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
+          set -o pipefail
           npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch="$BRANCH" --commit-hash="$GITHUB_SHA" --commit-dirty=true | tee deploy.log
           url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' deploy.log | tail -1)
+          if [ -z "$url" ]; then echo "::error::O deploy não informou o endereço publicado."; exit 1; fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Publicado: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Comentar a prévia no pull request
