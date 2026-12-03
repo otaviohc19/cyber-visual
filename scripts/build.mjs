@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
-const PUBLIC = ['index.html', 'favicon.svg', 'css', 'js', 'data'];
+const PUBLIC = ['index.html', 'favicon.svg', 'og.png', 'css', 'js', 'data'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Cyber Visual — scripts/og-card.html
+     Molde da imagem de compartilhamento (og.png, 1200×630). Não vai para o site.
+     Para gerar de novo: sirva a pasta do projeto (python3 -m http.server 8765),
+     abra http://localhost:8765/scripts/og-card.html numa janela de 1200×630
+     e salve um screenshot da página inteira como og.png na raiz do projeto. -->
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/app.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { background: radial-gradient(900px 520px at 85% 40%, #12304a 0%, transparent 60%), radial-gradient(700px 500px at 0% 100%, #0f2a22 0%, transparent 60%), var(--bg); }
+  .card { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 540px 1fr; }
+  .txt { padding: 58px 0 54px 60px; display: flex; flex-direction: column; }
+  .logo { display: flex; align-items: center; gap: 14px; font: 700 34px var(--font); letter-spacing: -.02em; color: var(--ink); }
+  .logo b { color: var(--ok); }
+  h1 { font: 700 47px/1.1 var(--font); letter-spacing: -.035em; margin: 38px 0 18px; color: var(--ink); }
+  h1 em { font-style: normal; color: var(--ok); }
+  p { font: 500 20px/1.45 var(--font); color: var(--ink2); margin: 0; max-width: 450px; }
+  .chips { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chips span { font: 600 16px var(--mono); padding: 6px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--ink2); }
+  .chips span.k { color: var(--vio); background: var(--viobg); border-color: transparent; }
+  .vis { position: relative; }
+  .vis svg { position: absolute; left: -25px; top: 0; width: 700px; height: 600px; }
+  .url { position: absolute; right: 40px; bottom: 30px; font: 500 18px var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="txt">
+    <div class="logo"><svg width="52" height="52" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 6.5v8.6C4 22.4 9.1 28 16 30c6.9-2 12-7.6 12-14.9V6.5Z" fill="#e6edf7"/><path d="m16 9 6 3.4v6.8L16 22.6l-6-3.4v-6.8Z" fill="#2fd189"/><path d="m16 9 6 3.4-6 3.4-6-3.4Z" fill="#8ff0c2"/><path d="M16 15.8v6.8l-6-3.4v-6.8Z" fill="#1f9d66"/></svg><span>Cyber<b>Visual</b></span></div>
+    <h1>Aprenda cibersegurança <em>vendo o ataque acontecer</em>.</h1>
+    <p>Curso visual e gratuito, em português: diagramas animados passo a passo, console simulado e simulado de prova. 29 lições, do zero às certificações.</p>
+    <div class="chips"><span class="k">Security+</span><span class="k">ISC2 CC</span><span class="k">SC-900</span><span class="k">CySA+</span></div>
+  </div>
+  <div class="vis"><svg id="sv" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="url">cyber-visual.pages.dev</div>
+</div>
+<script src="../data/course.js"></script>
+<script src="../data/lessons/ransomware.js"></script>
+<script src="../js/iso.js"></script>
+<script>
+  /* Um passo real da lição de ransomware: o ataque contido pelas camadas de defesa. */
+  const L = LESSONS.ransomware, sc = new ISO.Scene(document.getElementById('sv'));
+  sc.setLesson(L);
+  sc.render(L.steps[9].scene);
+</script>
+</body>
+</html>

@@ -54,7 +54,7 @@
 
     exam: {
       items: [
-        '<b>Service Trust Portal</b>: relatórios de auditoria, certificações e documentos de conformidade da própria Microsoft. <b>Princípios de privacidade</b> da Microsoft: controle, transparência, segurança, proteções legais fortes, nada de anúncios baseados no seu conteúdo e benefícios para você.',
+        '<b>Service Trust Portal</b>: relatórios de auditoria, certificações e documentos de conformidade da própria Microsoft. <b>Princípios de privacidade</b> da Microsoft, em quatro áreas: <b>controle</b> dos dados pelo cliente, <b>localização</b> (saber onde os dados ficam e como são usados), <b>segurança</b> em repouso e em trânsito e <b>defesa</b> dos dados contra pedidos de terceiros.',
         '<b>Compliance Manager</b> (no portal do Microsoft Purview) traz avaliações por regulamento, <b>ações de melhoria</b> e a <b>pontuação de conformidade</b>, que mede o progresso nessas ações, incluindo as que a Microsoft já cumpre.',
         'Classificação: <b>tipos de informações confidenciais</b> (como CPF e cartão) e <b>classificadores treináveis</b>. <b>Content explorer</b> mostra o que existe e onde; <b>Activity explorer</b> mostra o que as pessoas fizeram com esses dados.',
         '<b>Rótulos de confidencialidade</b> marcam e protegem (criptografia, marca d’água) e acompanham o arquivo; <b>políticas de rótulo</b> definem quem usa quais rótulos. <b>DLP</b> impede compartilhamento indevido. <b>Políticas de retenção</b> valem para locais inteiros; <b>rótulos de retenção</b>, para itens; um <b>registro</b> não pode ser alterado nem apagado.',
@@ -73,7 +73,7 @@
         k: 'con', short: 'Trust Portal', t: 'Confiar no provedor: Service Trust Portal',
         body: [
           'Antes de colocar dados de clientes no Microsoft 365, o comitê de segurança perguntou: como sei que a Microsoft protege a parte dela? O <b>Service Trust Portal</b> responde com documentos: relatórios de auditoria independentes, certificações (como ISO 27001 e SOC) e guias de conformidade da própria Microsoft.',
-          'A Microsoft também publica seus <b>princípios de privacidade</b>: <b>controle</b> do cliente sobre os dados, <b>transparência</b>, <b>segurança</b>, <b>proteções legais fortes</b>, <b>nada de publicidade</b> baseada no conteúdo do cliente e uso dos dados para <b>benefício</b> do próprio cliente.'
+          'A Microsoft também publica seus <b>princípios de privacidade</b>, organizados em quatro áreas: <b>você controla seus dados</b>, <b>sabe onde eles ficam</b> e como são usados, eles ficam <b>protegidos em repouso e em trânsito</b>, e a Microsoft <b>defende seus dados</b> de pedidos de terceiros, como os de governos.'
         ],
         tip: ['key', 'É a responsabilidade compartilhada de novo: o Service Trust Portal prova a parte da Microsoft; o Purview ajuda você a cuidar da sua.'],
         cap: 'O comitê consulta no Service Trust Portal os relatórios de auditoria da Microsoft.',
