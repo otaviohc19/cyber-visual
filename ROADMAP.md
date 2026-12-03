@@ -18,6 +18,13 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 - [x] Funciona offline e pode ser instalado como app (feito em 03/12/2026).
 - [x] Site preparado para o Cloudflare Web Analytics, sem cookies (falta ativar no painel do Cloudflare).
 
+## Laboratórios e gamificação
+- [x] **Módulo Linux**: 4 labs num terminal simulado, com missões, dicas e flags (feito em 03/12/2026).
+- [x] **Gamificação**: XP, níveis, sequência de dias, 17 conquistas e avisos (feito em 03/12/2026).
+- [ ] Trilha **Blue team**: caça a ameaças e resposta a incidentes em labs.
+- [ ] Trilha **Red team**: reconhecimento, enumeração e escalada de privilégio em ambiente simulado.
+- [ ] Ranking e sincronização entre aparelhos (exige contas e servidor; ver versão premium).
+
 ## Acabamento
 - [x] Corrigir as 12 sobreposições de etiquetas nos diagramas (feito em 02/12/2026).
 - [x] Teste do Lighthouse: contraste, nomes acessíveis, salto de layout, robots.txt e site empacotado (feito em 03/12/2026).

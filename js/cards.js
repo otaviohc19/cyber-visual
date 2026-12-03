@@ -52,7 +52,7 @@
     return out;
   }
   function restart(list) {
-    D.q = shuffle(list.slice()); D.n = list.length; D.ok = 0; D.miss = []; D.back = false; D.seen = 0;
+    D.q = shuffle(list.slice()); D.n = list.length; D.ok = 0; D.miss = []; D.back = false; D.seen = 0; D.scored = false;
     draw(true);
   }
   function flip() { D.back = !D.back; draw(); }
@@ -68,6 +68,11 @@
     const head = `<div class="fc-h"><div><small>Flashcards</small><h2 id="fcT">${esc(D.title)}</h2></div><button type="button" class="fc-x" data-fc="close" aria-label="Fechar">✕</button></div>`;
     if (!D.q.length) {
       const first = D.miss.length === 0;
+      if (!D.scored && window.CVGame) {
+        D.scored = true;
+        CVGame.award('fc:' + D.title + ':' + CVGame.today(), 15, 'Rodada de flashcards');
+        if (first && D.n >= 10) CVGame.bump('fcPerfect');
+      }
       d.innerHTML = head + `<div class="fc-end"><b>${first ? 'Você sabia todos!' : 'Rodada concluída'}</b>` +
         `<p>${D.n} ${D.n === 1 ? 'termo' : 'termos'} revisados${D.miss.length ? `. ${D.miss.length} precisaram de mais de uma tentativa.` : '.'}</p>` +
         `<div class="fc-act">${D.miss.length ? `<button type="button" class="hb sm pri" data-fc="again">Repetir os ${D.miss.length} difíceis</button>` : ''}` +

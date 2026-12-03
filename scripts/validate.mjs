@@ -18,7 +18,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const exists = f => fs.existsSync(path.join(ROOT, f));
 
 /* Executa os arquivos de dados num contexto isolado, como o navegador faria. */
-const ctx = { window: {} };
+const ctx = { window: {}, TextEncoder };
 vm.createContext(ctx);
 const run = f => { try { vm.runInContext(read(f), ctx, { filename: f }); } catch (e) { err(`${f}: ${e.message}`); } };
 
@@ -102,10 +102,40 @@ ids.forEach(id => {
   t.forEach(x => { if (!c[x] || typeof c[x] !== 'string') err(`${id}: termo "${x}" sem flashcard`); });
   Object.keys(c).forEach(x => { if (!t.includes(x)) err(`${id}: flashcard "${x}" não é termo-chave da lição`); });
 });
+/* Laboratórios (data/labs/<id>.js): roda a solução de cada missão no terminal simulado (js/shell.js)
+   e confere que a missão é concluída, na ordem, e que a anterior não conclui a próxima sem querer. */
+if (!srcs.includes('js/shell.js')) err('js/shell.js fora do index.html');
+else run('js/shell.js');
+const LABS = ctx.window.LABS || [], Shell = ctx.window.CVShell;
+let nTasks = 0;
+LABS.forEach(lab => {
+  const w = `lab ${lab.id}`;
+  if (!srcs.includes(`data/labs/${lab.id}.js`)) err(`${w}: fora do index.html`);
+  if (!lab.title || !lab.lede || !lab.tasks || !lab.tasks.length || !lab.cfg) return err(`${w}: faltam campos`);
+  if (!Shell) return;
+  const sh = new Shell(JSON.parse(JSON.stringify(lab.cfg)));
+  lab.tasks.forEach((t, k) => {
+    nTasks++;
+    if (!t.t || !t.d || !t.hint || !t.sol || typeof t.ok !== 'function') return err(`${w}, missão ${k + 1}: faltam campos`);
+    const sols = [].concat(t.sol);
+    let c = null;
+    sols.forEach(line => {
+      const m = /^submit\s+(.+)$/.exec(line);
+      c = m ? { line, flag: m[1].trim(), sh, ok: true, code: 0, out: '', err: '', argv: [] } : Object.assign(sh.exec(line), { sh });
+      if (!m) c.ok = c.code === 0;
+    });
+    let pass = false;
+    try { pass = !!t.ok(c); } catch (e) { err(`${w}, missão ${k + 1}: ok() lançou ${e.message}`); }
+    if (!pass) err(`${w}, missão ${k + 1} (“${t.t}”): a solução “${sols.join(' ; ')}” não conclui a missão (saída: ${(c.err || c.out || '').slice(0, 120)})`);
+    const nx = lab.tasks[k + 1];
+    if (nx && !nx.flag) { try { if (nx.ok(c)) err(`${w}: a solução da missão ${k + 1} já conclui a missão ${k + 2}`); } catch (e) { /* ok */ } }
+  });
+});
+
 (C && C.certs || []).forEach(c => c.domains.forEach(d => d.lessons.forEach(l => { if (!LES[l]) err(`${c.short} ${d.code}: lição "${l}" não existe`); })));
 
 if (errs.length) {
   console.error(`✗ ${errs.length} problema(s):\n` + errs.map(e => '  - ' + e).join('\n'));
   process.exit(1);
 }
-console.log(`✓ ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos (${PBQ.length} práticas).`);
+console.log(`✓ ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos (${PBQ.length} práticas); ${LABS.length} labs com ${nTasks} missões resolvidos no terminal simulado.`);

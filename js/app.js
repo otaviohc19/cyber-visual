@@ -134,7 +134,7 @@
     $('#learn').innerHTML = L.learn.map(x => `<li class="${i >= x.at ? 'ok' : ''}"><i></i>${esc(x.t)}</li>`).join('');
 
     term.step(L, i, s);
-    if (i === N - 1 && !done[L.id]) { done[L.id] = true; store.set('done', done); side(); }
+    if (i === N - 1 && !done[L.id]) { done[L.id] = true; store.set('done', done); side(); if (window.CVGame) CVGame.award('les:' + L.id, 50, 'Lição concluída'); }
     document.title = `${s.t} · ${L.title} · Cyber Visual`;
   }
 
@@ -271,10 +271,12 @@
     $('#secplus').hidden = v !== 'secplus';
     $('#home').hidden = v !== 'home';
     $('#quiz').hidden = v !== 'quiz';
+    $('#labs').hidden = v !== 'labs';
     if (v !== 'quiz' && window.CVQuiz) CVQuiz.hide();
     heroRun(v === 'home');
     if (v === 'home') { home(); history.replaceState(null, '', location.pathname + location.search); document.title = 'Cyber Visual · aprenda cibersegurança vendo'; }
     else if (v === 'quiz') { CVQuiz.show(); document.title = 'Simulado · Cyber Visual'; history.replaceState(null, '', '#simulado'); }
+    else if (v === 'labs') { CVLabs.show(labSel); document.title = (labSel ? CVLabs.title(labSel) + ' · Labs' : 'Labs') + ' · Cyber Visual'; history.replaceState(null, '', labSel ? '#lab-' + labSel : '#labs'); }
     else if (v === 'secplus') { certs(); document.title = 'Certificações · Cyber Visual'; history.replaceState(null, '', certSel === 'secplus' ? '#security-plus' : '#cert-' + certSel); }
     else {
       if (!S.les && !want) resume();
@@ -291,7 +293,8 @@
     const l = store.get('last', null);
     if (l && LES[l.id]) go(l.id, l.i); else go(ready[0].id, 0);
   }
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled) view(b.dataset.v); });
+  let labSel = null;
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; if (b.dataset.v === 'labs') labSel = null; view(b.dataset.v); });
 
   $('#themeB').onclick = () => {
     const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -353,6 +356,10 @@
         .map(([k, t, d], n) => `<article class="h-feat"><span class="h-fi f${n}">${ico(k)}</span><h3>${t}</h3><p>${d}</p></article>`).join('') +
       `</div><div class="h-tourcall"><span>Quer ver tudo isso na tela do curso?</span><button type="button" class="hb ghost sm" data-act="tour">${ico('play', 'hi sm')} Fazer o tour guiado · 1 min</button></div></section>`;
 
+    if (window.LABS && LABS.length) {
+      h += `<section class="h-sec h-labs"><div class="h-lab"><div><small>Laboratórios</small><h2>Mão no terminal</h2><p>${LABS.length} labs de Linux num servidor simulado: leia logs, ache a força bruta, corrija permissões, cace um minerador escondido e envie a flag. Cada missão vale XP, e o 🔥 conta seus dias seguidos de estudo.</p>` +
+        `<a class="hb pri" href="#labs">Abrir os labs →</a></div><pre class="h-labt" aria-hidden="true"><span class="lt-p">ana@srv-web:~$</span> grep "Failed" /var/log/auth.log | wc -l\n22\n<span class="lt-p">ana@srv-web:~$</span> sudo ss -tunap | grep 4444\ntcp ESTAB 10.0.20.5:51514 198.51.100.23:4444 <span class="t-r">kworkerd</span>\n<span class="lt-p">ana@srv-web:~$</span> submit CV{...}\n<span class="t-g">✓ Lab concluído! +50 XP</span></pre></div></section>`;
+    }
     h += `<section class="h-sec"><header class="h-hd"><small>A trilha</small><h2>Do primeiro conceito à certificação</h2><p>Seis módulos na ordem dos domínios do Security+ e um dedicado à Microsoft (SC-900). Comece do início ou pule direto para o tema que você precisa.</p></header><div class="h-mods">` +
       C.modules.map((m, mi) => {
         const ls = all.filter(l => l.mi === mi);
@@ -437,8 +444,10 @@
     { el: () => $('#exam'), t: 'Na prova', d: 'O que deste assunto cai no Security+, com os <b>termos-chave</b> para revisar.' },
     { el: () => $('#tabs [data-v="secplus"]'), t: 'Certificações', d: 'Security+, ISC2 CC, SC-900 e CySA+: os domínios de cada prova, o peso de cada um e as lições que servem para cada parte.' },
     { el: () => (getComputedStyle($('#srch')).display === 'none' ? $('#srchB') : $('#srch')), t: 'Busca', d: 'Procure qualquer assunto: lições, passos, termos-chave e certificações. Atalho: <kbd>/</kbd> ou <kbd>Ctrl</kbd>+<kbd>K</kbd>.' },
+    { el: () => $('#tabs [data-v="labs"]'), t: 'Labs', d: 'Missões práticas num terminal Linux simulado: você digita comandos de verdade para investigar logs, permissões e processos, e ganha flags.' },
+    { el: () => $('#xpB'), t: 'XP, nível e sequência', d: 'Lições, simulados, labs, flashcards e revisões dão <b>XP</b>. O 🔥 conta os dias seguidos de estudo. Clique para ver seu nível e as conquistas.' },
     { el: () => $('#tabs [data-v="quiz"]'), t: 'Simulado', d: 'Quando quiser se testar: questões no estilo das provas, por certificação, módulo ou lição, em modo treino ou com cronômetro.' },
-    { el: () => $('#tourB'), t: 'Rever o tour', d: 'Esqueceu algo? Este botão abre o tour de novo quando você quiser. Bons estudos!', last: 'Começar a estudar' }
+    { el: () => ($('#tourB').offsetWidth ? $('#tourB') : null), t: 'Rever o tour', d: 'Esqueceu algo? Este botão abre o tour de novo quando você quiser. Bons estudos!', last: 'Começar a estudar' }
   ];
   const tour = new CVTour({
     steps: TOUR.map(s => Object.assign({}, s, { d: '' })),
@@ -458,6 +467,9 @@
     const h = location.hash.slice(1);
     if (!h || h === 'inicio') return view('home');
     if (h === 'simulado') return view('quiz');
+    if (h === 'labs') { labSel = null; return view('labs'); }
+    const lb = /^lab-([a-z0-9]+)$/.exec(h);
+    if (lb && CVLabs.has(lb[1])) { labSel = lb[1]; S.view = null; return view('labs'); }
     if (h === 'security-plus' || h === 'certificacoes') { certSel = 'secplus'; return view('secplus'); }
     const c = /^cert-([a-z0-9]+)$/.exec(h);
     if (c && CERTS.some(x => x.id === c[1])) { certSel = c[1]; return view('secplus'); }
@@ -493,6 +505,8 @@
   if (CVLoad.lazy && 'serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('/sw.js').catch(() => {}), 2500));
   if (window.CVQuiz) CVQuiz.init(window.CV);
   if (window.CVCards) CVCards.init(window.CV);
+  if (window.CVLabs) CVLabs.init(window.CV);
+  if (window.CVGame) CVGame.init(Object.assign({ done }, window.CV));
   if (window.CVCert) CVCert.init(Object.assign({ done }, window.CV));
   route();
 })();

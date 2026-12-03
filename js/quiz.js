@@ -115,7 +115,7 @@
       if (!right(k)) { if (!e) add++; rv[id] = { lvl: 0, due: t0 + STEPS[0] * DAY, miss: ((e && e.miss) || 0) + 1 }; }
       else if (e && e.due <= now) {
         /* só conta como revisão quando a questão já estava na data: acertar no mesmo dia não vale */
-        if (e.lvl >= STEPS.length - 1) { delete rv[id]; out++; }
+        if (e.lvl >= STEPS.length - 1) { delete rv[id]; out++; if (window.CVGame) { CVGame.award('rev:' + id + ':' + CVGame.today(), 15, 'Questão dominada'); CVGame.bump('revOut'); } }
         else { e.lvl++; e.due = t0 + STEPS[e.lvl] * DAY; }
       }
     });
@@ -228,6 +228,7 @@
     hist.unshift({ t: s ? s.long : run.src, src: run.src, ok, n: run.ids.length, mode: run.mode, sec: elapsed(), at: Date.now() });
     store.set('quizHist', hist.slice(0, 12));
     run.rv = revUpdate();
+    if (window.CVGame && ok) CVGame.award('quiz:' + run.at, ok * 2 + (run.ids.length >= 10 && ok / run.ids.length >= 0.8 ? 20 : 0), `Simulado: ${ok} de ${run.ids.length}`);
     save();
     render();
     window.scrollTo(0, 0);

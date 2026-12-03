@@ -15,14 +15,15 @@
   const KIND = {
     cert: { g: 'Certificações', l: 'Certificação', w: 9 },
     quiz: { g: 'Simulado', l: 'Simulado', w: 8 },
+    lab: { g: 'Laboratórios', l: 'Lab', w: 7 },
     dom: { g: 'Domínios das provas', l: 'Domínio', w: 5 },
     mod: { g: 'Módulos', l: 'Módulo', w: 6 },
     les: { g: 'Lições', l: 'Lição', w: 8 },
     term: { g: 'Termos-chave', l: 'Termo', w: 6 },
     step: { g: 'Passos das lições', l: 'Passo', w: 2 }
   };
-  const ORDER = ['cert', 'quiz', 'les', 'term', 'mod', 'dom', 'step'];
-  const MAX = { cert: 4, quiz: 4, les: 5, term: 4, mod: 3, dom: 4, step: 6 };
+  const ORDER = ['cert', 'quiz', 'les', 'lab', 'term', 'mod', 'dom', 'step'];
+  const MAX = { cert: 4, quiz: 4, les: 5, lab: 4, term: 4, mod: 3, dom: 4, step: 6 };
 
   /* ---------- índice ---------- */
   const IDX = [];
@@ -41,6 +42,7 @@
       const ls = m.lessons.filter(l => CV.LES[l.id]);
       if (ls.length) add('mod', m.n + '. ' + m.t, ls.length + ' lições', ls.map(l => l.t).join(' · '), () => CV.lesson(ls[0].id, 0));
     });
+    (window.LABS || []).forEach(l => add('lab', l.title, 'Lab ' + l.n + ' · Linux · ' + l.tasks.length + ' missões', [l.lede, 'linux terminal comandos laboratório', l.cmds.join(' '), l.tasks.map(t => t.t + ' ' + t.d)], () => { location.hash = '#lab-' + l.id; }));
     const seenTerm = new Set();
     CV.all.filter(l => l.ready).forEach(l => {
       const L = CV.LES[l.id];
@@ -111,7 +113,8 @@
     mod: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
     les: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2ZM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/>',
     term: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>',
-    step: '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3Z"/>'
+    step: '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3Z"/>',
+    lab: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>'
   };
   const ico = k => `<span class="sr-ic k-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
 

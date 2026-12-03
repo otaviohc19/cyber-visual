@@ -126,6 +126,7 @@
     const name = await ask(s);
     if (!name) return;
     const cv = await draw(name, s);
+    if (window.CVGame && CVGame.award('cert:' + id, 100, 'Certificado ' + s.c.short)) CVGame.bump('certs');
     cv.toBlob(b => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b);
@@ -136,7 +137,7 @@
   }
 
   /* ---------- exportar e importar o progresso ---------- */
-  const KEYS = ['done', 'last', 'tourSeen', 'sidecol', 'theme', 'quizHist', 'quizSeen', 'quizCfg', 'quizRun', 'review', 'certName'];
+  const KEYS = ['done', 'last', 'tourSeen', 'sidecol', 'theme', 'quizHist', 'quizSeen', 'quizCfg', 'quizRun', 'review', 'certName', 'game', 'labs'];
   function exportProgress() {
     const data = {};
     KEYS.forEach(k => { try { const v = localStorage.getItem('cv-' + k); if (v != null) data[k] = v; } catch (e) { /* ignora */ } });
