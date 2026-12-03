@@ -165,6 +165,8 @@
   /* Tab: completa o nome do comando (1ª palavra) ou de arquivo/pasta. */
   function complete(inp) {
     const v = inp.value, m = /(\S*)$/.exec(v), w = m[1], first = !/\s/.test(v.trim()) && !v.endsWith(' ');
+    /* linha vazia: não lista os ~45 comandos (polui a tela); help faz isso */
+    if (!v.trim()) return;
     let opts;
     if (first) opts = Object.keys(CVShell.HELP).concat(['submit']).filter(c => c.startsWith(w)).map(c => c + ' ');
     else {
