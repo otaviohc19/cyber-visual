@@ -9,8 +9,16 @@ const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
 const CACHE = 'cv-' + VERSION;
 
+/* Logo depois de um deploy, a borda do Cloudflare pode responder a página (HTML) no lugar de um
+   arquivo novo que ainda não chegou nela. Guardar isso quebraria o site offline, então cada arquivo
+   é conferido: se um .js/.css/.json vier como HTML, a instalação falha e é tentada de novo depois. */
+const TYPES = { js: 'javascript', css: 'css', json: 'json', webmanifest: 'manifest+json', png: 'image/png', svg: 'image/svg' };
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => fetch(u, { cache: 'no-cache' }).then(r => {
+    const ext = (u.match(/\.([a-z]+)$/) || [])[1], want = TYPES[ext], ct = r.headers.get('content-type') || '';
+    if (!r.ok || (want && !ct.includes(want))) throw new Error('resposta inesperada para ' + u);
+    return c.put(u, r);
+  })))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cv-') && k !== CACHE).map(k => caches.delete(k)))));
