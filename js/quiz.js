@@ -3,6 +3,8 @@
    Fontes: uma certificação (sorteio proporcional ao peso de cada domínio), um módulo ou uma lição.
    Modos: Treino (corrige a cada questão) e Prova (cronômetro, correção no fim).
    O simulado em andamento e o histórico ficam no localStorage (cv-quizRun, cv-quizHist, cv-quizSeen).
+   Caderno de erros (cv-review): toda questão errada volta para revisão depois de 1, 3 e 7 dias;
+   acertando as três revisões, ela sai do caderno. Errar de novo recomeça a contagem.
    js/app.js chama CVQuiz.init(api) antes de tratar o endereço. */
 (function () {
   'use strict';
@@ -62,6 +64,10 @@
       const L = API.LES[id];
       return { kind, id, t: L.title, long: 'Lição: ' + L.title, sub: 'Lição', groups: [{ key: id, t: L.title, w: 1, ids: byLesson[id] }], weighted: false, pbq: pbqOf([id]), gkey: () => id };
     }
+    if (kind === 'rev') {
+      const ids = Object.keys(revAll()), ls = [...new Set(ids.map(x => Q[x].l))];
+      return { kind, id, t: 'Caderno de erros', long: 'Revisão do caderno de erros', sub: 'Revisão', groups: ls.length ? ls.map(l => ({ key: l, t: API.LES[l].title, w: 1, ids: ids.filter(x => Q[x].l === l) })) : [{ key: '-', t: 'Revisão', w: 1, ids: [] }], weighted: false, pbq: [], gkey: l => l };
+    }
     if (kind === 'pbq') {
       const ls = [...new Set(PB.map(x => Q[x].l))];
       return { kind, id, t: 'Questões práticas', long: 'Questões práticas (PBQ)', sub: 'PBQ', groups: ls.map(l => ({ key: l, t: API.LES[l].title, w: 1, ids: [] })), weighted: false, pbq: PB.slice(), onlyPbq: true, gkey: l => l };
@@ -90,12 +96,80 @@
   }
   const groupOf = (s, id) => (s.groups.find(g => g.ids.includes(id)) || s.groups[0]).key;
 
+  /* ---------- caderno de erros (revisão espaçada) ---------- */
+  const DAY = 864e5, STEPS = [1, 3, 7];
+  const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const revAll = () => { const r = store.get('review', {}); Object.keys(r).forEach(id => { if (!Q[id] || !r[id] || typeof r[id].due !== 'number') delete r[id]; }); return r; };
+  const revDue = () => { const r = revAll(), now = Date.now(); return Object.keys(r).filter(id => r[id].due <= now); };
+  /* Atualiza o caderno com o resultado de um simulado; devolve quantas entraram e quantas saíram. */
+  function revUpdate() {
+    const rv = revAll(), now = Date.now(), t0 = today0();
+    let add = 0, out = 0;
+    run.ids.forEach((id, k) => {
+      const e = rv[id];
+      if (!right(k)) { if (!e) add++; rv[id] = { lvl: 0, due: t0 + STEPS[0] * DAY, miss: ((e && e.miss) || 0) + 1 }; }
+      else if (e && e.due <= now) {
+        /* só conta como revisão quando a questão já estava na data: acertar no mesmo dia não vale */
+        if (e.lvl >= STEPS.length - 1) { delete rv[id]; out++; }
+        else { e.lvl++; e.due = t0 + STEPS[e.lvl] * DAY; }
+      }
+    });
+    store.set('review', rv);
+    badge();
+    return { add, out };
+  }
+  /* Número de revisões do dia na aba Simulado. */
+  function badge() {
+    const b = document.querySelector('#tabs button[data-v="quiz"]');
+    if (!b) return;
+    const n = revDue().length;
+    let i = b.querySelector('.tbadge');
+    if (!n) { if (i) i.remove(); b.setAttribute('aria-label', 'Simulado'); return; }
+    if (!i) { i = document.createElement('i'); i.className = 'tbadge'; i.setAttribute('aria-hidden', 'true'); b.appendChild(i); }
+    i.textContent = n > 99 ? '99+' : n;
+    b.setAttribute('aria-label', `Simulado: ${n} ${n === 1 ? 'questão' : 'questões'} para revisar hoje`);
+  }
+  function revCard() {
+    const r = revAll(), all = Object.keys(r), due = all.filter(id => r[id].due <= Date.now());
+    const how = `Toda questão que você errar entra aqui e volta depois de 1, 3 e 7 dias. Acertou as três revisões, ela sai do caderno.`;
+    if (!all.length) return `<div class="qz-cad empty"><div class="qz-cad-ic" aria-hidden="true">📒</div><div class="qz-cad-tx"><b>Caderno de erros</b><p>Vazio por enquanto.</p><small>${how}</small></div></div>`;
+    const next = Math.min(...all.filter(id => r[id].due > Date.now()).map(id => r[id].due));
+    const nx = isFinite(next) ? new Date(next).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+    return `<div class="qz-cad${due.length ? ' due' : ''}"><div class="qz-cad-ic" aria-hidden="true">📒</div><div class="qz-cad-tx"><b>Caderno de erros</b>` +
+      `<p>${due.length ? `<strong>${due.length} ${due.length === 1 ? 'questão' : 'questões'} para revisar hoje</strong>` : `Nada para revisar hoje${nx ? `. Próxima revisão em ${nx}` : ''}`} · ${all.length} no caderno</p><small>${how}</small></div>` +
+      (due.length ? `<button type="button" class="hb pri sm" data-act="rev">Revisar agora →</button>` : '') + `</div>`;
+  }
+
+  /* ---------- reportar problema numa questão (abre uma issue no GitHub, já preenchida) ---------- */
+  const plain = h => String(h).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  function repLink(q) {
+    if (!API.C.repo) return '';
+    const L = API.LES[q.l], st = q.s || 1, txt = plain(q.q);
+    const body = [
+      `**Questão:** \`${q.id}\` (${q.pbq ? 'questão prática' : 'múltipla escolha'})`,
+      `**Lição:** ${L.title}, passo ${st}: ${(API.C.site || '') + '/#' + q.l + '-' + st}`,
+      `**Enunciado:** ${txt}`,
+      q.pbq ? '' : `**Resposta do gabarito:** ${plain(q.o[q.a])}`,
+      '', '### O que está errado?', '', '<!-- Descreva o problema. Se puder, cite uma fonte (documentação oficial, objetivos da prova). -->', ''
+    ].join('\n');
+    const t = `Questão ${q.id}: ${txt.length > 70 ? txt.slice(0, 68) + '…' : txt}`;
+    const u = `${API.C.repo}/issues/new?labels=${encodeURIComponent('questão')}&title=${encodeURIComponent(t)}&body=${encodeURIComponent(body)}`;
+    return `<a class="qz-rep" href="${esc(u)}" target="_blank" rel="noopener">⚑ Reportar problema nesta questão</a>`;
+  }
+
   /* ---------- simulado em andamento ---------- */
   /* pick: questões já escolhidas ({ ids, grp }), usado em "refazer só os erros". */
   function start(src, n, mode, pick) {
     const s = source(src);
     if (!s) return;
     let picked = pick;
+    if (!picked && s.kind === 'rev') {
+      /* revisão do caderno: todas as questões do dia, práticas primeiro */
+      const d = shuffle(revDue());
+      if (!d.length) { run = null; save(); API.view('quiz'); render(); CVDlg.alert('Nenhuma questão do caderno de erros está marcada para hoje. Volte na data da próxima revisão.', { title: 'Tudo revisado' }); return; }
+      const ids = d.filter(id => Q[id].pbq).concat(d.filter(id => !Q[id].pbq));
+      picked = { ids, grp: ids.map(id => Q[id].l) };
+    }
     if (!picked) {
       /* Como nas provas reais, as questões práticas vêm primeiro: 1 a cada ~13 questões (todas, numa lição). */
       const nP = s.onlyPbq ? Math.min(n, s.pbq.length) : s.kind === 'les' ? s.pbq.length : Math.min(s.pbq.length, Math.floor(n / 13));
@@ -148,6 +222,7 @@
     const hist = store.get('quizHist', []);
     hist.unshift({ t: s ? s.long : run.src, src: run.src, ok, n: run.ids.length, mode: run.mode, sec: elapsed(), at: Date.now() });
     store.set('quizHist', hist.slice(0, 12));
+    run.rv = revUpdate();
     save();
     render();
     window.scrollTo(0, 0);
@@ -172,6 +247,7 @@
     const total = Object.keys(Q).length - PB.length;
     let h = `<div class="sph-head"><small>Simulado</small><h1>Teste o que você aprendeu</h1>` +
       `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas (ordenar, classificar e montar regras de firewall), como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
+    h += revCard();
     h += `<div class="qz-set">`;
     h += `<div class="qz-blk"><h2><i>1</i>O que cair</h2><div class="qz-lbl">Certificação</div><div class="cpick qz-pick">` +
       certs.map(x => `<button type="button" class="cpk${x.src === cfg.src ? ' on' : ''}" data-src="${x.src}" aria-pressed="${x.src === cfg.src}"><small>${esc(x.c.org)}</small><b>${esc(x.c.short)}</b><span>${x.n} questões</span></button>`).join('') +
@@ -220,7 +296,7 @@
     if (showFb && !q.pbq) {
       const ok = right(k);
       h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : 'Não foi dessa vez.'}</b> ${q.e}` +
-        `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a></div>`;
+        `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a>${repLink(q)}</div>`;
     }
     h += `</article><div class="qz-nav"><button type="button" class="hb sm" data-act="prev"${k ? '' : ' disabled'}>← Anterior</button>`;
     if (run.mode === 'prova') h += `<button type="button" class="hb sm ghost" data-act="end">Entregar</button>`;
@@ -281,7 +357,7 @@
     } else {
       const ok = right(k);
       h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : `Você acertou ${pbqHits(k)} de ${pbqN(q)}${q.t === 'fw' ? ' campos' : ''}.`}</b> ${q.e}` +
-        `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a></div>`;
+        `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a>${repLink(q)}</div>`;
     }
     return h;
   }
@@ -300,6 +376,7 @@
     const wrongs = run.ids.map((id, k) => k).filter(k => !right(k));
     let h = `<div class="qz-res"><div class="qz-ring ${tone}" style="--p:${p}"><b>${p}%</b><span>${ok} de ${N}</span></div><div>` +
       `<small>${esc(s.long)} · ${run.mode === 'prova' ? 'prova' : 'treino'} · ${fmt(elapsed())}</small><h1>${msg}</h1>` +
+      (run.rv && (run.rv.add || run.rv.out) ? `<p class="qz-rvn">📒 ${[run.rv.add ? `${run.rv.add} ${run.rv.add === 1 ? 'questão entrou' : 'questões entraram'} no caderno de erros (revisão amanhã)` : '', run.rv.out ? `${run.rv.out} ${run.rv.out === 1 ? 'questão dominada saiu' : 'questões dominadas saíram'} do caderno` : ''].filter(Boolean).join(' · ')}.</p>` : '') +
       `<div class="qz-acts">` + (wrongs.length ? `<button type="button" class="hb pri" data-act="redo-wrong">Refazer só os erros (${wrongs.length})</button>` : '') +
       `<button type="button" class="hb${wrongs.length ? '' : ' pri'}" data-act="again">Novo simulado igual</button><button type="button" class="hb ghost" data-act="new">Mudar opções</button></div></div></div>`;
     h += `<div class="qz-grp"><h2>${s.kind === 'cert' ? 'Por domínio' : 'Por lição'}</h2>` + G.filter(x => x.n).map(x => {
@@ -321,7 +398,7 @@
           body = ok ? `<div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>` : `<div class="qz-ans bad"><b>✗</b> ${mine}</div><div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>`;
         }
         return `<li class="${ok ? 'ok' : 'bad'}"><div class="qz-lq"><span class="qz-n">${k + 1}${q.pbq ? '<small>PBQ</small>' : ''}</span><div><p>${q.q}</p>` + body +
-          `<p class="qz-e">${q.e} <a href="#${q.l}-${q.s || 1}">Rever: ${esc(L.title)}, passo ${q.s || 1} →</a></p></div></div></li>`;
+          `<p class="qz-e">${q.e} <a href="#${q.l}-${q.s || 1}">Rever: ${esc(L.title)}, passo ${q.s || 1} →</a> ${repLink(q)}</p></div></div></li>`;
       }).join('') + `</ol>`;
     root.innerHTML = h;
   }
@@ -360,6 +437,7 @@
       return;
     }
     const act = d.act;
+    if (act === 'rev') { start('rev:all', 0, 'treino'); return; }
     if (act === 'start') start(cfg.src, Math.min(cfg.n, poolOf(source(cfg.src)).length), cfg.mode);
     else if (act === 'pbq-ok') {
       const k = run.i, q = Q[run.ids[k]];
@@ -400,6 +478,7 @@
       API = api;
       root = $('#quiz');
       loadBank();
+      badge();
       root.addEventListener('click', onClick);
       root.addEventListener('change', e => {
         if (e.target.id === 'qzOnlyWrong') $('#qzList').classList.toggle('only-wrong', e.target.checked);

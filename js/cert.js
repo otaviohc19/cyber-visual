@@ -121,7 +121,7 @@
   }
 
   /* ---------- exportar e importar o progresso ---------- */
-  const KEYS = ['done', 'last', 'tourSeen', 'sidecol', 'theme', 'quizHist', 'quizSeen', 'quizCfg', 'quizRun', 'certName'];
+  const KEYS = ['done', 'last', 'tourSeen', 'sidecol', 'theme', 'quizHist', 'quizSeen', 'quizCfg', 'quizRun', 'review', 'certName'];
   function exportProgress() {
     const data = {};
     KEYS.forEach(k => { try { const v = localStorage.getItem('cv-' + k); if (v != null) data[k] = v; } catch (e) { /* ignora */ } });

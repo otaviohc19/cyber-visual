@@ -572,6 +572,25 @@ kbd { font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--line); border
 .qz-fb.ok { border-color: var(--ok); } .qz-fb.ok > b:first-child { color: var(--ok); }
 .qz-fb.bad { border-color: var(--bad); } .qz-fb.bad > b:first-child { color: var(--bad); }
 .qz-rev { display: inline-block; margin-top: 8px; font-weight: 600; font-size: 13.5px; color: var(--info); }
+.qz-fb .qz-rev { display: block; width: fit-content; }
+.qz-fb .qz-rep { margin-left: 0; }
+.qz-rep { display: inline-block; margin: 8px 0 0 16px; font-size: 12.5px; color: var(--muted); text-decoration: none; }
+.qz-rep:hover { color: var(--ink); text-decoration: underline; }
+.qz-e .qz-rep { margin: 0 0 0 10px; font-weight: 400; color: var(--muted); }
+.qz-rvn { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
+.qz-cad { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.qz-cad.due { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--panel)); }
+.qz-cad.empty { border-style: dashed; }
+.qz-cad-ic { font-size: 28px; }
+.qz-cad-tx { flex: 1; min-width: 0; }
+.qz-cad-tx b { font-size: 16px; }
+.qz-cad-tx p { margin: 4px 0; font-size: 14.5px; color: var(--ink2); }
+.qz-cad-tx strong { color: var(--warn); }
+.qz-cad-tx small { font-size: 12.5px; color: var(--muted); }
+.qz-cad .hb { white-space: nowrap; }
+.tabs button { position: relative; }
+.tbadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--warn); color: var(--on-ok); font: 700 10.5px/18px var(--mono); font-style: normal; text-align: center; }
+@media (max-width: 640px) { .qz-cad { flex-wrap: wrap; } .qz-cad .hb { flex: 1 1 100%; } .qz-rep { margin-left: 0; display: block; } }
 .qz-nav { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 .qz-nav [data-act="prev"] { margin-right: auto; }
 .qz-nav .hb:disabled, .qz-acts .hb:disabled { opacity: .45; cursor: default; transform: none; }

@@ -2,7 +2,7 @@
 
 Curso visual e interativo de cibersegurança em português, do zero às certificações (CompTIA Security+, ISC2 CC, Microsoft SC-900 e CompTIA CySA+).
 
-Cada lição conta um ataque numa empresa fictícia em diagramas isométricos animados, passo a passo, com console simulado e o que cai na prova. O simulado tem 290 questões de múltipla escolha e 21 questões práticas (ordenar, classificar e montar regras de firewall), com correção comentada. Quem conclui a trilha de uma certificação e passa de 80% no simulado dela gera um certificado de conclusão (PNG). O progresso pode ser exportado e importado em .json.
+Cada lição conta um ataque numa empresa fictícia em diagramas isométricos animados, passo a passo, com console simulado e o que cai na prova. O simulado tem 290 questões de múltipla escolha e 21 questões práticas (ordenar, classificar e montar regras de firewall), com correção comentada. As questões erradas vão para um caderno de erros com revisão espaçada (1, 3 e 7 dias), e cada questão tem um link para reportar problema, que abre uma issue já preenchida. Quem conclui a trilha de uma certificação e passa de 80% no simulado dela gera um certificado de conclusão (PNG). O progresso pode ser exportado e importado em .json.
 
 Criado por [Otávio Rodrigues](https://www.linkedin.com/in/otaviohcardoso).
 

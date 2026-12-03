@@ -7,6 +7,9 @@ window.LESSONS = {};
 window.COURSE = {
   /* Autor: aparece no topo (botão do LinkedIn) e no rodapé da página inicial. */
   author: { name: 'Otávio Rodrigues', linkedin: 'https://www.linkedin.com/in/otaviohcardoso' },
+  /* Endereço publicado e repositório (o link "Reportar problema" das questões abre uma issue lá). */
+  site: 'https://cyber-visual.pages.dev',
+  repo: 'https://github.com/otaviohc19/cyber-visual',
   modules: [
     { n: '01', t: 'Fundamentos', c: 'cyan', lessons: [
       { id: 'cia',        t: 'Tríade CIA e não-repúdio',                    d: ['1.0', '3.0'] },
