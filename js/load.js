@@ -23,6 +23,7 @@
     quiz: () => CH && !window.QUIZ ? js(CH.quiz) : Promise.resolve(),
     search: () => CH && !window.CV_STEXT ? js(CH.search) : Promise.resolve(),
     cards: () => CH && !window.CARDS ? js(CH.cards) : Promise.resolve(),
+    labs: () => CH && CH.labs && (window.LABS || []).some(l => l.__stub) ? js(CH.labs) : Promise.resolve(),
     /* baixa em segundo plano, quando o navegador estiver livre */
     idle(fn) { (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { fn().catch(() => {}); }); }
   };

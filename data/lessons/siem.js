@@ -101,7 +101,7 @@
         tip: ['warn', 'O tempo entre a invasão e a descoberta (<i>dwell time</i>) é o que define o tamanho do estrago. Quanto mais tempo, mais longe o atacante vai.'],
         cap: 'O ataque deixa uma pista em cada sistema, mas nenhuma delas vira alerta.',
         chg: [['!', 'Processo estranho no PC da Ana'], ['!', 'Falhas e sucesso de login no AD'], ['!', 'Conexão de saída para IP raro']],
-        cmd: 'grep 185.220.101.7 fw.log',
+        cmd: 'grep 198.51.100.107 fw.log',
         m: ['espalhados', '21 dias', '0', 'INVISÍVEL'],
         scene: {
           nodes: ['atk', N('fw', { bd: LOCAL, tag: ['saída para IP raro', 'red'] }), N('ad', { bd: LOCAL, tag: ['12 falhas + 1 sucesso', 'red'] }), N('pc', { st: 'infected', bd: LOCAL, tag: ['powershell.exe novo', 'red'] }), N('web', { bd: LOCAL })],
@@ -109,9 +109,9 @@
           packets: ATTACK
         },
         term: {
-          chips: ['grep 185.220.101.7 fw.log', 'grep PC-ANA ad.log | tail -n 2'],
+          chips: ['grep 198.51.100.107 fw.log', 'grep PC-ANA ad.log | tail -n 2'],
           cmds: [
-            ['grep 185.220.101.7 fw.log', 'Nov 19 05:02:11 fw01 ALLOW src=10.0.10.21 dst=[r]185.220.101.7[/] dport=443 bytes=2.1M\nNov 19 05:07:40 fw01 ALLOW src=10.0.10.21 dst=[r]185.220.101.7[/] dport=443 bytes=3.4M\n[d]… repetido todo dia, por 21 dias. Ninguém leu.[/]'],
+            ['grep 198.51.100.107 fw.log', 'Nov 19 05:02:11 fw01 ALLOW src=10.0.10.21 dst=[r]198.51.100.107[/] dport=443 bytes=2.1M\nNov 19 05:07:40 fw01 ALLOW src=10.0.10.21 dst=[r]198.51.100.107[/] dport=443 bytes=3.4M\n[d]… repetido todo dia, por 21 dias. Ninguém leu.[/]'],
             ['grep PC-ANA ad.log | tail -n 2', '19/11/2026 02:04:55 EventID=[r]4625[/] (falha) Conta=adm.joao Origem=PC-ANA   [d]× 12[/]\n19/11/2026 02:05:12 EventID=[r]4624[/] (sucesso) Conta=adm.joao Origem=PC-ANA']
           ]
         }
@@ -162,7 +162,7 @@
           chips: ['siem regra mostrar conta-comprometida', 'siem alertas --abertos'],
           cmds: [
             ['siem regra mostrar conta-comprometida', 'QUANDO, no mesmo host e em até 15 min:\n  [c]AD[/]       ≥ 10 falhas de login (4625) seguidas de 1 sucesso (4624)\n  [c]EDR[/]      processo novo: powershell.exe com comando codificado\n  [c]firewall[/] saída para IP visto pela 1ª vez na empresa\nENTÃO alerta [r]ALTO[/] · enriquecer com reputação do IP'],
-            ['siem alertas --abertos', '[b]HORA      SEVERIDADE  REGRA                    HOST     DETALHE[/]\n05:07:52  [r]ALTA[/]        conta-comprometida       PC-ANA   adm.joao · 185.220.101.7 (reputação: C2 conhecido)']
+            ['siem alertas --abertos', '[b]HORA      SEVERIDADE  REGRA                    HOST     DETALHE[/]\n05:07:52  [r]ALTA[/]        conta-comprometida       PC-ANA   adm.joao · 198.51.100.107 (reputação: C2 conhecido)']
           ]
         }
       },
@@ -211,7 +211,7 @@
         term: {
           chips: ['soar execucoes --hoje'],
           cmds: [
-            ['soar execucoes --hoje', 'Playbook: [c]conta-comprometida[/] · disparado por alerta #5521\n05:07:53  [g]✓[/] EDR: PC-ANA isolado da rede\n05:07:55  [g]✓[/] AD: conta adm.joao desativada\n05:07:58  [g]✓[/] firewall: 185.220.101.7 bloqueado\n05:08:01  [g]✓[/] evidências coletadas (memória e processos)\n05:08:33  [g]✓[/] chamado INC-2231 aberto para o plantão\nTempo total: [g]40 s[/]']
+            ['soar execucoes --hoje', 'Playbook: [c]conta-comprometida[/] · disparado por alerta #5521\n05:07:53  [g]✓[/] EDR: PC-ANA isolado da rede\n05:07:55  [g]✓[/] AD: conta adm.joao desativada\n05:07:58  [g]✓[/] firewall: 198.51.100.107 bloqueado\n05:08:01  [g]✓[/] evidências coletadas (memória e processos)\n05:08:33  [g]✓[/] chamado INC-2231 aberto para o plantão\nTempo total: [g]40 s[/]']
           ]
         }
       },
@@ -235,8 +235,8 @@
         term: {
           chips: ['netflow top --saida', 'metadados email fatura_vencida.eml'],
           cmds: [
-            ['netflow top --saida', '[b]ORIGEM        DESTINO            PORTA  CONEXÕES  BYTES[/]\n[r]10.0.10.21[/]    [r]185.220.101.7[/]      443    1.204     [r]4,1 GB[/]\n10.0.10.30    142.250.79.36      443    880       310 MB\n10.0.30.10    151.101.1.69       443    402       95 MB'],
-            ['metadados email fatura_vencida.eml', 'Received: from mail.aur0ra-tech.com (185.220.101.9)\nDate: Thu, 19 Nov 2026 01:58:02 +0000\nX-Mailer: [y]envio-em-massa 2.3[/]\nAnexo: fatura.pdf.exe · criado em 18/11/2026 · autor: “admin”']
+            ['netflow top --saida', '[b]ORIGEM        DESTINO            PORTA  CONEXÕES  BYTES[/]\n[r]10.0.10.21[/]    [r]198.51.100.107[/]      443    1.204     [r]4,1 GB[/]\n10.0.10.30    142.250.79.36      443    880       310 MB\n10.0.30.10    151.101.1.69       443    402       95 MB'],
+            ['metadados email fatura_vencida.eml', 'Received: from mail.aur0ra-tech.com (198.51.100.109)\nDate: Thu, 19 Nov 2026 01:58:02 +0000\nX-Mailer: [y]envio-em-massa 2.3[/]\nAnexo: fatura.pdf.exe · criado em 18/11/2026 · autor: “admin”']
           ]
         }
       },

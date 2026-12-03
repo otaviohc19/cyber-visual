@@ -122,7 +122,7 @@
         term: {
           chips: ['threat-intel plugin-pagamentos', 'cat atores.txt'],
           cmds: [
-            ['threat-intel plugin-pagamentos', '[y]ALERTA[/] de inteligência de ameaças (feed do setor de varejo)\nExploração em massa de plugin-pagamentos < 2.4 desde 28/11\nIPs de varredura: 45.12.8.0/24, 103.77.19.0/24\n[d]Inteligência de ameaças ajuda a saber se a vulnerabilidade já está sendo usada de verdade.[/]'],
+            ['threat-intel plugin-pagamentos', '[y]ALERTA[/] de inteligência de ameaças (feed do setor de varejo)\nExploração em massa de plugin-pagamentos < 2.4 desde 28/11\nIPs de varredura: 203.0.113.32/27, 192.0.2.128/25\n[d]Inteligência de ameaças ajuda a saber se a vulnerabilidade já está sendo usada de verdade.[/]'],
             ['cat atores.txt', '[b]ATOR                    MOTIVAÇÃO               RECURSOS[/]\nCrime organizado        dinheiro                [y]altos[/]\nEstado-nação            espionagem, sabotagem   [r]muito altos[/]\nHacktivista             ideologia               médios\nAmeaça interna          vingança, dinheiro      [y]acesso de dentro[/]\nAtacante sem habilidade curiosidade, fama       baixos\nShadow IT               conveniência            [d]não intencional[/]']
           ]
         }
@@ -169,8 +169,8 @@
         term: {
           chips: ['grep "UNION SELECT" access.log', 'tail -n 2 firewall.log'],
           cmds: [
-            ['grep "union select" access.log', '02:14:51 45.12.8.77 GET /pagamentos/status?id=1[r]%20UNION%20SELECT%20nome,email,cpf%20FROM%20clientes--[/]  200  18.2 MB\n02:15:03 45.12.8.77 GET /pagamentos/status?id=1[r]%20UNION%20SELECT%20...[/]  200  21.7 MB\n[d]Respostas de 20 MB numa rota que devolve poucos bytes: sinal claro de exfiltração.[/]'],
-            ['tail -n 2 firewall.log', '02:15:40 ALLOW 10.0.2.20 → 45.12.8.77:443  [r]2.1 GB enviados[/]\n02:16:02 ALLOW 10.0.2.20 → 45.12.8.77:443  [r]1.4 GB enviados[/]']
+            ['grep "union select" access.log', '02:14:51 203.0.113.45 GET /pagamentos/status?id=1[r]%20UNION%20SELECT%20nome,email,cpf%20FROM%20clientes--[/]  200  18.2 MB\n02:15:03 203.0.113.45 GET /pagamentos/status?id=1[r]%20UNION%20SELECT%20...[/]  200  21.7 MB\n[d]Respostas de 20 MB numa rota que devolve poucos bytes: sinal claro de exfiltração.[/]'],
+            ['tail -n 2 firewall.log', '02:15:40 ALLOW 10.0.2.20 → 203.0.113.45:443  [r]2.1 GB enviados[/]\n02:16:02 ALLOW 10.0.2.20 → 203.0.113.45:443  [r]1.4 GB enviados[/]']
           ]
         }
       },

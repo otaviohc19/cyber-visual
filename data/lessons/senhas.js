@@ -102,7 +102,7 @@
         term: {
           chips: ['tail -n 6 auth.log'],
           cmds: [
-            ['tail -n 6 auth.log', '03:00:01  [r]FALHA[/]     admin  de 45.12.8.77  senha=123456\n03:00:02  [r]FALHA[/]     admin  de 45.12.8.77  senha=admin\n03:00:02  [r]FALHA[/]     admin  de 45.12.8.77  senha=password\n03:00:03  [r]FALHA[/]     admin  de 45.12.8.77  senha=Aurora123\n03:00:03  [r]FALHA[/]     admin  de 45.12.8.77  senha=qwerty\n03:00:04  [y]BLOQUEADA[/] admin  por 15 min (5 falhas seguidas)\n[d](o log real nunca grava a senha tentada; aqui é só para estudo)[/]']
+            ['tail -n 6 auth.log', '03:00:01  [r]FALHA[/]     admin  de 203.0.113.45  senha=123456\n03:00:02  [r]FALHA[/]     admin  de 203.0.113.45  senha=admin\n03:00:02  [r]FALHA[/]     admin  de 203.0.113.45  senha=password\n03:00:03  [r]FALHA[/]     admin  de 203.0.113.45  senha=Aurora123\n03:00:03  [r]FALHA[/]     admin  de 203.0.113.45  senha=qwerty\n03:00:04  [y]BLOQUEADA[/] admin  por 15 min (5 falhas seguidas)\n[d](o log real nunca grava a senha tentada; aqui é só para estudo)[/]']
           ]
         }
       },
@@ -116,7 +116,7 @@
         tip: ['warn', 'O sinal está no conjunto, não na conta: <b>um mesmo IP</b> errando a senha de <b>centenas de contas diferentes</b>, uma vez cada.'],
         cap: 'Tentativas espaçadas em várias contas, sem bloquear nenhuma. A do Bruno cai.',
         chg: [['!', 'Uma tentativa por conta, abaixo do limite'], ['!', 'Conta do Bruno invadida']],
-        cmd: 'grep 45.12.8.77 auth.log',
+        cmd: 'grep 203.0.113.45 auth.log',
         m: ['Password spraying', '1 por conta', '1', '—'],
         scene: {
           nodes: ['atk', 'ana', N('bruno', { st: 'infected', tag: ['senha: Verao2026!', 'red'] }), 'caio', 'portal', 'ad'],
@@ -124,9 +124,9 @@
           packets: [{ p: ['atk', 'portal', 'ad'], k: 'bad', d: 2.2 }, { p: ['atk', 'portal', 'ad'], k: 'bad', d: 2.2, w: 1.4 }, LOGINS[1]]
         },
         term: {
-          chips: ['grep 45.12.8.77 auth.log'],
+          chips: ['grep 203.0.113.45 auth.log'],
           cmds: [
-            ['grep 45.12.8.77 auth.log', '03:30:10  [r]FALHA[/]    ana.souza    de 45.12.8.77\n03:30:12  [r]FALHA[/]    caio.melo    de 45.12.8.77\n03:30:15  [r]FALHA[/]    diego.reis   de 45.12.8.77\n  … [d](mais 296 contas, 1 falha cada)[/]\n03:31:02  [g]SUCESSO[/]  [r]bruno.lima[/]   de 45.12.8.77\n[y]Nenhuma conta chegou a 5 falhas: o bloqueio não disparou.[/]']
+            ['grep 203.0.113.45 auth.log', '03:30:10  [r]FALHA[/]    ana.souza    de 203.0.113.45\n03:30:12  [r]FALHA[/]    caio.melo    de 203.0.113.45\n03:30:15  [r]FALHA[/]    diego.reis   de 203.0.113.45\n  … [d](mais 296 contas, 1 falha cada)[/]\n03:31:02  [g]SUCESSO[/]  [r]bruno.lima[/]   de 203.0.113.45\n[y]Nenhuma conta chegou a 5 falhas: o bloqueio não disparou.[/]']
           ]
         }
       },
@@ -151,7 +151,7 @@
           chips: ['head -n 3 combolist.txt', 'grep SUCESSO auth.log'],
           cmds: [
             ['head -n 3 combolist.txt', '[d]# lista fictícia: e-mail:senha vazados de outro site[/]\nana.souza@aurora-tech.com:[y]Gato#Preto88[/]\ncaio.melo@aurora-tech.com:[r]Flamengo@1981[/]\ndiego.reis@aurora-tech.com:[y]diego2019[/]'],
-            ['grep sucesso auth.log', '03:31:02  [g]SUCESSO[/]  bruno.lima  de 45.12.8.77   [d](spraying)[/]\n04:12:47  [g]SUCESSO[/]  [r]caio.melo[/]   de 185.6.233.17  [d](credential stuffing)[/]']
+            ['grep sucesso auth.log', '03:31:02  [g]SUCESSO[/]  bruno.lima  de 203.0.113.45   [d](spraying)[/]\n04:12:47  [g]SUCESSO[/]  [r]caio.melo[/]   de 203.0.113.117  [d](credential stuffing)[/]']
           ]
         }
       },
@@ -199,7 +199,7 @@
         term: {
           chips: ['mfa log bruno.lima'],
           cmds: [
-            ['mfa log bruno.lima', '03:31:02  push enviado     origem: 45.12.8.77 (país estranho)\n03:31:02  pedido: digite no app o número [c]47[/] mostrado no login\n03:31:20  [g]NEGADO[/] por bruno.lima   → [y]alerta enviado à segurança[/]\n[d]Sem ver a tela do atacante, o Bruno não sabe o número: aprovar sem querer fica muito mais difícil.[/]']
+            ['mfa log bruno.lima', '03:31:02  push enviado     origem: 203.0.113.45 (país estranho)\n03:31:02  pedido: digite no app o número [c]47[/] mostrado no login\n03:31:20  [g]NEGADO[/] por bruno.lima   → [y]alerta enviado à segurança[/]\n[d]Sem ver a tela do atacante, o Bruno não sabe o número: aprovar sem querer fica muito mais difícil.[/]']
           ]
         }
       },
@@ -223,7 +223,7 @@
         term: {
           chips: ['siem alertas --hoje'],
           cmds: [
-            ['siem alertas --hoje', '[b]HORA   REGRA                 DETALHE[/]\n03:50  [r]PASSWORD SPRAY[/]        45.12.8.77 · 312 contas · 1 falha cada · 20 min\n04:12  [y]CREDENTIAL STUFFING[/]   9 contas acertaram de primeira a partir de IPs novos\n09:20  [y]VIAGEM IMPOSSÍVEL[/]     ana.souza: São Paulo 09:02 → Varsóvia 09:20\nAção automática: [g]IP 45.12.8.77 bloqueado por 24 h[/]']
+            ['siem alertas --hoje', '[b]HORA   REGRA                 DETALHE[/]\n03:50  [r]PASSWORD SPRAY[/]        203.0.113.45 · 312 contas · 1 falha cada · 20 min\n04:12  [y]CREDENTIAL STUFFING[/]   9 contas acertaram de primeira a partir de IPs novos\n09:20  [y]VIAGEM IMPOSSÍVEL[/]     ana.souza: São Paulo 09:02 → Varsóvia 09:20\nAção automática: [g]IP 203.0.113.45 bloqueado por 24 h[/]']
           ]
         }
       },

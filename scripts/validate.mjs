@@ -106,13 +106,17 @@ ids.forEach(id => {
    e confere que a missão é concluída, na ordem, e que a anterior não conclui a próxima sem querer. */
 if (!srcs.includes('js/shell.js')) err('js/shell.js fora do index.html');
 else run('js/shell.js');
-const LABS = ctx.window.LABS || [], Shell = ctx.window.CVShell;
+/* outros terminais simulados: lab.shell = 'pwsh' (js/pwsh.js) ou 'kql' (js/kql.js) */
+['js/pwsh.js', 'js/kql.js'].forEach(f => { if (srcs.includes(f)) run(f); });
+const LABS = ctx.window.LABS || [];
+const ENG = { bash: ctx.window.CVShell, pwsh: ctx.window.CVPwsh, kql: ctx.window.CVKql };
 let nTasks = 0;
 LABS.forEach(lab => {
   const w = `lab ${lab.id}`;
-  if (!srcs.includes(`data/labs/${lab.id}.js`)) err(`${w}: fora do index.html`);
+  if (!srcs.includes(`data/labs/${lab.file || lab.id}.js`)) err(`${w}: fora do index.html`);
   if (!lab.title || !lab.lede || !lab.tasks || !lab.tasks.length || !lab.cfg) return err(`${w}: faltam campos`);
-  if (!Shell) return;
+  const Shell = ENG[lab.shell || 'bash'];
+  if (!Shell) return err(`${w}: terminal "${lab.shell}" não existe (use bash, pwsh ou kql)`);
   const sh = new Shell(JSON.parse(JSON.stringify(lab.cfg)));
   lab.tasks.forEach((t, k) => {
     nTasks++;

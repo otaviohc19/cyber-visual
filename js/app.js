@@ -94,7 +94,8 @@
       `<ul>${L.exam.items.map(x => `<li>${x}</li>`).join('')}</ul>` +
       `<div class="terms"><small>Termos-chave${window.CVCards ? ' · clique para ver a definição' : ''}</small><div>${L.exam.terms.map(t => window.CVCards ? `<button type="button" data-term="${esc(t)}">${esc(t)}</button>` : `<span>${esc(t)}</span>`).join('')}</div></div>` +
       (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>${CVQuiz.countOf(L.id)} questões</small></button>` : '') +
-      (window.CVCards ? `<button type="button" class="exq exf" id="exf">▣ Flashcards dos termos <small>${L.exam.terms.length} cartões</small></button>` : '');
+      (window.CVCards ? `<button type="button" class="exq exf" id="exf">▣ Flashcards dos termos <small>${L.exam.terms.length} cartões</small></button>` : '') +
+      (window.CVLabs ? CVLabs.forLesson(L.id).slice(0, 2).map(b => `<a class="exq exl" href="#lab-${b.id}">⌨ Pratique no lab <small>${esc(b.title)}</small></a>`).join('') : '');
   }
 
   $('#exam').addEventListener('click', e => {
@@ -356,8 +357,9 @@
         .map(([k, t, d], n) => `<article class="h-feat"><span class="h-fi f${n}">${ico(k)}</span><h3>${t}</h3><p>${d}</p></article>`).join('') +
       `</div><div class="h-tourcall"><span>Quer ver tudo isso na tela do curso?</span><button type="button" class="hb ghost sm" data-act="tour">${ico('play', 'hi sm')} Fazer o tour guiado · 1 min</button></div></section>`;
 
-    if (window.LABS && LABS.length) {
-      h += `<section class="h-sec h-labs"><div class="h-lab"><div><small>Laboratórios</small><h2>Mão no terminal</h2><p>${LABS.length} labs num servidor Linux simulado, em três trilhas: o básico do terminal, a resposta a incidentes (Blue team) e o pentest ético (Red team). Leia logs, cace um webshell e a persistência do invasor, confirme o malware pelo hash, faça a contenção e escreva o relatório de um teste de invasão. Cada missão vale XP, e o 🔥 conta seus dias seguidos de estudo.</p>` +
+    const nLabs = (window.LABS || []).filter(l => l.mod !== 'desafio').length;
+    if (nLabs) {
+      h += `<section class="h-sec h-labs"><div class="h-lab"><div><small>Laboratórios</small><h2>Mão no terminal</h2><p>${nLabs} labs com terminal simulado: Linux, PowerShell, consultas de SIEM, resposta a incidentes (Blue team) e pentest ético (Red team), além de um desafio novo toda semana. Leia logs, cace um webshell e a persistência do invasor, confirme o malware pelo hash, faça a contenção e escreva o relatório de um teste de invasão. Cada missão vale XP, e o 🔥 conta seus dias seguidos de estudo.</p>` +
         `<a class="hb pri" href="#labs">Abrir os labs →</a></div><pre class="h-labt" aria-hidden="true"><span class="lt-p">ana@srv-web:~$</span> grep "Failed" /var/log/auth.log | wc -l\n22\n<span class="lt-p">ana@srv-web:~$</span> sudo ss -tunap | grep 4444\ntcp ESTAB 10.0.20.5:51514 198.51.100.23:4444 <span class="t-r">kworkerd</span>\n<span class="lt-p">ana@srv-web:~$</span> submit CV{...}\n<span class="t-g">✓ Lab concluído! +50 XP</span></pre></div></section>`;
     }
     h += `<section class="h-sec"><header class="h-hd"><small>A trilha</small><h2>Do primeiro conceito à certificação</h2><p>Seis módulos na ordem dos domínios do Security+ e um dedicado à Microsoft (SC-900). Comece do início ou pule direto para o tema que você precisa.</p></header><div class="h-mods">` +
@@ -468,7 +470,7 @@
     if (!h || h === 'inicio') return view('home');
     if (h === 'simulado') return view('quiz');
     if (h === 'labs') { labSel = null; return view('labs'); }
-    const lb = /^lab-([a-z0-9]+)$/.exec(h);
+    const lb = /^lab-([a-z0-9-]+)$/.exec(h);
     if (lb && CVLabs.has(lb[1])) { labSel = lb[1]; S.view = null; return view('labs'); }
     if (h === 'security-plus' || h === 'certificacoes') { certSel = 'secplus'; return view('secplus'); }
     const c = /^cert-([a-z0-9]+)$/.exec(h);

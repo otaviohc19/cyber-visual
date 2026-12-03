@@ -133,7 +133,7 @@ test('funciona sem internet depois da primeira visita', async ({ page, context }
 
 test('todos os labs podem ser concluídos digitando no terminal', async ({ page }) => {
   await page.goto('/#labs');
-  const labs = await page.evaluate(() => window.LABS.map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })));
+  const labs = await page.evaluate(async () => { await CVLoad.labs(); return window.LABS.filter(l => l.mod !== 'desafio').map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })); });
   expect(labs.length).toBeGreaterThanOrEqual(12);
   for (const lab of labs) {
     await page.goto('/#lab-' + lab.id);
@@ -152,7 +152,7 @@ test('XP, nível e conquistas aparecem no painel', async ({ page }) => {
   await expect(page.locator('.toast').first()).toContainText('+10 XP');
   await page.locator('#xpB').click();
   await expect(page.locator('.xpdlg')).toContainText('XP');
-  await expect(page.locator('.xp-bd li')).toHaveCount(19);
+  await expect(page.locator('.xp-bd li')).toHaveCount(20);
   await page.keyboard.press('Escape');
   const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cv-game')).xp);
   expect(xp).toBe(15);
@@ -170,4 +170,23 @@ test('Tab no terminal dos labs completa como no bash', async ({ page }) => {
   expect(await tab('c')).toBe('c');
   await tab('c', 2);
   await expect(page.locator('.lt-l').last()).toContainText('chmod');
+});
+
+test('desafio da semana aparece e pode ser concluído', async ({ page }) => {
+  await page.goto('/#labs');
+  const card = page.locator('.lbx-week');
+  await expect(card).toContainText('Desafio da semana');
+  await card.click();
+  const id = page.url().split('#lab-')[1];
+  const sol = await page.evaluate(async i => { await CVLoad.labs(); return window.LABS.find(l => l.id === i).tasks.map(t => [].concat(t.sol)); }, id);
+  const inp = page.locator('#ltIn');
+  for (const ss of sol) for (const x of ss) { await inp.fill(x); await inp.press('Enter'); }
+  await expect(page.locator('.lab-mis.done')).toBeVisible();
+});
+
+test('lição mostra o lab para praticar', async ({ page }) => {
+  await page.goto('/#ir-1');
+  await expect(page.locator('#exam .exl').first()).toContainText('Pratique no lab');
+  await page.locator('#exam .exl').first().click();
+  await expect(page.locator('#ltIn')).toBeVisible();
 });

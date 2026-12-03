@@ -16,6 +16,7 @@
   const MODS = {
     linux: { cls: 't-linux', ic: 'term', t: 'Linux para segurança', s: 'Fundamentos', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos.' },
     blue: { cls: 't-blue', ic: 'shield', t: 'Blue team', s: 'Investigação e resposta', d: 'O srv-web foi invadido: descubra por onde o atacante entrou, cace a persistência, monte a linha do tempo com IOCs e faça a contenção. Base para o CySA+.' },
+    desafio: { cls: 't-gold', ic: 'flag', t: 'Desafio da semana', s: 'Muda toda segunda-feira', d: '', hidden: true },
     red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' }
   };
   /* Ícones (traço, 24×24) de cada lab e de cada trilha. */
@@ -47,10 +48,24 @@
     set(v) { try { localStorage.setItem('cv-labsUi', JSON.stringify(v)); } catch (e) { /* ignora */ } }
   };
   let API = null, root = null, cur = null; /* cur: { lab, sh, st, hints } */
+  /* Terminal de cada lab: bash (js/shell.js), PowerShell (js/pwsh.js) ou KQL (js/kql.js).
+     Todos têm a mesma interface: new X(cfg), exec(linha) → { line, out, err, code }, prompt(), hist,
+     X.HELP (nomes para o Tab) e, opcionalmente, complete(palavra, antes) → lista de opções. */
+  /* Lições que cada lab pratica (lição → labs). Usado no quadro "Na prova" e no fim de cada lab. */
+  const LES_LABS = {
+    redes: ['terminal'], controles: ['permissoes'], cripto: ['iocs'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada'],
+    acesso: ['permissoes', 'win-contas', 'configuracao'], malware: ['processos', 'win-persistencia'], ransomware: ['processos'],
+    web: ['webshell'], firewall: ['contencao'], segmentacao: ['recon'], dados: ['configuracao'],
+    siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'iocs', 'win-contas'], ir: ['iocs', 'contencao', 'kql-incidente'],
+    vuln: ['recon', 'relatorio'], intel: ['iocs'], grc: ['escopo', 'relatorio'], lgpd: ['escopo'], entra: ['kql-cacada'], msseg: ['kql-basico', 'kql-incidente']
+  };
+  const labsFor = lid => (LES_LABS[lid] || []).map(id => LABS().find(l => l.id === id)).filter(Boolean);
+  const lessonsFor = id => Object.keys(LES_LABS).filter(lid => LES_LABS[lid].includes(id) && API && API.LES[lid]);
+  const engine = l => ({ bash: window.CVShell, pwsh: window.CVPwsh, kql: window.CVKql })[l.shell || 'bash'] || window.CVShell;
 
   /* ---------- lista ---------- */
   function list() {
-    const P = store.get(), U = ui.get(), all = LABS();
+    const P = store.get(), U = ui.get(), all = LABS().filter(l => !MODS[l.mod] || !MODS[l.mod].hidden);
     const stOf = l => { const p = P[l.id] || {}; return p.done ? 'done' : p.k ? 'go' : 'todo'; };
     const done = all.filter(l => stOf(l) === 'done').length;
     const missions = all.reduce((n, l) => n + (P[l.id] ? (P[l.id].done ? l.tasks.length : P[l.id].k || 0) : 0), 0);
@@ -66,13 +81,21 @@
         (goNow ? `<span class="lbx-cp"><span class="pbar"><i style="width:${(p.k || 0) / next.tasks.length * 100}%"></i></span>${p.k || 0} de ${next.tasks.length} missões</span>` : `<span class="lbx-cp">${next.tasks.length} missões · ${next.min} min · +${xpOf(next)} XP</span>`) +
         `</span><span class="hb sm pri">${ico('play', 'lic s')} ${goNow ? 'Continuar' : 'Começar'}</span></a>`;
     }
+    /* desafio da semana: rodízio pelos desafios, virando na segunda-feira (horário local) */
+    const ds = LABS().filter(l => l.mod === 'desafio').sort((a, b) => a.n - b.n);
+    if (ds.length) {
+      const now = new Date(), mon = new Date(2026, 0, 5), wk = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - mon) / (7 * 864e5));
+      const d = ds[((wk % ds.length) + ds.length) % ds.length], left = 7 - ((now.getDay() + 6) % 7), pd = P[d.id] || {};
+      h += `<a class="lbx-week t-gold${pd.done ? ' done' : ''}" href="#lab-${d.id}"><span class="lbx-ci">${ico(labIc(d))}</span><span class="lbx-ct"><small>🏆 Desafio da semana · ${left === 1 ? 'renova amanhã' : `renova em ${left} dias`}</small><b>${esc(d.title)}</b><span class="lbx-wl">${esc(d.lede)}</span></span>` +
+        `<span class="lbx-wx">${pd.done ? `${ico('check', 'lic s')} Feito` : `+${xpOf(d)} XP`}</span></a>`;
+    }
     const chip = (k, v, label, n, icon) => `<button type="button" class="lbx-chip${U[k] === v ? ' on' : ''}" data-lf="${k}:${v}" aria-pressed="${U[k] === v}">${icon ? ico(icon, 'lic s') : ''}${esc(label)}${n != null ? `<small>${n}</small>` : ''}</button>`;
     h += `<div class="lbx-bar" role="toolbar" aria-label="Filtrar labs"><div class="lbx-chips">${chip('f', 'all', 'Todas', all.length)}` +
-      Object.entries(MODS).map(([m, M]) => chip('f', m, M.t, all.filter(l => l.mod === m).length, M.ic)).join('') + `</div>` +
+      Object.entries(MODS).filter(([, M]) => !M.hidden).map(([m, M]) => chip('f', m, M.t, all.filter(l => l.mod === m).length, M.ic)).join('') + `</div>` +
       `<div class="lbx-chips">${chip('s', 'all', 'Todos')}${chip('s', 'todo', 'Não iniciados')}${chip('s', 'go', 'Em andamento')}${chip('s', 'done', 'Concluídos')}</div></div>`;
     let shown = 0;
     Object.entries(MODS).forEach(([m, M]) => {
-      if (U.f !== 'all' && U.f !== m) return;
+      if (M.hidden || (U.f !== 'all' && U.f !== m)) return;
       const ls = all.filter(l => l.mod === m).sort((a, b) => a.n - b.n);
       if (!ls.length) return;
       const vis = ls.filter(l => U.s === 'all' || stOf(l) === U.s);
@@ -98,7 +121,7 @@
     const lab = LABS().find(l => l.id === id);
     if (!lab) return list();
     const P = store.get(), p = P[id] || { k: 0, hist: [] };
-    const sh = new CVShell(JSON.parse(JSON.stringify(lab.cfg)));
+    const sh = new (engine(lab))(JSON.parse(JSON.stringify(lab.cfg)));
     (p.hist || []).forEach(line => { if (!/^(submit|flag)\b/.test(line)) sh.exec(line); });
     sh.hist = (p.hist || []).slice();
     cur = { lab, sh, st: { k: p.done ? lab.tasks.length : (p.k || 0), done: !!p.done, hist: (p.hist || []).slice() }, hints: {} };
@@ -110,7 +133,9 @@
       `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${esc(lab.cfg.user)}@${esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
       `<button type="button" class="lt-b" data-lab="reset" title="Recomeçar o lab do zero">↺ recomeçar</button><button type="button" class="lt-b" data-lab="clear">limpar</button></div>` +
       `<div class="lt-out" id="ltOut" role="log" aria-live="polite"></div>` +
-      `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando"></label></section></div>` +
+      `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando"></label>` +
+      /* teclas que faltam no teclado do celular */
+      `<div class="lt-keys" aria-label="Teclas extras">${[['Tab', 'tab'], ['↑', 'up'], ['↓', 'down'], ['|', '|'], ['/', '/'], ['~', '~'], ['-', '-'], ['.', '.'], ["'", "'"], ['"', '"'], ['*', '*'], ['$', '$'], ['⌫ linha', 'kill']].map(([t, k]) => `<button type="button" data-key="${esc(k)}" aria-label="${t === 'Tab' ? 'Completar (Tab)' : t === '↑' ? 'Comando anterior' : t === '↓' ? 'Próximo comando' : t === '⌫ linha' ? 'Apagar a linha' : 'Digitar ' + t}">${esc(t)}</button>`).join('')}</div></section></div>` +
       (nx ? `<p class="lab-next">Próximo: <a href="#lab-${nx.id}">Lab ${nx.n}: ${esc(nx.title)} →</a></p>` : '');
     const inp = $('#ltIn');
     inp.addEventListener('keydown', onKey);
@@ -126,7 +151,8 @@
     const k = st.k, t = lab.tasks[k];
     let h = `<div class="lab-prog"><div class="pbar"><i style="width:${k / lab.tasks.length * 100}%"></i></div><span>${k} de ${lab.tasks.length} missões</span></div>`;
     if (st.done) {
-      h += `<div class="lab-mis done"><small>Lab concluído 🎉</small><h2>Missão cumprida</h2><p>${lab.end}</p><div class="lab-acts"><a class="hb sm pri" href="#labs">Ver os labs</a><button type="button" class="hb sm" data-lab="reset">Refazer do zero</button></div></div>`;
+      const rv = lessonsFor(lab.id).slice(0, 2).map(lid => `<a href="#${lid}-1">${esc(API.LES[lid].title)}</a>`).join(' · ');
+      h += `<div class="lab-mis done"><small>Lab concluído 🎉</small><h2>Missão cumprida</h2><p>${lab.end}</p>${rv ? `<p class="lab-rev">📘 Reveja na lição: ${rv}</p>` : ''}<div class="lab-acts"><a class="hb sm pri" href="#labs">Ver os labs</a><button type="button" class="hb sm" data-lab="reset">Refazer do zero</button></div></div>`;
     } else {
       const hn = cur.hints[k] || 0;
       h += `<div class="lab-mis" aria-live="polite"><small>Missão ${k + 1}${t.ans ? ' · pergunta' : t.flag ? ' · flag' : ''}</small><h2>${esc(t.t)}</h2><p>${t.d}</p>` +
@@ -174,7 +200,10 @@
     const w = /(\S*)$/.exec(v)[1], before = v.slice(0, v.length - w.length);
     const cmdPos = !before.trim() || /(\||;|&&)\s*$/.test(before) || /(^|\s)sudo\s+$/.test(before);
     let opts;
-    if (cmdPos) opts = Object.keys(CVShell.HELP).concat(['submit']).filter(c => c.startsWith(w)).sort().map(c => c + ' ');
+    const Eng = engine(cur.lab), ci = cur.lab.shell === 'pwsh';
+    if (typeof cur.sh.complete === 'function') opts = cur.sh.complete(w, before, cmdPos) || [];
+    else if (cmdPos) opts = Object.keys(Eng.HELP || {}).concat(['submit']).filter(c => ci ? c.toLowerCase().startsWith(w.toLowerCase()) : c.startsWith(w)).sort().map(c => c + ' ');
+    else if (typeof cur.sh.node !== 'function') opts = [];
     else {
       const sl = w.lastIndexOf('/'), dir = sl >= 0 ? w.slice(0, sl + 1) : '', pre = w.slice(sl + 1);
       const n = cur.sh.node(dir || '.');
@@ -249,7 +278,18 @@
     store.set(P);
   }
 
+  function key(k) {
+    const inp = $('#ltIn');
+    if (!inp) return;
+    if (k === 'tab') complete(inp);
+    else if (k === 'up' || k === 'down') onKey({ key: k === 'up' ? 'ArrowUp' : 'ArrowDown', target: inp, preventDefault() {}, stopPropagation() {} });
+    else if (k === 'kill') inp.value = '';
+    else { const a = inp.selectionStart != null ? inp.selectionStart : inp.value.length, b = inp.selectionEnd != null ? inp.selectionEnd : a; inp.value = inp.value.slice(0, a) + k + inp.value.slice(b); inp.setSelectionRange(a + k.length, a + k.length); }
+    inp.focus();
+  }
   function onClick(e) {
+    const kb = e.target.closest('[data-key]');
+    if (kb) { key(kb.dataset.key); return; }
     const lf = e.target.closest('[data-lf]');
     if (lf) { const [k, v] = lf.dataset.lf.split(':'); const U = ui.get(); U[k] = v; ui.set(U); list(); const b = root.querySelector(`[data-lf="${k}:${v}"]`); if (b) b.focus(); return; }
     const tg = e.target.closest('[data-tog]');
@@ -272,8 +312,14 @@
   }
 
   window.CVLabs = {
-    init(api) { API = api; root = $('#labs'); root.addEventListener('click', onClick); },
-    show(id) { if (id) open(id); else { cur = null; list(); } },
+    forLesson: labsFor,
+    init(api) { API = api; root = $('#labs'); root.addEventListener('click', onClick); root.addEventListener('pointerdown', e => { if (e.target.closest('[data-key]')) e.preventDefault(); }); },
+    show(id) {
+      if (!id) { cur = null; list(); return; }
+      /* no site publicado, o terminal e os dados completos do lab vêm num arquivo à parte */
+      if (!window.CVShell) root.innerHTML = '<p class="qz-load" aria-live="polite">Carregando o laboratório…</p>';
+      CVLoad.labs().then(() => open(id), () => { root.innerHTML = '<p class="qz-load" role="alert">Não foi possível baixar o laboratório. Confira a conexão com a internet e tente de novo.</p>'; });
+    },
     title(id) { const l = LABS().find(x => x.id === id); return l ? l.title : null; },
     has: id => LABS().some(l => l.id === id),
     list: () => LABS()

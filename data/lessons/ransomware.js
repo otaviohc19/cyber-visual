@@ -121,7 +121,7 @@
         term: {
           chips: ['cat fatura_vencida.eml', 'file fatura.pdf.exe'],
           cmds: [
-            ['cat fatura_vencida.eml', 'From: "Financeiro Aurora" <[r]financeiro@aur0ra-tech.com[/]>\nTo: ana@aurora-tech.com\nSubject: URGENTE: Fatura vencida - pague hoje\nReceived: from [r]185.220.101.7[/] (desconhecido)\nReceived-SPF: [y]none[/] (aur0ra-tech.com sem registro SPF)\nAuthentication-Results: dkim=[y]none[/]; dmarc=[y]none[/]\nX-Domain-Age: [r]2 dias[/]\nAttachment: [r]fatura.pdf.exe[/] (412 KB)\n\n[d]Sinais: domínio parecido, registrado há 2 dias, sem autenticação e com executável anexado.[/]'],
+            ['cat fatura_vencida.eml', 'From: "Financeiro Aurora" <[r]financeiro@aur0ra-tech.com[/]>\nTo: ana@aurora-tech.com\nSubject: URGENTE: Fatura vencida - pague hoje\nReceived: from [r]198.51.100.107[/] (desconhecido)\nReceived-SPF: [y]none[/] (aur0ra-tech.com sem registro SPF)\nAuthentication-Results: dkim=[y]none[/]; dmarc=[y]none[/]\nX-Domain-Age: [r]2 dias[/]\nAttachment: [r]fatura.pdf.exe[/] (412 KB)\n\n[d]Sinais: domínio parecido, registrado há 2 dias, sem autenticação e com executável anexado.[/]'],
             ['file fatura.pdf.exe', 'fatura.pdf.exe: [r]PE32+ executable (GUI) x86-64, for MS Windows[/]\n[d]Não é um PDF: é um programa.[/]']
           ]
         }
@@ -146,7 +146,7 @@
         term: {
           chips: ['netstat -an | grep 443', 'sha256sum fatura.pdf.exe', 'vt lookup 9f2c41e7'],
           cmds: [
-            ['netstat -an | grep 443', 'tcp  10.0.1.21:49822  [r]185.220.101.7:443[/]  ESTABLISHED  [r]fatura.pdf.exe[/]\ntcp  10.0.1.21:49810  142.250.79.36:443   ESTABLISHED  chrome.exe'],
+            ['netstat -an | grep 443', 'tcp  10.0.1.21:49822  [r]198.51.100.107:443[/]  ESTABLISHED  [r]fatura.pdf.exe[/]\ntcp  10.0.1.21:49810  142.250.79.36:443   ESTABLISHED  chrome.exe'],
             ['sha256sum fatura.pdf.exe', '9f2c41e7b0d8a3c56e1f7a29d4c8b0e3f6a1d2c9e8b7a6f5d4c3b2a1908f7e6d  fatura.pdf.exe'],
             ['vt lookup 9f2c41e7', 'Hash 9f2c41e7…  [r]54 / 72 antivírus detectam[/]\nFamília: [r]Trojan.Ransom.Generic[/]\nPrimeira vez visto: 2026-11-28\n[d](consulta simulada a um serviço de reputação de arquivos)[/]']
           ]
@@ -255,7 +255,7 @@
           cmds: [
             ['edr alerts', '[b]ID    HOST     SEVERIDADE  REGRA[/]\n4471  PC-ANA   [r]ALTA[/]        Documento gerou processo filho + conexão externa\n4472  PC-ANA   [r]ALTA[/]        Leitura da memória do LSASS (roubo de credenciais)'],
             ['edr isolate pc-ana', '[g]PC-ANA isolado.[/] Só o console do SOC pode se comunicar com ele.\n[d]Contenção: o atacante perde o C2 e não consegue pular para outras máquinas.[/]'],
-            ['siem search host=pc-ana', '03:02:55  email      entregue anexo fatura.pdf.exe para ana@\n03:03:10  [y]edr[/]        processo fatura.pdf.exe → powershell.exe\n03:03:11  [y]firewall[/]   saída 10.0.1.21 → [r]185.220.101.7:443[/]\n03:03:12  [v]edr[/]        [g]host isolado automaticamente[/]\n[d]O SIEM junta eventos de fontes diferentes numa linha do tempo só.[/]']
+            ['siem search host=pc-ana', '03:02:55  email      entregue anexo fatura.pdf.exe para ana@\n03:03:10  [y]edr[/]        processo fatura.pdf.exe → powershell.exe\n03:03:11  [y]firewall[/]   saída 10.0.1.21 → [r]198.51.100.107:443[/]\n03:03:12  [v]edr[/]        [g]host isolado automaticamente[/]\n[d]O SIEM junta eventos de fontes diferentes numa linha do tempo só.[/]']
           ]
         }
       },

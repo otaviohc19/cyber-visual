@@ -114,8 +114,8 @@
         term: {
           chips: ['siem alertas --abertos', 'netflow host web01 --ultimas 24h'],
           cmds: [
-            ['siem alertas --abertos', '03:40:12  [r]CRÍTICO[/]  volume de saída anormal  web01 → 185.220.101.7  18,2 GB (média: 40 MB)\n03:41:00  incidente [y]INC-3107[/] aberto · gravidade: crítica · plantão acionado'],
-            ['netflow host web01 --ultimas 24h', '[b]DESTINO            PORTA  BYTES     INÍCIO[/]\n[r]185.220.101.7[/]      443    [r]18,2 GB[/]   03:12\nclientes (vários)  443    1,1 GB    o dia todo']
+            ['siem alertas --abertos', '03:40:12  [r]CRÍTICO[/]  volume de saída anormal  web01 → 198.51.100.107  18,2 GB (média: 40 MB)\n03:41:00  incidente [y]INC-3107[/] aberto · gravidade: crítica · plantão acionado'],
+            ['netflow host web01 --ultimas 24h', '[b]DESTINO            PORTA  BYTES     INÍCIO[/]\n[r]198.51.100.107[/]      443    [r]18,2 GB[/]   03:12\nclientes (vários)  443    1,1 GB    o dia todo']
           ]
         }
       },
@@ -139,9 +139,9 @@
         term: {
           chips: ['ir linha-do-tempo INC-3107', 'ioc listar INC-3107', 'hunt ioc --todos-os-hosts', 'ir killchain INC-3107'],
           cmds: [
-            ['ir killchain INC-3107', '[b]ETAPA (KILL CHAIN)        NO INC-3107[/]\nReconhecimento            varredura do site com scan-pro/2.1\nArmamento                 exploit pronto para o plugin 2.1\nEntrega                   requisição HTTP para o plugin\nExploração                [r]falha do plugin-pagamentos 2.1[/]\nInstalação                [r]webshell img_0412.php[/]\nComando e controle        acesso ao webshell pela web\nAções no objetivo         [r]cópia da tabela de clientes[/]\n[d]Diamond Model: adversário desconhecido · capacidade: exploit + webshell · infraestrutura: 185.220.101.7 · vítima: loja online.[/]'],
-            ['ir linha-do-tempo inc-3107', '[b]QUANDO          O QUE[/]\n28/11 22:04     exploração do plugin-pagamentos 2.1 (web01)\n28/11 22:06     [r]webshell[/] gravado em /var/www/uploads/img_0412.php\n02/12 a 09/12   consultas de reconhecimento ao banco\n10/12 03:12     início da cópia da tabela clientes → 185.220.101.7\n10/12 03:40     alerta do SIEM · 03:41 incidente aberto'],
-            ['ioc listar inc-3107', 'IP       185.220.101.7\nArquivo  /var/www/uploads/img_0412.php\nSHA-256  3f9a1c…e07b (webshell)\nUser-Agent "Mozilla/5.0 (compatible; scan-pro/2.1)"'],
+            ['ir killchain INC-3107', '[b]ETAPA (KILL CHAIN)        NO INC-3107[/]\nReconhecimento            varredura do site com scan-pro/2.1\nArmamento                 exploit pronto para o plugin 2.1\nEntrega                   requisição HTTP para o plugin\nExploração                [r]falha do plugin-pagamentos 2.1[/]\nInstalação                [r]webshell img_0412.php[/]\nComando e controle        acesso ao webshell pela web\nAções no objetivo         [r]cópia da tabela de clientes[/]\n[d]Diamond Model: adversário desconhecido · capacidade: exploit + webshell · infraestrutura: 198.51.100.107 · vítima: loja online.[/]'],
+            ['ir linha-do-tempo inc-3107', '[b]QUANDO          O QUE[/]\n28/11 22:04     exploração do plugin-pagamentos 2.1 (web01)\n28/11 22:06     [r]webshell[/] gravado em /var/www/uploads/img_0412.php\n02/12 a 09/12   consultas de reconhecimento ao banco\n10/12 03:12     início da cópia da tabela clientes → 198.51.100.107\n10/12 03:40     alerta do SIEM · 03:41 incidente aberto'],
+            ['ioc listar inc-3107', 'IP       198.51.100.107\nArquivo  /var/www/uploads/img_0412.php\nSHA-256  3f9a1c…e07b (webshell)\nUser-Agent "Mozilla/5.0 (compatible; scan-pro/2.1)"'],
             ['hunt ioc --todos-os-hosts', 'Procurando 4 indicadores em 214 hosts…\n[r]web01[/]  3 indicadores encontrados\n[r]db01[/]   1 indicador (conexões do web01 fora do padrão)\n[g]212 hosts sem nenhum indicador[/]']
           ]
         }
@@ -166,7 +166,7 @@
         term: {
           chips: ['ir contencao INC-3107'],
           cmds: [
-            ['ir contencao inc-3107', '04:02  [g]✓[/] web01 movido para VLAN de quarentena (continua ligado)\n04:03  [g]✓[/] 185.220.101.7 bloqueado no firewall e no proxy reverso\n04:05  [g]✓[/] senha do usuário do banco usado pelo web01 trocada\n04:06  [g]✓[/] site em página de manutenção\n04:06  saída de dados do web01: [g]0 bytes desde 04:02[/]']
+            ['ir contencao inc-3107', '04:02  [g]✓[/] web01 movido para VLAN de quarentena (continua ligado)\n04:03  [g]✓[/] 198.51.100.107 bloqueado no firewall e no proxy reverso\n04:05  [g]✓[/] senha do usuário do banco usado pelo web01 trocada\n04:06  [g]✓[/] site em página de manutenção\n04:06  saída de dados do web01: [g]0 bytes desde 04:02[/]']
           ]
         }
       },
@@ -241,7 +241,7 @@
           chips: ['backup verificar db01 --contra 2026-11-27', 'siem regras --caso INC-3107'],
           cmds: [
             ['backup verificar db01 --contra 2026-11-27', 'Snapshot 2026-11-27 (antes da invasão em 28/11): [g]íntegro[/]\nComparando tabelas…\nclientes:  [g]sem alterações indevidas[/] (só leitura pelo atacante)\npedidos:   1.320 registros novos legítimos desde 27/11 [g]preservados[/]'],
-            ['siem regras --caso inc-3107', 'Ativas até 09/01/2027:\n- qualquer conexão com 185.220.101.0/24\n- arquivo .php gravado em /uploads\n- consulta “SELECT * FROM clientes” fora do app']
+            ['siem regras --caso inc-3107', 'Ativas até 09/01/2027:\n- qualquer conexão com 198.51.100.96/27\n- arquivo .php gravado em /uploads\n- consulta “SELECT * FROM clientes” fora do app']
           ]
         }
       },

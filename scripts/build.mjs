@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
+import { generate } from './seo.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
@@ -39,6 +40,9 @@ const HERO = (/HERO_LESSON = '([a-z0-9]+)'/.exec(read('js/app.js')) || [])[1];
 fs.mkdirSync(path.join(OUT, 'c'));
 const chunk = (name, body) => { const f = `c/${name}.${hash(body)}.js`; fs.writeFileSync(path.join(OUT, f), body); return f; };
 const isLes = f => f.startsWith('data/lessons/'), isQuiz = f => f.startsWith('data/quiz/'), isCard = f => f.startsWith('data/cards/');
+/* labs: os terminais simulados e os dados dos labs vão num arquivo só, baixado ao abrir a aba Labs */
+const LAB_ENGINES = ['js/shell.js', 'js/pwsh.js', 'js/kql.js'];
+const isLab = f => f.startsWith('data/labs/') || LAB_ENGINES.includes(f);
 const chunks = { les: {} };
 files.filter(isLes).forEach(f => { const id = path.basename(f, '.js'); if (id !== HERO) chunks.les[id] = chunk('l-' + id, read(f)); });
 chunks.quiz = chunk('q', files.filter(isQuiz).map(read).join('\n;\n'));
@@ -46,6 +50,9 @@ const stext = {};
 Object.values(LES).forEach(L => { stext[L.id] = L.steps.map(s => [s.body, s.tip, s.cap]); });
 chunks.search = chunk('s', 'window.CV_STEXT = ' + JSON.stringify(stext) + ';');
 if (files.some(isCard)) chunks.cards = chunk('k', files.filter(isCard).map(read).join('\n;\n'));
+if (files.some(isLab)) chunks.labs = chunk('b', 'window.LABS = [];\n;\n' + files.filter(isLab).map(read).join('\n;\n'));
+/* resumo dos labs para a lista, a busca e a gamificação (sem a máquina simulada nem as soluções) */
+const labStubs = (W.LABS || []).map(l => ({ __stub: true, id: l.id, mod: l.mod, file: l.file, n: l.n, ic: l.ic, shell: l.shell, title: l.title, lede: l.lede, min: l.min, lvl: l.lvl, cmds: l.cmds, tasks: l.tasks.map(t => ({ t: t.t, flag: t.flag, ans: t.ans })) }));
 
 const stubs = {};
 Object.values(LES).forEach(L => {
@@ -58,20 +65,20 @@ PBQ.forEach(q => { if (LES[q.l]) { qc.pbq[q.l] = (qc.pbq[q.l] || 0) + 1; qc.pbqT
 
 const parts = [];
 files.forEach(f => {
-  if (isQuiz(f) || isCard(f) || (isLes(f) && path.basename(f, '.js') !== HERO)) return;
+  if (isQuiz(f) || isCard(f) || isLab(f) || (isLes(f) && path.basename(f, '.js') !== HERO)) return;
   if (f === 'js/load.js') parts.push('/* gerado por scripts/build.mjs */\nwindow.CV_CHUNKS = ' + JSON.stringify(chunks) + ';\nwindow.CV_QCOUNT = ' + JSON.stringify(qc) + ';');
   parts.push(`/* ${f} */\n` + read(f));
-  if (f === 'data/course.js') parts.push('/* resumos das lições (gerado) */\nObject.assign(window.LESSONS, ' + JSON.stringify(stubs) + ');');
+  if (f === 'data/course.js') parts.push('/* resumos das lições (gerado) */\nObject.assign(window.LESSONS, ' + JSON.stringify(stubs) + ');\n/* resumos dos labs (gerado) */\nwindow.LABS = ' + JSON.stringify(labStubs) + ';');
 });
 const bundle = parts.join('\n;\n');
 const bname = `app.${hash(bundle)}.js`;
 fs.writeFileSync(path.join(OUT, bname), bundle);
 srcs.forEach((m, i) => { html = html.replace(m[0], i === srcs.length - 1 ? `<script src="${bname}" defer></script>\n` : ''); });
-html = html.replace(/<!-- (dados|questões do simulado|flashcards|aplicação) -->\n/g, '');
+html = html.replace(/<!-- (dados|questões do simulado|flashcards|laboratórios|aplicação) -->\n/g, '');
 /* Pré-carregamento: um script mínimo no <head> olha o endereço e já pede o arquivo da lição
    (ou o banco de questões) junto com o pacote principal, em vez de esperar ele terminar. */
-const preMap = { les: chunks.les, quiz: chunks.quiz };
-const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
+const preMap = { les: chunks.les, quiz: chunks.quiz, labs: chunks.labs };
+const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:/^labs?(-|$)/.test(h)?C.labs:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
 html = html.replace('</head>', `<script>${preJs}</script>\n</head>`);
 /* Cloudflare Web Analytics: contagem anônima de visitas, sem cookies. Entra só no site publicado
    (no desenvolvimento local não conta visita). O token é público: aparece no HTML de qualquer site que usa. */
@@ -118,11 +125,14 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
   Cache-Control: no-cache
 `);
 
+/* Páginas para buscadores: uma por lição e por lab, e o sitemap com todas (scripts/seo.mjs). */
+const seo = generate({ OUT, W, hash });
+
 /* Service worker (site offline): guarda tudo menos a imagem de compartilhamento. */
 const list = d => fs.readdirSync(path.join(OUT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(path.join(d, e.name)) : [path.join(d, e.name)]);
-const pre = ['/'].concat(list('').filter(f => !/^(_headers|index\.html|og\.png|robots\.txt|sitemap\.xml)$/.test(f)).map(f => '/' + f.split(path.sep).join('/'))).sort();
+const pre = ['/'].concat(list('').filter(f => !/^(_headers|og\.png|robots\.txt|sitemap\.xml|seo\..*\.css)$/.test(f) && !/(^|\/)index\.html$/.test(f)).map(f => '/' + f.split(path.sep).join('/'))).sort();
 const sw = read('scripts/sw.js').replace('__VERSION__', hash(pre.join() + html)).replace('__PRECACHE__', JSON.stringify(pre));
 fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
 
 const count = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);
-console.log(`✓ dist/ pronta: ${count(OUT)} arquivos.`);
+console.log(`✓ dist/ pronta: ${count(OUT)} arquivos (${seo.lessons} páginas de lição e ${seo.labs} de lab para buscadores).`);

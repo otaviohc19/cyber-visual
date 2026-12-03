@@ -1099,3 +1099,22 @@ body.loading-les #dia, body.loading-les #step { opacity: .55; transition: opacit
   .lbx-stats { gap: 6px; }
   .lbx-stats div { padding: 8px 10px; }
 }
+
+/* links lição ↔ lab e teclas extras do terminal */
+.exl { border-color: var(--line); background: var(--panel2); margin-top: 8px; text-decoration: none; flex-wrap: wrap; text-align: center; }
+.exl small { color: var(--ink2); }
+.lab-rev { font-size: 14px; }
+.lab-rev a { color: var(--info); font-weight: 600; }
+.lt-keys { display: none; gap: 6px; overflow-x: auto; padding: 8px 10px; border-top: 1px solid #1d2a3d; background: #0d1522; scrollbar-width: none; }
+.lt-keys button { flex: none; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2a3a52; background: #111c2c; color: #d7e0ec; font: 600 14px var(--mono); cursor: pointer; touch-action: manipulation; }
+.lt-keys button:active { background: #1d2a3d; }
+@media (pointer: coarse), (max-width: 900px) { .lt-keys { display: flex; } }
+
+.t-gold { --tc: #b7791f; --tcb: color-mix(in srgb, #f6c445 20%, var(--panel)); }
+[data-theme="dark"] .t-gold, :root:not([data-theme="light"]) .t-gold { --tc: #f6c445; }
+.lbx-week { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 18px; border-radius: 14px; border: 1px dashed var(--tc); background: var(--tcb); color: var(--ink); text-decoration: none; }
+.lbx-week:hover { border-style: solid; }
+.lbx-week.done { opacity: .8; }
+.lbx-week .lbx-ci { color: var(--tc); }
+.lbx-wl { font-size: 13px; color: var(--ink2); }
+.lbx-wx { flex: none; font: 700 13px var(--mono); color: var(--tc); display: inline-flex; align-items: center; gap: 4px; }

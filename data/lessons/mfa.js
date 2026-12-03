@@ -131,7 +131,7 @@
           chips: ['operadora historico 11-9xxxx-5678', 'tail -n 1 acesso.log'],
           cmds: [
             ['operadora historico 11-9xxxx-5678', '14:02  ligação para a central: “perdi o celular, quero um chip novo”\n14:06  [r]troca de chip aprovada[/] (validação: nome + data de nascimento)\n14:06  chip antigo desativado · [r]SMS redirecionados para o chip novo[/]'],
-            ['tail -n 1 acesso.log', '14:11:40  [g]AUTENTICADO[/]  ana.souza  método=senha+SMS  ip=[r]185.6.233.17[/]  [y]← não é a Ana[/]']
+            ['tail -n 1 acesso.log', '14:11:40  [g]AUTENTICADO[/]  ana.souza  método=senha+SMS  ip=[r]203.0.113.117[/]  [y]← não é a Ana[/]']
           ]
         }
       },

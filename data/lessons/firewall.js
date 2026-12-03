@@ -88,7 +88,7 @@
           chips: ['fw acl mostrar', 'tail -n 2 fw.log'],
           cmds: [
             ['fw acl mostrar', '[b]#  AÇÃO      ORIGEM         DESTINO          PORTA[/]\n1  permitir  qualquer       site (dmz)       tcp 443\n2  permitir  10.0.0.0/8     qualquer         tcp 443\n3  permitir  qualquer:443   10.0.0.0/8       tcp >1023  [y]← para as respostas voltarem[/]\n4  negar     qualquer       qualquer         qualquer\n[d]A regra 3 aceita qualquer pacote que diga vir da porta 443. Sem memória, não há como saber se é resposta de verdade.[/]'],
-            ['tail -n 2 fw.log', '10:21:03  [g]PERMITIDO[/]  10.0.10.10:51234 → 142.250.79.36:443\n10:21:05  [r]NEGADO[/]     45.12.8.77:40112 → 203.0.113.10:3389  (regra 4)']
+            ['tail -n 2 fw.log', '10:21:03  [g]PERMITIDO[/]  10.0.10.10:51234 → 142.250.79.36:443\n10:21:05  [r]NEGADO[/]     203.0.113.45:40112 → 203.0.113.10:3389  (regra 4)']
           ]
         }
       },
@@ -113,7 +113,7 @@
           chips: ['fw conexoes', 'tail -n 1 fw.log'],
           cmds: [
             ['fw conexoes', '[b]ORIGEM               DESTINO              ESTADO[/]\n10.0.10.10:51234     142.250.79.36:443    [g]ESTABLISHED[/]\n10.0.10.11:49822     151.101.1.69:443     [g]ESTABLISHED[/]\n[d]As respostas dessas conexões entram sozinhas.[/]'],
-            ['tail -n 1 fw.log', '10:24:11  [r]DESCARTADO[/]  45.12.8.77:443 → 10.0.10.10:51999  (sem conexão correspondente)']
+            ['tail -n 1 fw.log', '10:24:11  [r]DESCARTADO[/]  203.0.113.45:443 → 10.0.10.10:51999  (sem conexão correspondente)']
           ]
         }
       },
@@ -137,7 +137,7 @@
         term: {
           chips: ['tail -n 2 fw.log'],
           cmds: [
-            ['tail -n 2 fw.log', '10:31:40  [g]PERMITIDO[/]  10.0.10.11 (PC Bruno) → 185.220.101.7:443   [d]parece navegação comum[/]\n10:31:52  [g]PERMITIDO[/]  45.12.8.77 → site:443                       [d]parece visita comum[/]\n[y]O firewall não sabe que um é um canal de comando e o outro uma injeção de SQL.[/]']
+            ['tail -n 2 fw.log', '10:31:40  [g]PERMITIDO[/]  10.0.10.11 (PC Bruno) → 198.51.100.107:443   [d]parece navegação comum[/]\n10:31:52  [g]PERMITIDO[/]  203.0.113.45 → site:443                       [d]parece visita comum[/]\n[y]O firewall não sabe que um é um canal de comando e o outro uma injeção de SQL.[/]']
           ]
         }
       },
@@ -161,7 +161,7 @@
         term: {
           chips: ['ngfw sessoes --bloqueadas', 'ngfw politica'],
           cmds: [
-            ['ngfw sessoes --bloqueadas', '[b]USUÁRIO      DESTINO              APP              CATEGORIA          AÇÃO[/]\nbruno.lima   185.220.101.7:443    ssl (desconhecido) [r]malware / C2[/]       [r]BLOQUEADO[/]'],
+            ['ngfw sessoes --bloqueadas', '[b]USUÁRIO      DESTINO              APP              CATEGORIA          AÇÃO[/]\nbruno.lima   198.51.100.107:443    ssl (desconhecido) [r]malware / C2[/]       [r]BLOQUEADO[/]'],
             ['ngfw politica', '[b]REGRA                   QUEM           APP / CATEGORIA          AÇÃO[/]\nnavegação               todos          web, exceto categorias   [g]permitir[/]\nameaças                 todos          malware, phishing, C2    [r]bloquear[/]\nacesso remoto           grupo TI       ssh, rdp                 [g]permitir[/] (via jump)\npadrão                  todos          qualquer                 [r]bloquear[/]']
           ]
         }
@@ -211,7 +211,7 @@
           chips: ['ips status', 'tail -n 2 ips.log'],
           cmds: [
             ['ips status', 'modo:           [g]em linha (prevenção)[/]\nem caso de falha: [y]fail-closed[/] (rede de servidores) · fail-open (rede de usuários)\nassinaturas:    41.228 ativas · atualizadas há 2 h'],
-            ['tail -n 2 ips.log', '10:58:03  [r]DESCARTADO[/]  45.12.8.77 → web1:443  SQL Injection – UNION SELECT\n10:58:03  alerta enviado ao SIEM']
+            ['tail -n 2 ips.log', '10:58:03  [r]DESCARTADO[/]  203.0.113.45 → web1:443  SQL Injection – UNION SELECT\n10:58:03  alerta enviado ao SIEM']
           ]
         }
       },
