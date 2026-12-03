@@ -5,9 +5,6 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  /* Fontes do Google carregadas sem bloquear a página (ver index.html). */
-  const gf = document.getElementById('gfonts');
-  if (gf) gf.media = 'all';
   const C = window.COURSE, LES = window.LESSONS;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('cv-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },

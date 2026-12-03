@@ -471,8 +471,8 @@ kbd { font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--line); border
 .tour-hole { position: fixed; left: 0; top: 0; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(3, 7, 13, .7);
   outline: 2px solid color-mix(in srgb, var(--ok) 80%, transparent); outline-offset: 2px; transition: transform .3s, width .3s, height .3s; }
 .tour-hole.none { outline: none; }
-.tour-pop { position: fixed; width: 360px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .4); transition: left .3s, top .3s; outline: none; }
+.tour-pop { position: fixed; left: 0; top: 0; width: 360px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .4); transition: transform .3s; outline: none; }
 .tour-arrow { position: absolute; width: 14px; height: 14px; background: var(--panel); border: 1px solid var(--line); transform: rotate(45deg); }
 .tour-arrow.at-bottom { top: -8px; margin-left: -7px; border-right: 0; border-bottom: 0; }
 .tour-arrow.at-top { bottom: -8px; margin-left: -7px; border-left: 0; border-top: 0; }

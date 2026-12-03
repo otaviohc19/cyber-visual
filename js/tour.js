@@ -120,8 +120,7 @@
     if (!el) {
       Object.assign(this.hole.style, { transform: `translate(${vw / 2}px, ${vh / 2}px)`, width: '0px', height: '0px' });
       this.hole.classList.add('none');
-      P.style.left = Math.round((vw - pw) / 2) + 'px';
-      P.style.top = Math.round((vh - ph) / 2) + 'px';
+      P.style.transform = `translate(${Math.round((vw - pw) / 2)}px, ${Math.round((vh - ph) / 2)}px)`;
       A.hidden = true;
       return;
     }
@@ -151,8 +150,7 @@
     else if (side === 'right') { x = right + gap; y = clampY(cy - ph / 2); }
     else if (side === 'left') { x = left - gap - pw; y = clampY(cy - ph / 2); }
     else { x = clampX(cx - pw / 2); y = vh - ph - 12; }
-    P.style.left = Math.round(x) + 'px';
-    P.style.top = Math.round(y) + 'px';
+    P.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 
     if (side === 'inside') { A.hidden = true; return; }
     A.classList.add('at-' + side);
