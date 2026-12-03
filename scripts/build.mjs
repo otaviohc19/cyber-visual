@@ -68,6 +68,11 @@ const bname = `app.${hash(bundle)}.js`;
 fs.writeFileSync(path.join(OUT, bname), bundle);
 srcs.forEach((m, i) => { html = html.replace(m[0], i === srcs.length - 1 ? `<script src="${bname}" defer></script>\n` : ''); });
 html = html.replace(/<!-- (dados|questões do simulado|flashcards|aplicação) -->\n/g, '');
+/* Pré-carregamento: um script mínimo no <head> olha o endereço e já pede o arquivo da lição
+   (ou o banco de questões) junto com o pacote principal, em vez de esperar ele terminar. */
+const preMap = { les: chunks.les, quiz: chunks.quiz };
+const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
+html = html.replace('</head>', `<script>${preJs}</script>\n</head>`);
 const css = fs.readFileSync(path.join(ROOT, 'css/app.css'));
 const cname = `app.${hash(css)}.css`;
 fs.writeFileSync(path.join(OUT, cname), css);
