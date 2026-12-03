@@ -190,7 +190,7 @@
         k: 'def', short: 'Endpoint', t: 'O notebook como linha de frente',
         body: [
           'No notebook, as camadas são: <b>EDR</b> (detecta e responde a comportamento suspeito), com o <b>XDR</b> juntando sinais de e-mail, rede e identidade; antivírus para o que é conhecido; e <b>HIPS</b> para bloquear ações perigosas no próprio host.',
-          'Antes de entrar na rede, o notebook passa pela checagem de <b>postura</b> via <b>802.1X</b>: disco cifrado, EDR ativo, patches em dia. Quem falha vai para uma rede de quarentena. A configuração segura (<b>hardening</b>) chega por <b>Group Policy</b> nos Windows e por <b>SELinux</b> nos servidores Linux. E a política de <b>mesa limpa</b> vale para o papel também.'
+          'Antes de entrar na rede, o notebook passa pela checagem de <b>postura</b> do NAC, que trabalha junto com o <b>802.1X</b>: disco cifrado, EDR ativo, patches em dia. Quem falha vai para uma rede de quarentena. A configuração segura (<b>hardening</b>) chega por <b>Group Policy</b> nos Windows e por <b>SELinux</b> nos servidores Linux. E a política de <b>mesa limpa</b> vale para o papel também.'
         ],
         tip: ['key', 'Postura é perguntar “este aparelho está saudável?” <b>antes</b> de dar acesso, não depois do incidente.'],
         cap: 'O notebook só entra na rede depois de provar que está cifrado, atualizado e com EDR ativo.',

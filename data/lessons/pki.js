@@ -54,7 +54,7 @@
       items: [
         'Certificado (padrão <b>X.509</b>) = chave pública + identidade (CN/SAN) + validade, <b>assinado por uma AC</b>.',
         'Cadeia de confiança: <b>AC raiz</b> (no repositório do sistema, guardada offline) → <b>AC intermediária</b> → certificado do site.',
-        '<b>CSR</b>: pedido com a chave pública e o nome; a chave privada nunca sai do servidor. <b>Autoassinado</b>: sem AC por trás, gera alerta (aceitável só em ambiente interno com AC própria).',
+        '<b>CSR</b>: pedido com a chave pública e o nome; a chave privada nunca sai do servidor. <b>Autoassinado</b>: assinado pela própria chave, sem uma AC confiável por trás; o navegador alerta. Serve para testes e laboratório.',
         'Revogação: <b>CRL</b> (lista publicada de tempos em tempos) e <b>OCSP</b> (consulta na hora). Com <b>OCSP stapling</b>, o próprio servidor anexa a resposta.',
         '<b>Wildcard</b> (<code>*.dominio</code>) cobre subdomínios de um nível; <b>SAN</b> lista vários nomes. <b>Key escrow</b>: cópia da chave guardada com terceiro confiável.'
       ],
@@ -142,7 +142,7 @@
         k: 'con', short: 'CSR', t: 'Emitindo um certificado: CSR e ACME',
         body: [
           'Para ter um certificado, a loja gera o próprio par de chaves e envia à AC um <b>CSR</b> (pedido de assinatura): a chave pública e o nome do site. A <b>chave privada nunca sai do servidor</b>.',
-          'A AC confere que a loja controla o domínio (validação <b>DV</b>; há também OV e EV, que checam a empresa) e devolve o certificado assinado. Com o protocolo <b>ACME</b>, isso é automático e se repete a cada 90 dias.'
+          'A AC confere que a loja controla o domínio (validação <b>DV</b>; há também OV e EV, que checam a empresa) e devolve o certificado assinado. Com o protocolo <b>ACME</b>, emissão e renovação são automáticas: o certificado vale 90 dias e é renovado antes de vencer.'
         ],
         tip: ['warn', 'Se alguém pede “me manda a chave privada para eu instalar o certificado”, algo está errado. A AC só precisa do CSR.'],
         cap: 'A loja envia o CSR (violeta) e recebe de volta o certificado assinado (verde).',
@@ -244,7 +244,7 @@
         ],
         tip: ['key', '<b>Wildcard</b> (<code>*.aurora-tech.com</code>) é prático, mas se a chave vazar, todos os subdomínios ficam expostos. Prefira certificados específicos com SAN para os sistemas críticos.'],
         cap: 'Chave no HSM, renovação automática e o domínio vigiado nos logs públicos de emissão.',
-        chg: [['+', 'Chave privada no HSM'], ['+', 'Renovação automática a cada 90 dias'], ['+', 'Monitoramento de Certificate Transparency']],
+        chg: [['+', 'Chave privada no HSM'], ['+', 'Renovação automática antes dos 90 dias'], ['+', 'Monitoramento de Certificate Transparency']],
         cmd: 'ct buscar aurora-tech.com',
         m: ['90 dias, automático', 'raiz → intermediária → site', 'CONFIA', 'Baixo'],
         scene: {

@@ -136,7 +136,7 @@
         k: 'def', short: 'Assimétrica', t: 'Assimétrica: um par de chaves',
         body: [
           'O Bruno gera um <b>par de chaves</b>: uma <b>pública</b>, que ele pode mostrar para o mundo, e uma <b>privada</b>, que nunca sai do computador dele. O que uma cifra, só a outra decifra.',
-          'A Ana cifra com a chave <b>pública do Bruno</b>, e só a <b>privada do Bruno</b> consegue abrir. A Eva pode ter a chave pública à vontade: ela não serve para decifrar. O custo é a velocidade: RSA e ECC são centenas de vezes mais lentos que AES.'
+          'A Ana cifra com a chave <b>pública do Bruno</b>, e só a <b>privada do Bruno</b> consegue abrir. A Eva pode ter a chave pública à vontade: ela não serve para decifrar. O custo é a velocidade: RSA e ECC são muito mais lentos que AES.'
         ],
         tip: ['key', 'Para <b>sigilo</b>: cifre com a pública de quem <b>recebe</b>. Para <b>assinar</b>: use a privada de quem <b>envia</b>.'],
         cap: 'O Bruno publica a chave pública (violeta); a Ana cifra com ela e só a privada do Bruno abre.',
@@ -189,7 +189,7 @@
           'Senhas são outra história: o sistema não precisa <b>ler</b> a senha da Ana, só <b>conferir</b>. Por isso guarda o <b>hash</b> dela: um resumo de tamanho fixo que não dá para desfazer.',
           'No login, o sistema calcula o hash do que a Ana digitou e compara com o guardado. Mesma entrada, mesmo hash; qualquer diferença, hash totalmente outro. Não existe chave e não existe “decifrar” um hash.'
         ],
-        tip: ['warn', 'Hash não é criptografia: criptografia tem volta (com a chave), hash não tem volta. É uma das pegadinhas mais comuns da prova.'],
+        tip: ['warn', 'Hash não é cifragem: a cifragem tem volta (com a chave), o hash não tem. É uma das pegadinhas mais comuns da prova.'],
         cap: 'No login, só o hash da senha viaja até o banco e é comparado com o hash guardado.',
         chg: [['+', 'Banco guarda hashes, nunca senhas']],
         cmd: 'printf "Cafe@2026" | sha256sum',
@@ -211,7 +211,7 @@
       /* 7 */ {
         k: 'def', short: 'Sal', t: 'Sal e alongamento: hash para senha',
         body: [
-          'A Eva invade e leva o banco de hashes. Ela não “decifra”: compara com <b>rainbow tables</b>, listas gigantes de hashes de senhas comuns já calculados. O hash de <code>123456</code> é sempre o mesmo, então cai na hora.',
+          'A Eva invade e leva o banco de hashes. Ela não “decifra”: compara com tabelas pré-calculadas, como as <b>rainbow tables</b>, que ligam hashes às senhas comuns que os geram. O hash de <code>123456</code> é sempre o mesmo, então cai na hora.',
           'A defesa: um <b>sal</b>, valor aleatório diferente para cada usuário, misturado à senha antes do hash. Senhas iguais viram hashes diferentes e as tabelas prontas param de servir. E um algoritmo <b>lento de propósito</b> (Argon2, bcrypt, PBKDF2), o <b>alongamento de chave</b>, faz cada tentativa custar caro.'
         ],
         tip: ['key', 'SHA-256 é ótimo para arquivos, mas rápido demais para senhas: placas de vídeo testam bilhões por segundo. Para senha, use algoritmo feito para senha.'],

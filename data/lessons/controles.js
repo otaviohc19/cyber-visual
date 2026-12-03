@@ -57,7 +57,7 @@
         '6 <b>tipos</b>: preventivo, dissuasivo (<i>deterrent</i>), detectivo, corretivo, compensatório e diretivo. Respondem “<b>o que</b> ele faz?”.',
         'Um controle pode ter mais de um tipo: câmera <b>visível</b> é dissuasiva e detectiva.',
         '<b>Compensatório</b> entra quando o controle principal não é viável (sistema legado, peça em falta) e dá proteção equivalente.',
-        '<b>Tailgating / piggybacking</b>: entrar colado em quem tem acesso. O controle típico é a antessala (<i>access control vestibule</i>).'
+        '<b>Tailgating</b>: entrar colado em quem tem acesso, sem a pessoa perceber; no <b>piggybacking</b>, ela deixa entrar de propósito. O controle típico é a antessala (<i>access control vestibule</i>).'
       ],
       terms: ['Técnico', 'Gerencial', 'Operacional', 'Físico', 'Preventivo', 'Dissuasivo', 'Detectivo', 'Corretivo', 'Compensatório', 'Diretivo', 'Tailgating', 'Access control vestibule', 'Crachá']
     },
@@ -161,7 +161,7 @@
       /* 5 */ {
         k: 'def', short: 'Detectivo', t: 'Detectivo: perceber o que passou',
         body: [
-          'Às 6h, uma funcionária abre a porta com o próprio crachá e o invasor entra <b>colado nela</b>. Isso é <b>tailgating</b> (ou <i>piggybacking</i>): o controle preventivo foi contornado.',
+          'Às 6h, uma funcionária abre a porta com o próprio crachá e o invasor entra <b>colado nela</b>. Isso é <b>tailgating</b> (se ela segurasse a porta para ele de propósito, seria <i>piggybacking</i>): o controle preventivo foi contornado.',
           'A câmera registra duas pessoas para um crachá e avisa o vigilante. Controles <b>detectivos</b> não impedem: eles mostram que algo aconteceu ou está acontecendo. Logs, alarmes, IDS e auditorias também são detectivos.'
         ],
         tip: ['warn', 'Contra tailgating, o preventivo certo é a <b>antessala</b> com duas portas ou a catraca de uma pessoa por vez, mais o treinamento de não segurar a porta.'],

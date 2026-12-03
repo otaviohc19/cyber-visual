@@ -91,6 +91,17 @@ PBQ.forEach((q, k) => {
   } else err(`${w}: tipo "${q.t}" desconhecido (use ord, cat ou fw)`);
   nQ++;
 });
+/* Flashcards (data/cards/<lição>.js): um cartão por termo-chave, sem termo repetido. */
+const CARDS = ctx.window.CARDS || {};
+ids.forEach(id => {
+  const L = LES[id]; if (!L) return;
+  const t = (L.exam && L.exam.terms) || [];
+  if (new Set(t).size !== t.length) err(`${id}: termo-chave repetido (${t.filter((x, i) => t.indexOf(x) !== i).join(', ')})`);
+  if (!srcs.includes(`data/cards/${id}.js`)) return err(`${id}: falta data/cards/${id}.js no index.html`);
+  const c = CARDS[id] || {};
+  t.forEach(x => { if (!c[x] || typeof c[x] !== 'string') err(`${id}: termo "${x}" sem flashcard`); });
+  Object.keys(c).forEach(x => { if (!t.includes(x)) err(`${id}: flashcard "${x}" não é termo-chave da lição`); });
+});
 (C && C.certs || []).forEach(c => c.domains.forEach(d => d.lessons.forEach(l => { if (!LES[l]) err(`${c.short} ${d.code}: lição "${l}" não existe`); })));
 
 if (errs.length) {

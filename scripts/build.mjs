@@ -6,27 +6,68 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import vm from 'node:vm';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
-const PUBLIC = ['index.html', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xml'];
+const PUBLIC = ['index.html', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 PUBLIC.forEach(p => fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true }));
 
 
-/* Junta os scripts locais (na ordem do index.html) num só arquivo, com hash no nome:
-   1 requisição em vez de ~70, e cache longo no navegador (o nome muda quando o conteúdo muda).
-   O CSS também ganha hash. As pastas js/ e data/ deixam de ir para a dist. */
+/* Monta o JavaScript do site publicado:
+   - pacote principal (app.<hash>.js): js/*.js, data/course.js, a lição da página inicial e um
+     resumo de cada lição (título, passos, termos), que é o que a trilha, a busca e o simulado
+     precisam para começar;
+   - arquivos sob demanda em c/ (js/load.js baixa quando a pessoa precisa): cada lição completa,
+     o banco de questões, o texto dos passos para a busca e os flashcards.
+   Todos levam hash no nome: cache longo no navegador, e o nome muda quando o conteúdo muda. */
 let html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 10);
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)];
-const bundle = srcs.map(m => `/* ${m[1]} */\n` + fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).join('\n;\n');
+const files = srcs.map(m => m[1]);
+
+/* Executa os dados num contexto isolado para gerar os resumos e as contagens. */
+const ctx = { window: {} }; ctx.window.window = ctx.window; vm.createContext(ctx);
+files.filter(f => f.startsWith('data/')).forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
+const W = ctx.window, LES = W.LESSONS, QUIZ = W.QUIZ || {}, PBQ = W.PBQ || [];
+const HERO = (/HERO_LESSON = '([a-z0-9]+)'/.exec(read('js/app.js')) || [])[1];
+
+fs.mkdirSync(path.join(OUT, 'c'));
+const chunk = (name, body) => { const f = `c/${name}.${hash(body)}.js`; fs.writeFileSync(path.join(OUT, f), body); return f; };
+const isLes = f => f.startsWith('data/lessons/'), isQuiz = f => f.startsWith('data/quiz/'), isCard = f => f.startsWith('data/cards/');
+const chunks = { les: {} };
+files.filter(isLes).forEach(f => { const id = path.basename(f, '.js'); if (id !== HERO) chunks.les[id] = chunk('l-' + id, read(f)); });
+chunks.quiz = chunk('q', files.filter(isQuiz).map(read).join('\n;\n'));
+const stext = {};
+Object.values(LES).forEach(L => { stext[L.id] = L.steps.map(s => [s.body, s.tip, s.cap]); });
+chunks.search = chunk('s', 'window.CV_STEXT = ' + JSON.stringify(stext) + ';');
+if (files.some(isCard)) chunks.cards = chunk('k', files.filter(isCard).map(read).join('\n;\n'));
+
+const stubs = {};
+Object.values(LES).forEach(L => {
+  stubs[L.id] = { __stub: true, id: L.id, title: L.title, lede: L.lede, min: L.min, lvl: L.lvl,
+    exam: { terms: (L.exam && L.exam.terms) || [] }, steps: L.steps.map(s => ({ t: s.t, short: s.short })) };
+});
+const qc = { les: {}, pbq: {}, total: 0, pbqTotal: 0 };
+Object.keys(QUIZ).forEach(l => { if (LES[l]) { qc.les[l] = QUIZ[l].length; qc.total += QUIZ[l].length; } });
+PBQ.forEach(q => { if (LES[q.l]) { qc.pbq[q.l] = (qc.pbq[q.l] || 0) + 1; qc.pbqTotal++; } });
+
+const parts = [];
+files.forEach(f => {
+  if (isQuiz(f) || isCard(f) || (isLes(f) && path.basename(f, '.js') !== HERO)) return;
+  if (f === 'js/load.js') parts.push('/* gerado por scripts/build.mjs */\nwindow.CV_CHUNKS = ' + JSON.stringify(chunks) + ';\nwindow.CV_QCOUNT = ' + JSON.stringify(qc) + ';');
+  parts.push(`/* ${f} */\n` + read(f));
+  if (f === 'data/course.js') parts.push('/* resumos das lições (gerado) */\nObject.assign(window.LESSONS, ' + JSON.stringify(stubs) + ');');
+});
+const bundle = parts.join('\n;\n');
 const bname = `app.${hash(bundle)}.js`;
 fs.writeFileSync(path.join(OUT, bname), bundle);
 srcs.forEach((m, i) => { html = html.replace(m[0], i === srcs.length - 1 ? `<script src="${bname}" defer></script>\n` : ''); });
-html = html.replace(/<!-- (dados|questões do simulado|aplicação) -->\n/g, '');
+html = html.replace(/<!-- (dados|questões do simulado|flashcards|aplicação) -->\n/g, '');
 const css = fs.readFileSync(path.join(ROOT, 'css/app.css'));
 const cname = `app.${hash(css)}.css`;
 fs.writeFileSync(path.join(OUT, cname), css);
@@ -37,11 +78,13 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
 const csp = [
   "default-src 'self'",
-  `script-src 'self' ${inline.join(' ')}`,
+  /* Cloudflare Web Analytics (ativado no painel do Pages): o beacon vem de static.cloudflareinsights.com
+     e envia para cloudflareinsights.com. Sem cookies e sem dados pessoais. */
+  `script-src 'self' ${inline.join(' ')} https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
@@ -58,7 +101,19 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
 
 /app.*
   Cache-Control: public, max-age=31536000, immutable
+
+/c/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sw.js
+  Cache-Control: no-cache
 `);
+
+/* Service worker (site offline): guarda tudo menos a imagem de compartilhamento. */
+const list = d => fs.readdirSync(path.join(OUT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(path.join(d, e.name)) : [path.join(d, e.name)]);
+const pre = ['/'].concat(list('').filter(f => !/^(_headers|index\.html|og\.png|robots\.txt|sitemap\.xml)$/.test(f)).map(f => '/' + f.split(path.sep).join('/'))).sort();
+const sw = read('scripts/sw.js').replace('__VERSION__', hash(pre.join() + html)).replace('__PRECACHE__', JSON.stringify(pre));
+fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
 
 const count = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);
 console.log(`✓ dist/ pronta: ${count(OUT)} arquivos.`);

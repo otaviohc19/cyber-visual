@@ -52,7 +52,7 @@
         '<b>Pretexting</b> é inventar um cenário crível para justificar o pedido. <b>Impersonation</b> é se passar por alguém. <b>BEC</b> é e-mail corporativo falso ou invadido pedindo pagamento.',
         '<b>Watering hole</b>: contaminar um site que as vítimas visitam. <b>Typosquatting</b>: domínio com erro de digitação. <b>Brand impersonation</b>: imitar uma marca conhecida.',
         'Gatilhos de influência: <b>autoridade</b>, <b>urgência</b>, <b>intimidação</b>, <b>escassez</b>, <b>prova social</b> (consenso), <b>familiaridade</b> e <b>confiança</b>.',
-        'Defesas que mais caem: verificar por <b>outro canal</b>, <b>dupla aprovação</b> (separação de funções), treinamento com simulações e um jeito fácil de <b>reportar</b>.'
+        'Defesas que mais caem: verificar por <b>outro canal</b>, <b>dupla aprovação</b> e <b>separação de funções</b> (quem pede o pagamento não é quem aprova), treinamento com simulações e um jeito fácil de <b>reportar</b>.'
       ],
       terms: ['OSINT', 'Pretexting', 'Impersonation', 'BEC', 'Whaling', 'Vishing', 'Smishing', 'Deepfake', 'Typosquatting', 'Watering hole', 'Autoridade', 'Urgência', 'Verificação fora de banda', 'Separação de funções']
     },

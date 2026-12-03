@@ -92,11 +92,17 @@
     $('#leg').innerHTML = L.legend.map(([k, t]) => `<span><i class="lg-${k}"></i>${esc(t)}</span>`).join('');
     $('#exam').innerHTML = `<div class="exh"><h3>Na prova</h3><span class="badge">Security+ ${C.secplus.code}</span></div>` +
       `<ul>${L.exam.items.map(x => `<li>${x}</li>`).join('')}</ul>` +
-      `<div class="terms"><small>Termos-chave</small><div>${L.exam.terms.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>` +
-      (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>${CVQuiz.countOf(L.id)} questões</small></button>` : '');
+      `<div class="terms"><small>Termos-chave${window.CVCards ? ' · clique para ver a definição' : ''}</small><div>${L.exam.terms.map(t => window.CVCards ? `<button type="button" data-term="${esc(t)}">${esc(t)}</button>` : `<span>${esc(t)}</span>`).join('')}</div></div>` +
+      (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>${CVQuiz.countOf(L.id)} questões</small></button>` : '') +
+      (window.CVCards ? `<button type="button" class="exq exf" id="exf">▣ Flashcards dos termos <small>${L.exam.terms.length} cartões</small></button>` : '');
   }
 
-  $('#exam').addEventListener('click', e => { if (e.target.closest('#exq')) CVQuiz.lesson(S.les.id); });
+  $('#exam').addEventListener('click', e => {
+    if (e.target.closest('#exq')) return CVQuiz.lesson(S.les.id);
+    if (e.target.closest('#exf')) return CVCards.open([S.les.id], S.les.title);
+    const t = e.target.closest('[data-term]');
+    if (t) CVCards.open([S.les.id], S.les.title, t.dataset.term);
+  });
 
   /* ---------- passo atual ---------- */
   function stepRender() {
@@ -143,9 +149,26 @@
   });
   $('#dots').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) go(S.les.id, +b.dataset.s); });
 
+  let want = null; /* lição pedida que ainda está sendo baixada */
   function go(id, i) {
     const L = LES[id];
     if (!L) return;
+    if (L.__stub) {
+      want = { id, i };
+      document.body.classList.add('loading-les');
+      CVLoad.lesson(id).then(() => {
+        if (!want || want.id !== id) return;
+        want = null; document.body.classList.remove('loading-les');
+        go(id, i);
+        if (S.view === 'learn') view('learn');
+      }, () => {
+        if (!want || want.id !== id) return;
+        want = null; document.body.classList.remove('loading-les');
+        CVDlg.alert('Não foi possível baixar esta lição. Confira a conexão com a internet e tente de novo.', { title: 'Lição não carregou' });
+      });
+      return;
+    }
+    want = null;
     i = Math.max(0, Math.min(L.steps.length - 1, i | 0));
     const changed = !S.les || S.les.id !== id;
     S.les = L; S.i = i;
@@ -156,6 +179,8 @@
     store.set('last', { id, i });
     const h = '#' + id + '-' + (i + 1);
     if (S.view === 'learn' && location.hash !== h) history.replaceState(null, '', h);
+    /* deixa a próxima lição baixada, para a troca ser instantânea */
+    if (changed && CVLoad.lazy) { const n = ready[ready.findIndex(l => l.id === id) + 1]; if (n) CVLoad.idle(() => CVLoad.lesson(n.id)); }
   }
 
   function next() {
@@ -252,7 +277,8 @@
     else if (v === 'quiz') { CVQuiz.show(); document.title = 'Simulado · Cyber Visual'; history.replaceState(null, '', '#simulado'); }
     else if (v === 'secplus') { certs(); document.title = 'Certificações · Cyber Visual'; history.replaceState(null, '', certSel === 'secplus' ? '#security-plus' : '#cert-' + certSel); }
     else {
-      if (!S.les) resume();
+      if (!S.les && !want) resume();
+      if (!S.les) { $('#app').hidden = true; return; } /* a lição ainda está baixando: go() chama view('learn') de novo */
       history.replaceState(null, '', '#' + S.les.id + '-' + (S.i + 1));
       document.title = `${S.les.steps[S.i].t} · ${S.les.title} · Cyber Visual`;
       /* Primeira visita ao curso: o tour abre sozinho uma vez. */
@@ -351,7 +377,7 @@
       `</div><button type="button" class="hb ghost sm" data-act="secplus">Ver todas as certificações ${ico('arrow', 'hi sm')}</button></article></section>`;
 
     h += `<section class="h-end"><div><h2>Pronto para o primeiro passo?</h2><p>A primeira lição, <b>${esc(first.t)}</b>, leva cerca de ${LES[first.id].min} minutos.</p></div><div class="h-cta">${startBtn}<button type="button" class="hb ghost" data-act="tour">${ico('play', 'hi sm')} Ver como funciona</button></div></section>` +
-      `<footer class="h-foot">` + (C.author ? `<a class="h-by" href="${esc(C.author.linkedin)}" target="_blank" rel="noopener noreferrer"><span class="h-by-ic">in</span><span><small>Criado por</small><b>${esc(C.author.name)}</b></span><em>Ver no LinkedIn ↗</em></a>` : '') + `<p>Conteúdo educativo e independente, sem vínculo com a CompTIA. Empresas, pessoas, endereços e incidentes dos cenários são fictícios. Seu progresso fica salvo só neste navegador.</p></footer>`;
+      `<footer class="h-foot">` + (C.author ? `<a class="h-by" href="${esc(C.author.linkedin)}" target="_blank" rel="noopener noreferrer"><span class="h-by-ic">in</span><span><small>Criado por</small><b>${esc(C.author.name)}</b></span><em>Ver no LinkedIn ↗</em></a>` : '') + `<p>Conteúdo educativo e independente, sem vínculo com a CompTIA. Empresas, pessoas, endereços e incidentes dos cenários são fictícios. Seu progresso fica salvo só neste navegador. As visitas são contadas de forma anônima, sem cookies (Cloudflare Web Analytics). Achou um erro? Use “Reportar problema” nas questões ou abra uma issue no <a href="${esc(C.repo || '#')}" target="_blank" rel="noopener">GitHub</a>.</p></footer>`;
 
     /* O diagrama da capa é criado uma vez só; nas visitas seguintes o resto da página é refeito em volta dele. */
     const fig = homeBuilt ? $('#home .h-vis') : null;
@@ -463,7 +489,10 @@
     view,
     tour: tourStart
   };
+  /* Site publicado: service worker para funcionar sem internet (registrado depois que a página carrega). */
+  if (CVLoad.lazy && 'serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('/sw.js').catch(() => {}), 2500));
   if (window.CVQuiz) CVQuiz.init(window.CV);
+  if (window.CVCards) CVCards.init(window.CV);
   if (window.CVCert) CVCert.init(Object.assign({ done }, window.CV));
   route();
 })();

@@ -126,7 +126,7 @@
       /* 3 */ {
         k: 'def', short: 'VLANs', t: 'VLANs: separando por função',
         body: [
-          'A rede é dividida em <b>VLANs</b>, redes lógicas dentro do mesmo switch: uma para usuários, uma para IoT e uma para servidores. O núcleo passa a ser um <b>firewall interno</b>: tráfego de uma VLAN para outra só passa se houver regra.',
+          'A rede é dividida em <b>VLANs</b>, redes lógicas sobre os mesmos switches: uma para usuários, uma para IoT e uma para servidores. O núcleo passa a ser um <b>firewall interno</b>: tráfego de uma VLAN para outra só passa se houver regra.',
           'A regra da VLAN de IoT é simples: câmeras falam com o gravador de vídeo e com mais nada. Mesmo invadida, a câmera não alcança o banco. Os PCs continuam usando o ERP normalmente.'
         ],
         tip: ['key', 'VLAN separa, mas não filtra sozinha. Quem impõe as regras é o roteador ou firewall entre as VLANs. Sem regras, é só uma rede plana com outro nome.'],

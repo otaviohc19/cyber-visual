@@ -1,0 +1,128 @@
+/* Cyber Visual — testes de ponta a ponta do site publicado (dist/).
+   Cobrem o caminho principal: página inicial, lição (carregada sob demanda), busca, simulado,
+   caderno de erros, flashcards, janelas de confirmação, importação de progresso e modo offline. */
+import { test, expect } from '@playwright/test';
+
+/* Falha o teste se a página lançar erro de JavaScript. */
+test.beforeEach(async ({ page }) => {
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  await page.addInitScript(() => { if (!sessionStorage.getItem('cv-test')) { localStorage.clear(); localStorage.setItem('cv-tourSeen', 'true'); sessionStorage.setItem('cv-test', '1'); } });
+});
+test.afterEach(async ({ page }) => { expect(page.errors, 'erros de JavaScript na página').toEqual([]); });
+
+const lessonTitle = page => page.locator('#title');
+
+test('página inicial abre e leva à primeira lição', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(/Cyber Visual/);
+  await expect(page.locator('#home')).toBeVisible();
+  await page.locator('[data-act="start"]').first().click();
+  await expect(lessonTitle(page)).toHaveText('Tríade CIA e não-repúdio');
+});
+
+test('endereço de lição abre a lição pedida e navega entre lições', async ({ page }) => {
+  await page.goto('/#ir-3');
+  await expect(lessonTitle(page)).toHaveText(/Resposta a incidentes/);
+  await expect(page).toHaveURL(/#ir-3$/);
+  await page.goto('/#cia-9');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#risco-1$/);
+  await expect(lessonTitle(page)).toHaveText(/risco/i);
+});
+
+test('busca encontra o texto de um passo', async ({ page, isMobile }) => {
+  await page.goto('/#cia-1');
+  if (isMobile) await page.locator('#srchB').click(); else await page.locator('#q').click();
+  await page.locator('#q').fill('negação implícita');
+  await expect(page.locator('#sres')).toContainText('Filtro de pacotes');
+  await page.locator('#sres .sr').filter({ hasText: 'Filtro de pacotes' }).first().click();
+  await expect(page).toHaveURL(/#firewall-1$/);
+});
+
+test('simulado da lição: responde, vê o resultado e alimenta o caderno de erros', async ({ page }) => {
+  await page.goto('/#cia-1');
+  await page.locator('#exq').click();
+  await expect(page.locator('.qz-top')).toBeVisible();
+  for (let i = 0; i < 30; i++) {
+    if (await page.locator('.qz-pbq').count()) await page.locator('[data-act="pbq-ok"]').click();
+    else await page.locator('.qz-o').first().click();
+    const end = page.locator('[data-act="end"]');
+    if (await end.count()) { await end.click(); break; }
+    await page.locator('[data-act="next"]').click();
+  }
+  await expect(page.locator('.qz-ring')).toBeVisible();
+  const n = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cv-review') || '{}')).length);
+  const wrong = await page.locator('#qzList > li.bad').count();
+  expect(n).toBe(wrong);
+  await page.locator('[data-act="new"]').click();
+  await expect(page.locator('.qz-cad')).toContainText('Caderno de erros');
+});
+
+test('questão prática de firewall corrige campo a campo', async ({ page }) => {
+  await page.goto('/#firewall-1');
+  await page.locator('#exq').click();
+  for (let i = 0; i < 6 && !(await page.locator('.pb-fw').count()); i++) {
+    const sels = page.locator('.qz-pbq select');
+    for (let j = 0; j < await sels.count(); j++) await sels.nth(j).selectOption({ index: 1 });
+    if (await page.locator('[data-act="pbq-ok"]').count()) await page.locator('[data-act="pbq-ok"]').click();
+    await page.locator('[data-act="next"]').click();
+  }
+  const sels = page.locator('[data-fw]');
+  await expect(sels.first()).toBeVisible();
+  for (let j = 0; j < await sels.count(); j++) await sels.nth(j).selectOption({ index: 1 });
+  await page.locator('[data-act="pbq-ok"]').click();
+  await expect(page.locator('.qz-fb')).toContainText(/campos|Correto/);
+});
+
+test('flashcards abrem, viram e terminam a rodada', async ({ page }) => {
+  await page.goto('/#cia-1');
+  await page.locator('#exf').click();
+  const dlg = page.locator('.fcdlg');
+  await expect(dlg.locator('.fc-term')).toBeVisible();
+  const total = await page.evaluate(() => CV.LES.cia.exam.terms.length);
+  for (let i = 0; i < total; i++) {
+    await dlg.locator('.fc-card').click();
+    await expect(dlg.locator('.fc-def')).not.toBeEmpty();
+    await dlg.locator('[data-fc="yes"]').click();
+  }
+  await expect(dlg.locator('.fc-end')).toContainText('Você sabia todos');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+});
+
+test('sair do simulado pede confirmação na janela do site', async ({ page }) => {
+  let native = 0; page.on('dialog', d => { native++; d.dismiss(); });
+  await page.goto('/#cia-1');
+  await page.locator('#exq').click();
+  await page.locator('.qz-o').first().click();
+  await page.locator('[data-act="quit"]').click();
+  await expect(page.locator('.cvdlg')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.qz-top')).toBeVisible();
+  await page.locator('[data-act="quit"]').click();
+  await page.locator('.cvdlg [data-r="1"]').click();
+  await expect(page.locator('[data-act="start"]')).toBeVisible();
+  expect(native).toBe(0);
+});
+
+test('importar arquivo inválido mostra aviso', async ({ page }) => {
+  await page.goto('/#cia-1');
+  await page.locator('#progIn').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"x":1}') });
+  await expect(page.locator('.cvdlg')).toContainText('Arquivo não reconhecido');
+});
+
+test('funciona sem internet depois da primeira visita', async ({ page, context }) => {
+  await page.goto('/#cia-1');
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const sw = reg.installing || reg.waiting || reg.active;
+    if (sw.state !== 'activated') await new Promise(r => sw.addEventListener('statechange', () => sw.state === 'activated' && r()));
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(lessonTitle(page)).toHaveText('Tríade CIA e não-repúdio');
+  await page.evaluate(() => { location.hash = '#purview-2'; });
+  await expect(lessonTitle(page)).toHaveText(/Purview/);
+  await context.setOffline(false);
+});

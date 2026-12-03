@@ -1,0 +1,28 @@
+/* Cyber Visual — data/cards/msseg.js: flashcards dos termos-chave da lição (verso de cada termo). */
+window.CARDS = window.CARDS || {};
+window.CARDS.msseg = {
+  'VNet': 'Virtual Network (rede virtual): rede privada no Azure, dividida em sub-redes, que segmenta recursos como VMs por configuração.',
+  'NSG': 'Network Security Group: lista de regras que permite ou nega tráfego por origem, destino, porta e protocolo numa sub-rede ou interface. Tem estado, mas é um filtro simples, sem inspeção avançada.',
+  'Azure DDoS Protection': 'Serviço que absorve e filtra ataques de negação de serviço distribuída (DDoS) de volume contra recursos do Azure.',
+  'Azure Firewall': 'Firewall gerenciado, central e com estado para o tráfego das VNets, com filtragem por inteligência de ameaças. Mais completo que o NSG.',
+  'Azure WAF': 'Web Application Firewall: protege aplicações web na camada 7 contra ataques como SQL injection e XSS. Roda no Application Gateway ou no Front Door.',
+  'Azure Bastion': 'Acesso RDP e SSH às VMs pelo navegador, no portal do Azure, sem IP público nem porta de administração exposta.',
+  'Azure Key Vault': 'Cofre gerenciado para segredos, chaves de criptografia e certificados. Tira senhas do código e registra cada acesso.',
+  'Defender for Cloud': 'Microsoft Defender for Cloud: avalia a postura de segurança (CSPM) e protege cargas de trabalho no Azure, em outras nuvens e em ambientes locais.',
+  'CSPM': 'Cloud Security Posture Management: avaliação contínua das configurações da nuvem contra padrões, com recomendações para corrigir antes do ataque.',
+  'Pontuação segura': 'Secure Score: percentual que mede a postura de segurança. Sobe conforme as recomendações são aplicadas.',
+  'Proteção de cargas de trabalho': 'Planos do Defender for Cloud que geram alertas de ameaças em servidores, bancos, armazenamento e contêineres. Detecta, enquanto o CSPM previne.',
+  'Defender XDR': 'Microsoft Defender XDR (detecção e resposta estendidas): correlaciona sinais de e-mail, endpoints, identidades e apps num só incidente, no portal do Defender.',
+  'Defender for Office 365': 'Protege e-mail e colaboração (Exchange Online, Teams, SharePoint, OneDrive) contra phishing e malware, com Anexos Seguros e Links Seguros.',
+  'Defender for Endpoint': 'EDR (detecção e resposta de endpoint) da Microsoft: protege dispositivos, detecta comportamento suspeito, isola máquinas e investiga automaticamente.',
+  'Defender for Identity': 'Usa sensores nos controladores de domínio do AD local para detectar reconhecimento, credenciais comprometidas e movimento lateral.',
+  'Defender for Cloud Apps': 'CASB (Cloud Access Security Broker) da Microsoft: descobre apps SaaS em uso (shadow IT), controla o acesso deles aos dados e detecta apps OAuth suspeitos.',
+  'Defender Vulnerability Management': 'Descobre e prioriza vulnerabilidades e configurações fracas nos dispositivos, mostrando quais máquinas têm cada falha e como corrigir.',
+  'Microsoft Threat Intelligence': 'Inteligência de ameaças da Microsoft sobre grupos, campanhas e indicadores, consultada no portal do Defender para saber quem ataca e o que costuma fazer.',
+  'Portal do Microsoft Defender': 'Console unificado (security.microsoft.com) que reúne o Defender XDR, incidentes, caça avançada e também o Microsoft Sentinel.',
+  'Microsoft Sentinel': 'SIEM e SOAR nativo de nuvem da Microsoft: coleta dados de qualquer origem por conectores, gera incidentes com regras de análise e automatiza a resposta com playbooks.',
+  'SIEM': 'Security Information and Event Management: coleta, correlaciona e analisa logs de várias fontes para gerar alertas e incidentes.',
+  'SOAR': 'Security Orchestration, Automation and Response: orquestra e automatiza a resposta a incidentes com fluxos predefinidos. O SIEM detecta; o SOAR age.',
+  'Playbook': 'Fluxo automatizado de resposta, como desativar a sessão, abrir chamado e avisar o plantão. No Sentinel, roda com Azure Logic Apps.',
+  'KQL': 'Kusto Query Language: linguagem de consulta usada no Sentinel e no Defender para pesquisar logs, caçar ameaças e escrever regras.',
+};

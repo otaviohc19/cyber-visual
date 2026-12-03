@@ -235,7 +235,7 @@
         k: 'def', short: 'Wi-Fi e IoT', t: 'Wi-Fi, IoT e sistemas embarcados',
         body: [
           'Nem tudo chega por cabo. O <b>Wi-Fi</b> leva a camada 1 para o ar, onde qualquer um por perto escuta: use <b>WPA3</b> (ou WPA2-Enterprise com 802.1X), e nunca redes abertas ou WEP. Visitantes vão para uma rede de convidados separada.',
-          'Câmeras, impressoras e sensores são <b>IoT</b>: computadores pequenos, com <b>sistema embarcado</b> raramente atualizado e senha padrão. Sistemas industriais (<b>ICS/SCADA</b>) controlam máquinas e não podem parar para patch. Os dois ficam em <b>redes separadas</b>, sem acesso direto à internet.'
+          'Câmeras, impressoras e sensores são <b>IoT</b>: computadores pequenos, com <b>sistema embarcado</b> raramente atualizado e senha padrão. Sistemas industriais (<b>ICS/SCADA</b>) controlam máquinas e muitas vezes não podem parar para patch. Os dois ficam em <b>redes separadas</b>, sem acesso direto à internet.'
         ],
         tip: ['warn', 'Antes de ligar um aparelho IoT, troque a senha padrão. Botnets inteiras foram montadas só com câmeras e roteadores de senha de fábrica.'],
         cap: 'A câmera IoT fica numa rede separada; o Wi-Fi usa WPA3.',

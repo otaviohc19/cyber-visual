@@ -70,7 +70,7 @@
         k: 'con', short: 'Como funciona', t: 'Como a rede encontra os outros',
         body: [
           'Para sair da rede, o PC da Ana manda tudo ao <b>roteador</b>. Mas, dentro da rede local, ele precisa do endereço físico (MAC) do roteador. Quem traduz IP em MAC é o <b>ARP</b>: “quem tem o 10.0.1.1?”, “sou eu, meu MAC é tal”.',
-          'Para achar a loja, o PC pergunta ao <b>DNS</b>: “qual o IP de loja.aurora-tech.com?”. ARP e DNS foram criados para redes de confiança: <b>acreditam na primeira resposta</b>. É essa confiança que os ataques exploram.'
+          'Para achar a loja, o PC pergunta ao <b>DNS</b>: “qual o IP de loja.aurora-tech.com?”. ARP e DNS foram criados para redes de confiança: <b>aceitam respostas sem autenticação</b>. É essa confiança que os ataques exploram.'
         ],
         tip: ['key', 'ARP funciona na camada 2 (enlace), dentro da rede local. DNS funciona na camada 7 (aplicação) e vale para a internet toda.'],
         cap: 'A Ana navega pelo switch e pelo roteador até a loja; o Bruno consulta o DNS.',

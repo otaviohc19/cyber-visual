@@ -1,0 +1,25 @@
+/* Cyber Visual — data/cards/intel.js: flashcards dos termos-chave da lição (verso de cada termo). */
+window.CARDS = window.CARDS || {};
+window.CARDS.intel = {
+  'Inteligência estratégica': 'Visão de alto nível para a diretoria: tendências, motivações e riscos de ameaças ao negócio, sem detalhes técnicos.',
+  'Inteligência operacional': 'Informação sobre campanhas e grupos específicos: quem está atacando, quais alvos e como a campanha se desenrola.',
+  'Inteligência tática': 'Descrição de como os atacantes agem (TTPs), voltada aos defensores para criar detecções e ajustar controles.',
+  'Inteligência técnica': 'Indicadores concretos, como IPs, domínios e hashes, usados direto em bloqueios e regras. Vale por pouco tempo, pois o atacante troca rápido.',
+  'OSINT': 'Open Source Intelligence: inteligência obtida de fontes abertas e públicas, como blogs de pesquisa, notícias, redes sociais e registros públicos.',
+  'ISAC': 'Information Sharing and Analysis Center: comunidade de um setor, como varejo ou bancos, em que as empresas trocam informações sobre ameaças.',
+  'TTP': 'Táticas, Técnicas e Procedimentos: o jeito de agir de um atacante. Fica no topo da Pirâmide da Dor, por ser o mais difícil para ele mudar.',
+  'IoC': 'Indicator of Compromise (indicador de comprometimento): sinal técnico de invasão, como um IP, domínio ou hash de malware conhecido.',
+  'Pirâmide da Dor': 'Modelo que ordena os indicadores pelo esforço do atacante para trocá-los: hash, IP, domínio, artefatos de rede e de host, ferramentas e, no topo, TTPs.',
+  'STIX': 'Structured Threat Information eXpression: formato padrão para descrever ameaças, como indicadores, grupos e técnicas. STIX é o conteúdo; o TAXII é o transporte.',
+  'TAXII': 'Trusted Automated eXchange of Intelligence Information: protocolo que transporta inteligência entre empresas e ferramentas, normalmente no formato STIX.',
+  'Confiança': 'Nível declarado de quanto se acredita numa informação ou fonte de inteligência. Ajuda a decidir se um indicador vira bloqueio ou só alerta.',
+  'Threat hunting': 'Caça a ameaças: busca proativa, guiada por hipótese, por atacantes que passaram pelos controles, sem esperar um alerta disparar.',
+  'Hipótese': 'Suposição testável, tirada da inteligência, que guia a caça. Ex.: "se o grupo está aqui, existe tarefa agendada criada por PowerShell oculto".',
+  'MITRE ATT&CK': 'Base pública da MITRE que cataloga táticas e técnicas reais de atacantes, cada uma com um código (como T1053.005). Usada em caça, detecção e relatórios.',
+  'Ajuste de alertas': 'Tuning: refinar as regras de detecção para cortar falsos positivos, com exceções documentadas, limites e enriquecimento, sem perder o que importa.',
+  'Linha de base': 'Retrato do comportamento normal do ambiente. Serve de referência para notar o que foge do padrão.',
+  'MTTD': 'Mean Time to Detect (tempo médio para detectar): tempo médio entre o início de um incidente e a sua detecção. Quanto menor, melhor.',
+  'MTTR': 'Mean Time to Respond (tempo médio para responder): tempo médio entre detectar um incidente e contê-lo. Em continuidade, a sigla significa tempo médio para reparar.',
+  'Relatório executivo': 'Resumo curto para a diretoria: o que aconteceu, qual o risco, quanto custou e que decisão é necessária, sem jargão técnico.',
+  'Inibidores de correção': 'Fatores que atrasam ou impedem corrigir uma falha, como sistemas legados, risco de interromper o negócio, contratos e SLAs, falta de dono ou de orçamento.',
+};

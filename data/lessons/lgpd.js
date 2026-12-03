@@ -65,7 +65,7 @@
         '<b>Opt-in</b>: o titular autoriza antes (caixa desmarcada que ele marca); <b>opt-out</b>: o tratamento acontece até ele recusar. O titular pode pedir <b>correção</b> e <b>restrição</b> ou oposição ao tratamento. Treinamentos de conformidade incluem manuseio de dados, prevenção à <b>lavagem de dinheiro</b> (AML/CTF) e <b>anticorrupção</b>. Ordens judiciais e <b>legal hold</b> podem obrigar a guardar dados.',
         '<b>Código de Ética da ISC2</b>, quatro cânones obrigatórios: proteger a sociedade, o bem comum, a confiança pública necessária e a infraestrutura; agir com honra, honestidade, justiça, responsabilidade e dentro da lei; prestar serviço diligente e competente a quem você atende; promover e proteger a profissão.'
       ],
-      terms: ['Política', 'Padrão', 'Procedimento', 'Diretriz', 'AUP', 'Titular', 'Controlador', 'Operador', 'Encarregado (DPO)', 'Dono dos dados', 'Custodiante', 'Steward', 'Dado sensível', 'Base legal', 'Minimização', 'Retenção', 'Direito ao esquecimento', 'Due diligence', 'Due care', 'Auditoria interna', 'Auditoria externa', 'Atestação', 'Conscientização', 'Opt-in', 'Opt-out', 'Restrição do tratamento', 'AML/CTF', 'Anticorrupção', 'Legal hold', 'Código de Ética da ISC2', 'Due care', 'Due diligence']
+      terms: ['Política', 'Padrão', 'Procedimento', 'Diretriz', 'AUP', 'Titular', 'Controlador', 'Operador', 'Encarregado (DPO)', 'Dono dos dados', 'Custodiante', 'Steward', 'Dado sensível', 'Base legal', 'Minimização', 'Retenção', 'Direito ao esquecimento', 'Due diligence', 'Due care', 'Auditoria interna', 'Auditoria externa', 'Atestação', 'Conscientização', 'Opt-in', 'Opt-out', 'Restrição do tratamento', 'AML/CTF', 'Anticorrupção', 'Legal hold', 'Código de Ética da ISC2']
     },
 
     termAll: [
@@ -126,7 +126,7 @@
         k: 'con', short: 'Classificação', t: 'Inventário, classificação e base legal',
         body: [
           'Não dá para proteger o que não se conhece. O <b>inventário de dados</b> lista o que a empresa guarda, para que, onde e por quanto tempo. Cada conjunto ganha uma <b>classificação</b> (público, interno, confidencial, restrito) que define os controles.',
-          'A LGPD separa <b>dados pessoais</b> de <b>dados sensíveis</b> (saúde, biometria, origem racial, religião, opinião política, vida sexual, dado genético, filiação sindical), que exigem mais cuidado. E todo tratamento precisa de uma <b>base legal</b>: execução de contrato, obrigação legal, consentimento, legítimo interesse, entre outras. Usar só o necessário é o princípio da <b>necessidade</b> (minimização).'
+          'A LGPD separa <b>dados pessoais</b> de <b>dados sensíveis</b> (saúde, biometria, origem racial, religião, opinião política, vida sexual, dado genético, filiação a sindicato ou a organização religiosa, filosófica ou política), que exigem mais cuidado. E todo tratamento precisa de uma <b>base legal</b>: execução de contrato, obrigação legal, consentimento, legítimo interesse, entre outras. Usar só o necessário é o princípio da <b>necessidade</b> (minimização).'
         ],
         tip: ['key', 'Cada dado precisa de uma resposta para “por que guardo isto?” e “até quando?”. Sem resposta, ele é só risco: <b>minimize</b> e defina a <b>retenção</b>.'],
         cap: 'Cada base de dados recebe classificação, base legal e prazo de retenção.',
@@ -227,7 +227,7 @@
           'Depois do incidente, a diretoria pede uma auditoria. A <b>auditoria interna</b> é feita por uma equipe independente da área avaliada, que reporta ao comitê de auditoria. A <b>externa</b> vem de fora: uma certificadora (como na ISO 27001), um regulador ou o auditor de um cliente grande.',
           'Auditor não aceita “a gente faz”: pede <b>evidências</b>, como contratos, registros e configurações. O resultado vira um relatório com achados e prazos. Quando a empresa declara formalmente que os controles existem e funcionam, isso é uma <b>atestação</b>.'
         ],
-        tip: ['key', 'Avaliar o fornecedor antes de contratar é <b>due diligence</b>; manter o cuidado depois, revisando e auditando, é <b>due care</b>.'],
+        tip: ['key', '<b>Due diligence</b> é verificar: avaliar o fornecedor antes de contratar e seguir revisando e auditando depois. <b>Due care</b> é agir: implantar e manter os controles que se espera de uma empresa responsável.'],
         cap: 'A auditoria percorre cadastro, operadores e governança atrás de evidências.',
         chg: [['!', '3 achados de auditoria'], ['+', 'Plano de ação com donos e prazos']],
         cmd: 'auditoria relatorio 2026-Q4',

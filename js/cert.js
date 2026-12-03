@@ -28,7 +28,8 @@
     const s = status(id);
     const it = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i>${t}</li>`;
     const act = s.ok
-      ? `<button type="button" class="hb pri sm" data-cert="${id}">Gerar meu certificado</button>`
+      ? `<div class="ccert-act"><button type="button" class="hb pri sm" data-cert="${id}">Gerar meu certificado</button>` +
+        `<a class="hb sm" href="${esc(linkedin(s))}" target="_blank" rel="noopener" title="Abre o LinkedIn com o curso já preenchido na seção Licenças e certificados"><span class="li-ic" aria-hidden="true">in</span> Adicionar ao LinkedIn</a></div>`
       : !s.lessonsOk
         ? `<a class="hb sm" href="#${(API.all.find(l => API.LES[l.id] && !API.done[l.id] && s.c.domains.some(d => d.lessons.includes(l.id))) || {}).id || 'cia'}-1">Continuar as lições</a>`
         : `<button type="button" class="hb sm" data-cq="${id}">Fazer o simulado</button>`;
@@ -36,6 +37,20 @@
       `<ul>${it(s.lessonsOk, `Concluir as ${s.total} lições da trilha <em>${s.nd}/${s.total}</em>`)}` +
       it(s.quizOk, `Tirar ${MIN_PCT}% ou mais num simulado de ${esc(s.c.short)} com ${MIN_Q}+ questões <em>${s.best >= 0 ? 'melhor: ' + s.best + '%' : 'ainda não feito'}</em>`) +
       `</ul><small>É um certificado do curso Cyber Visual, para mostrar seu estudo. Não substitui a certificação oficial.</small></div>${act}</div>`;
+  }
+
+  /* Link "Adicionar ao perfil" do LinkedIn: abre a seção Licenças e certificados já preenchida.
+     O nome deixa claro que é o curso, não a certificação oficial. */
+  function linkedin(s) {
+    const d = new Date(), site = (API.C.site || 'https://' + SITE);
+    const p = new URLSearchParams({
+      startTask: 'CERTIFICATION_NAME',
+      name: `Cyber Visual: trilha de estudos para o ${s.c.short} (${s.c.code})`,
+      organizationName: 'Cyber Visual',
+      issueYear: String(d.getFullYear()), issueMonth: String(d.getMonth() + 1),
+      certUrl: site
+    });
+    return 'https://www.linkedin.com/profile/add?' + p.toString();
   }
 
   /* ---------- desenho do certificado ---------- */

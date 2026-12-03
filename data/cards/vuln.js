@@ -1,0 +1,28 @@
+/* Cyber Visual — data/cards/vuln.js: flashcards dos termos-chave da lição (verso de cada termo). */
+window.CARDS = window.CARDS || {};
+window.CARDS.vuln = {
+  'Inventário de ativos': 'Lista atualizada de tudo o que a empresa tem (servidores, PCs, sistemas, nuvem), com versão, dono e importância, muitas vezes num CMDB. Base da gestão de vulnerabilidades.',
+  'Varredura credenciada': 'Varredura feita com uma conta (em geral só de leitura) que entra no sistema e confere programas, patches e configurações. Encontra bem mais falhas que a não credenciada.',
+  'Varredura não credenciada': 'Varredura sem login no alvo: vê só os serviços e portas expostos, como um atacante de fora veria. Encontra menos falhas que a credenciada.',
+  'CVE': 'Common Vulnerabilities and Exposures: identificador único e público de uma falha conhecida, como CVE-2026-0001. Identifica a falha; a nota de gravidade é o CVSS.',
+  'CVSS': 'Common Vulnerability Scoring System: nota de 0 a 10 para a gravidade de uma falha (crítica a partir de 9,0). Descreve a falha em geral, não o risco no seu ambiente.',
+  'NVD': 'National Vulnerability Database: base pública do NIST, nos EUA, que reúne os CVEs com descrição, nota CVSS e referências de correção.',
+  'KEV': 'Known Exploited Vulnerabilities: catálogo da CISA, agência dos EUA, com falhas que já estão sendo exploradas de verdade. Falha no KEV sobe para o topo da fila.',
+  'Falso positivo': 'Alerta de uma falha que não existe, como o scanner acusar uma versão que a distribuição já corrigiu. Deve ser confirmado e marcado com justificativa.',
+  'Falso negativo': 'Falha real que a ferramenta não detectou, como o painel esquecido que só o pentest achou. É mais perigoso que o falso positivo, porque ninguém age.',
+  'Pentest': 'Teste de invasão: especialistas autorizados tentam explorar as falhas de verdade, com escopo e regras definidos por escrito. A varredura só aponta falhas prováveis.',
+  'Bug bounty': 'Programa que paga recompensas a pesquisadores externos que encontram e relatam falhas, seguindo regras e escopo publicados pela empresa.',
+  'Divulgação responsável': 'Prática em que quem acha uma falha avisa o responsável primeiro, de forma privada, e dá prazo para corrigir antes de torná-la pública.',
+  'Patch': 'Atualização do fornecedor que corrige uma falha. Deve ser testado em homologação antes da produção, com plano de volta (rollback).',
+  'Janela de manutenção': 'Período combinado com o negócio para aplicar mudanças, como patches, com o menor impacto possível na operação.',
+  'Patch virtual': 'Bloqueio da exploração de uma falha por outro controle, como um IPS ou WAF, sem alterar o sistema vulnerável. É controle compensatório, não correção.',
+  'Exceção': 'Registro formal do risco que sobra quando não dá para corrigir: justificativa, controles compensatórios, dono do risco e data de validade.',
+  'Revalidação': 'Nova verificação, em geral outra varredura, que confirma se a correção funcionou. A falha só conta como corrigida depois disso.',
+  'Ambiente conhecido': 'Pentest em que o testador recebe todas as informações do alvo, como rede, código e contas. Antes chamado de caixa branca (white box).',
+  'Ambiente desconhecido': 'Pentest em que o testador não recebe nenhuma informação e começa do zero, como um atacante externo. Antes chamado de caixa preta (black box).',
+  'Parcialmente conhecido': 'Pentest em que o testador recebe parte das informações, como uma conta comum ou um mapa da rede. Antes chamado de caixa cinza (gray box).',
+  'Reconhecimento passivo': 'Coleta de informações sobre o alvo sem interagir com ele, como pesquisar sites públicos, registros de DNS e redes sociais (OSINT).',
+  'Reconhecimento ativo': 'Coleta de informações interagindo direto com o alvo, como varrer portas e serviços. Pode ser detectado e exige autorização.',
+  'Regras de engajamento': 'Documento que define o que o teste pode e não pode fazer: escopo, horários, técnicas permitidas, contatos e como parar. Sem autorização escrita, é ataque.',
+  'Gap analysis': 'Análise de lacunas: compara o estado atual dos controles com o exigido por uma norma ou meta e lista o que falta.',
+};

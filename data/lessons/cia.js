@@ -52,7 +52,7 @@
     exam: {
       items: [
         'Associe controle a pilar: <b>criptografia</b> → confidencialidade; <b>hash</b> → integridade; <b>redundância e backup</b> → disponibilidade; <b>assinatura digital</b> → integridade, autenticidade e não-repúdio.',
-        'Hash não é criptografia: é de <b>mão única</b>. Não existe “decifrar” um hash.',
+        'Hash não é cifragem: é de <b>mão única</b>. Não existe “decifrar” um hash.',
         'Assinatura digital: assina com a <b>chave privada</b> do remetente e verifica com a <b>chave pública</b> dele. Para sigilo é o contrário: cifra com a chave pública do destinatário.',
         '<b>AAA</b> costuma aparecer junto: Authentication, Authorization e Accounting. Logs confiáveis (accounting) também sustentam o não-repúdio.',
         'Domínio principal: <b>1.0</b>. DDoS e ataques on-path voltam no <b>2.0</b>; alta disponibilidade e redundância, no <b>3.0</b>.'

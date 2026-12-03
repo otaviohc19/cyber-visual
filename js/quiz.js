@@ -37,6 +37,11 @@
     (window.PBQ || []).forEach((q, k) => { if (!API.LES[q.l]) return; const id = 'pbq:' + k; Q[id] = Object.assign({ id, pbq: true }, q); PB.push(id); });
   }
   const PB = [];
+  /* No site publicado o banco vem num arquivo à parte (js/load.js): só é baixado ao abrir o Simulado. */
+  let loaded = false;
+  const bank = () => loaded ? Promise.resolve() : CVLoad.quiz().then(() => { if (!loaded) { loadBank(); loaded = true; } });
+  /* Contagens antes de o banco chegar: o build grava em window.CV_QCOUNT. */
+  const QC = () => window.CV_QCOUNT || { les: {}, pbq: {}, total: 0, pbqTotal: 0 };
   const pbqOf = ls => PB.filter(id => ls.includes(Q[id].l));
   const lessonInfo = id => API.all.find(l => l.id === id);
   const certById = id => API.CERTS.find(c => c.id === id);
@@ -99,7 +104,7 @@
   /* ---------- caderno de erros (revisão espaçada) ---------- */
   const DAY = 864e5, STEPS = [1, 3, 7];
   const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
-  const revAll = () => { const r = store.get('review', {}); Object.keys(r).forEach(id => { if (!Q[id] || !r[id] || typeof r[id].due !== 'number') delete r[id]; }); return r; };
+  const revAll = () => { const r = store.get('review', {}); Object.keys(r).forEach(id => { if ((loaded && !Q[id]) || !r[id] || typeof r[id].due !== 'number') delete r[id]; }); return r; };
   const revDue = () => { const r = revAll(), now = Date.now(); return Object.keys(r).filter(id => r[id].due <= now); };
   /* Atualiza o caderno com o resultado de um simulado; devolve quantas entraram e quantas saíram. */
   function revUpdate() {
@@ -246,7 +251,7 @@
     const hist = store.get('quizHist', []);
     const total = Object.keys(Q).length - PB.length;
     let h = `<div class="sph-head"><small>Simulado</small><h1>Teste o que você aprendeu</h1>` +
-      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas (ordenar, classificar e montar regras de firewall), como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
+      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas (ordenar, classificar, montar regras de firewall e analisar logs), como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
     h += revCard();
     h += `<div class="qz-set">`;
     h += `<div class="qz-blk"><h2><i>1</i>O que cair</h2><div class="qz-lbl">Certificação</div><div class="cpick qz-pick">` +
@@ -266,6 +271,13 @@
       `</div></div>`;
     const n = Math.min(cfg.n, avail);
     h += `<div class="qz-go"><button type="button" class="hb pri" data-act="start">Começar: ${n} questões · ${cfg.mode === 'prova' ? fmt(n * SEC_PER_Q).replace(/:00$/, ' min') : 'treino'} →</button></div></div>`;
+    if (window.CVCards) {
+      const lsOf = m => m.lessons.map(l => l.id).filter(l => API.LES[l]);
+      const allLs = API.C.modules.flatMap(lsOf);
+      h += `<div class="qz-blk qz-fc"><h2><i>▣</i>Flashcards dos termos</h2><p>Revise os termos-chave das lições: o termo na frente, a definição no verso. Os que você não souber voltam para o fim do baralho.</p><div class="qz-mods">` +
+        API.C.modules.map((m, k) => { const n = CVCards.count(lsOf(m)); return n ? `<button type="button" class="qz-mod" data-deck="${k}"><b>${m.n}</b>${esc(m.t)}<small>${n}</small></button>` : ''; }).join('') +
+        `<button type="button" class="qz-mod pbq" data-deck="all"><b>★</b>Todos os termos<small>${CVCards.count(allLs)}</small></button></div></div>`;
+    }
     if (hist.length) {
       h += `<div class="qz-hist"><h2>Suas últimas tentativas</h2><ul>` + hist.slice(0, 6).map(x => {
         const p = Math.round(x.ok / x.n * 100);
@@ -345,7 +357,7 @@
       h += `<p class="qz-hint">Escolha a categoria de cada item.</p><div class="pb-cat">` + run.ord[k].map(i => {
         const it = q.items[i], v = sel[i];
         const st = lock ? (v === it[1] ? ' ok' : ' bad') : '';
-        return `<div class="pb-row${st}"><span class="pb-tx">${esc(it[0])}</span>` +
+        return `<div class="pb-row${st}"><span class="pb-tx${q.mono ? ' pb-log' : ''}">${esc(it[0])}</span>` +
           (lock ? `<b class="pb-mk">${v === it[1] ? '✓ ' + esc(q.cats[it[1]]) : '✗ ' + esc(v == null ? '—' : q.cats[v]) + ' → ' + esc(q.cats[it[1]])}</b>` :
             `<select data-cat="${i}" aria-label="Categoria de: ${esc(it[0])}"><option value="">Escolha…</option>${q.cats.map((c, ci) => `<option value="${ci}"${v === ci ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`) + `</div>`;
       }).join('') + `</div>`;
@@ -438,6 +450,11 @@
     }
     const act = d.act;
     if (act === 'rev') { start('rev:all', 0, 'treino'); return; }
+    if (d.deck != null) {
+      const ms = d.deck === 'all' ? API.C.modules : [API.C.modules[+d.deck]];
+      CVCards.open(ms.flatMap(m => m.lessons.map(l => l.id)).filter(l => API.LES[l]), d.deck === 'all' ? 'Todos os termos' : 'Módulo ' + ms[0].n + ': ' + ms[0].t);
+      return;
+    }
     if (act === 'start') start(cfg.src, Math.min(cfg.n, poolOf(source(cfg.src)).length), cfg.mode);
     else if (act === 'pbq-ok') {
       const k = run.i, q = Q[run.ids[k]];
@@ -477,7 +494,7 @@
     init(api) {
       API = api;
       root = $('#quiz');
-      loadBank();
+      if (window.QUIZ) { loadBank(); loaded = true; }
       badge();
       root.addEventListener('click', onClick);
       root.addEventListener('change', e => {
@@ -498,14 +515,18 @@
       });
       document.addEventListener('keydown', onKey);
     },
-    show() { render(); },
+    show() {
+      if (loaded) return render();
+      root.innerHTML = '<p class="qz-load" aria-live="polite">Carregando as questões…</p>';
+      bank().then(() => { if (!root.hidden) render(); }, () => { root.innerHTML = '<p class="qz-load" role="alert">Não foi possível baixar as questões. Confira a conexão com a internet e recarregue a página.</p>'; });
+    },
     hide() { clearInterval(tick); tick = null; },
     /* Atalhos usados pelas lições e pela busca. */
-    has: l => !!byLesson[l],
-    countOf: l => (byLesson[l] || []).length + pbqOf([l]).length,
-    count: () => Object.keys(Q).length - PB.length,
-    countPbq: () => PB.length,
-    lesson(l) { if (byLesson[l]) { cfg.src = 'les:' + l; start(cfg.src, byLesson[l].length, 'treino'); } },
+    has: l => loaded ? !!byLesson[l] : !!QC().les[l],
+    countOf: l => loaded ? (byLesson[l] || []).length + pbqOf([l]).length : (QC().les[l] || 0) + (QC().pbq[l] || 0),
+    count: () => loaded ? Object.keys(Q).length - PB.length : QC().total,
+    countPbq: () => loaded ? PB.length : QC().pbqTotal,
+    lesson(l) { bank().then(() => { if (byLesson[l]) { cfg.src = 'les:' + l; start(cfg.src, byLesson[l].length, 'treino'); } }); },
     cert(id) { cfg.src = 'cert:' + id; store.set('quizCfg', cfg); if (run && !run.done) { API.view('quiz'); return; } run = null; save(); API.view('quiz'); }
   };
 })();

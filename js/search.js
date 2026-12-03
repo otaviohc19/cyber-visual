@@ -26,29 +26,38 @@
 
   /* ---------- índice ---------- */
   const IDX = [];
+  let built = false;
   const add = (k, title, sub, text, run) => IDX.push({ k, title, sub, text: strip(text), run, nt: norm(title), nx: norm(strip(text)) });
 
-  CV.CERTS.forEach(c => {
-    add('cert', c.name, c.code + ' · ' + c.org + ' · ' + c.level, [c.short, c.code, c.intro].join(' '), () => CV.cert(c.id));
-    if (window.CVQuiz) add('quiz', 'Simulado ' + c.short, 'Questões no estilo da prova ' + c.code, 'simulado prova questões teste ' + c.short, () => CVQuiz.cert(c.id));
-    c.domains.forEach((d, di) => add('dom', d.t, c.short + ' · domínio ' + d.code + ' · ' + (d.wl || d.w + '%'), d.about, () => CV.cert(c.id, di)));
-  });
-  CV.C.modules.forEach(m => {
-    const ls = m.lessons.filter(l => CV.LES[l.id]);
-    if (ls.length) add('mod', m.n + '. ' + m.t, ls.length + ' lições', ls.map(l => l.t).join(' · '), () => CV.lesson(ls[0].id, 0));
-  });
-  const seenTerm = new Set();
-  CV.all.filter(l => l.ready).forEach(l => {
-    const L = CV.LES[l.id];
-    add('les', L.title, l.m.n + '. ' + l.m.t + ' · ' + L.steps.length + ' passos · ' + L.min + ' min', L.lede, () => CV.lesson(l.id, 0));
-    L.steps.forEach((s, i) => add('step', s.t, L.title + ' · passo ' + (i + 1), [s.body, s.tip, s.cap], () => CV.lesson(l.id, i)));
-    (L.exam.terms || []).forEach(t => {
-      const key = norm(t) + '|' + l.id;
-      if (seenTerm.has(key)) return;
-      seenTerm.add(key);
-      add('term', t, 'Termo-chave da lição ' + L.title, '', () => CV.lesson(l.id, 0));
+  function build() {
+    if (built) return;
+    built = true;
+    CV.CERTS.forEach(c => {
+      add('cert', c.name, c.code + ' · ' + c.org + ' · ' + c.level, [c.short, c.code, c.intro].join(' '), () => CV.cert(c.id));
+      if (window.CVQuiz) add('quiz', 'Simulado ' + c.short, 'Questões no estilo da prova ' + c.code, 'simulado prova questões teste ' + c.short, () => CVQuiz.cert(c.id));
+      c.domains.forEach((d, di) => add('dom', d.t, c.short + ' · domínio ' + d.code + ' · ' + (d.wl || d.w + '%'), d.about, () => CV.cert(c.id, di)));
     });
-  });
+    CV.C.modules.forEach(m => {
+      const ls = m.lessons.filter(l => CV.LES[l.id]);
+      if (ls.length) add('mod', m.n + '. ' + m.t, ls.length + ' lições', ls.map(l => l.t).join(' · '), () => CV.lesson(ls[0].id, 0));
+    });
+    const seenTerm = new Set();
+    CV.all.filter(l => l.ready).forEach(l => {
+      const L = CV.LES[l.id];
+      add('les', L.title, l.m.n + '. ' + l.m.t + ' · ' + L.steps.length + ' passos · ' + L.min + ' min', L.lede, () => CV.lesson(l.id, 0));
+      /* no site publicado o texto dos passos vem de window.CV_STEXT (baixado ao abrir a busca) */
+      const TX = (window.CV_STEXT || {})[l.id];
+      L.steps.forEach((s, i) => add('step', s.t, L.title + ' · passo ' + (i + 1), TX ? TX[i] : [s.body, s.tip, s.cap], () => CV.lesson(l.id, i)));
+      (L.exam.terms || []).forEach(t => {
+        const key = norm(t) + '|' + l.id;
+        if (seenTerm.has(key)) return;
+        seenTerm.add(key);
+        add('term', t, 'Termo-chave da lição ' + L.title, '', () => CV.lesson(l.id, 0));
+      });
+    });
+  }
+  /* Monta o índice na primeira vez que a busca abre (no site publicado, depois de baixar o texto). */
+  const ready = () => built ? Promise.resolve() : CVLoad.search().then(build, build);
 
   /* ---------- busca ---------- */
   function score(e, toks, q) {
@@ -111,6 +120,11 @@
   let list = [], cur = -1;
 
   function render() {
+    if (!built) {
+      res.innerHTML = '<div class="sr-none">Carregando a busca…</div>';
+      ready().then(() => { if (!res.hidden) render(); });
+      return;
+    }
     const r = find(q.value);
     let h = '';
     list = [];

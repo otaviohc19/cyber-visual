@@ -78,7 +78,7 @@
           'A loja online roda em máquinas virtuais no Azure. Elas ficam numa <b>rede virtual</b> (VNet), dividida em <b>sub-redes</b>: uma para o site, outra para o banco de dados. É a mesma <b>segmentação</b> de uma rede física, só que definida por configuração.',
           'Cada sub-rede tem um <b>grupo de segurança de rede</b> (NSG): uma lista de regras que permite ou nega tráfego por origem, destino, porta e protocolo. O banco só aceita conexões da sub-rede do site, na porta do banco. Mais nada.'
         ],
-        tip: ['key', 'NSG é um filtro de pacotes simples, por regra e prioridade. Para inspeção central e mais inteligente, usa-se o Azure Firewall.'],
+        tip: ['key', 'NSG é um filtro simples (com estado), por regra e prioridade. Para inspeção central e mais inteligente, usa-se o Azure Firewall.'],
         cap: 'O tráfego da internet chega às VMs da loja, que falam com o banco por uma regra específica.',
         m: ['rede do Azure', 'VNet + NSG', '—', 'normal'],
         scene: {
@@ -89,7 +89,7 @@
         term: {
           chips: ['az nsg regras nsg-db'],
           cmds: [
-            ['az nsg regras nsg-db', '[b]PRIORIDADE  NOME             ORIGEM            PORTA   AÇÃO[/]\n100         sql-da-web       10.10.1.0/24      1433    [g]Permitir[/]\n4096        nega-tudo        qualquer          qualquer [r]Negar[/]\n[d]Regras avaliadas da menor prioridade para a maior; a primeira que casa decide. Saída simulada.[/]']
+            ['az nsg regras nsg-db', '[b]PRIORIDADE  NOME             ORIGEM            PORTA   AÇÃO[/]\n100         sql-da-web       10.10.1.0/24      1433    [g]Permitir[/]\n4096        nega-tudo        qualquer          qualquer [r]Negar[/]\n[d]Regras avaliadas do menor número de prioridade para o maior; a primeira que casa decide. Saída simulada.[/]']
           ]
         }
       },
