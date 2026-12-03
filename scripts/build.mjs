@@ -73,6 +73,10 @@ html = html.replace(/<!-- (dados|questões do simulado|flashcards|aplicação) -
 const preMap = { les: chunks.les, quiz: chunks.quiz };
 const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
 html = html.replace('</head>', `<script>${preJs}</script>\n</head>`);
+/* Cloudflare Web Analytics: contagem anônima de visitas, sem cookies. Entra só no site publicado
+   (no desenvolvimento local não conta visita). O token é público: aparece no HTML de qualquer site que usa. */
+const CF_BEACON = '8ccedb16eb834d6faa06fb408de66415';
+html = html.replace('</body>', `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${CF_BEACON}"}'></script>\n</body>`);
 const css = fs.readFileSync(path.join(ROOT, 'css/app.css'));
 const cname = `app.${hash(css)}.css`;
 fs.writeFileSync(path.join(OUT, cname), css);

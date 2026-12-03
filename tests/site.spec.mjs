@@ -7,6 +7,8 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
+  /* não conta visita de teste no Web Analytics */
+  await page.route(/cloudflareinsights\.com/, r => r.abort());
   await page.addInitScript(() => { if (!sessionStorage.getItem('cv-test')) { localStorage.clear(); localStorage.setItem('cv-tourSeen', 'true'); sessionStorage.setItem('cv-test', '1'); } });
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'erros de JavaScript na página').toEqual([]); });
