@@ -31,7 +31,11 @@
       if (!API.LES[l]) return;
       byLesson[l] = B[l].map((q, k) => { const id = l + ':' + k; Q[id] = Object.assign({ id, l }, q); return id; });
     });
+    /* Questões práticas (PBQ): ficam fora de byLesson e entram em separado no sorteio. */
+    (window.PBQ || []).forEach((q, k) => { if (!API.LES[q.l]) return; const id = 'pbq:' + k; Q[id] = Object.assign({ id, pbq: true }, q); PB.push(id); });
   }
+  const PB = [];
+  const pbqOf = ls => PB.filter(id => ls.includes(Q[id].l));
   const lessonInfo = id => API.all.find(l => l.id === id);
   const certById = id => API.CERTS.find(c => c.id === id);
 
@@ -44,21 +48,27 @@
       /* As questões das lições Microsoft perguntam por produto: só entram no simulado do SC-900. */
       const ms = l => { const i = lessonInfo(l); return !!i && /Microsoft/.test(i.m.t); };
       const groups = c.domains.map(d => ({ key: d.code, t: d.t, w: d.w, ids: d.lessons.filter(l => c.id === 'sc900' || !ms(l)).flatMap(l => byLesson[l] || []) }));
-      return { kind, id, t: c.short, long: 'Simulado ' + c.short, sub: c.code, groups, weighted: true };
+      const lsOk = c.domains.flatMap(d => d.lessons).filter(l => c.id === 'sc900' || !ms(l));
+      return { kind, id, t: c.short, long: 'Simulado ' + c.short, sub: c.code, groups, weighted: true, pbq: pbqOf(lsOk),
+        gkey: l => (c.domains.find(d => d.lessons.includes(l)) || c.domains[0]).code };
     }
     if (kind === 'mod') {
       const m = API.C.modules[+id];
       if (!m) return null;
       const groups = m.lessons.filter(l => byLesson[l.id]).map(l => ({ key: l.id, t: l.t, w: 1, ids: byLesson[l.id] }));
-      return { kind, id, t: m.t, long: 'Módulo ' + m.n + ': ' + m.t, sub: 'Módulo ' + m.n, groups, weighted: false };
+      return { kind, id, t: m.t, long: 'Módulo ' + m.n + ': ' + m.t, sub: 'Módulo ' + m.n, groups, weighted: false, pbq: pbqOf(m.lessons.map(l => l.id)), gkey: l => l };
     }
     if (kind === 'les' && byLesson[id]) {
       const L = API.LES[id];
-      return { kind, id, t: L.title, long: 'Lição: ' + L.title, sub: 'Lição', groups: [{ key: id, t: L.title, w: 1, ids: byLesson[id] }], weighted: false };
+      return { kind, id, t: L.title, long: 'Lição: ' + L.title, sub: 'Lição', groups: [{ key: id, t: L.title, w: 1, ids: byLesson[id] }], weighted: false, pbq: pbqOf([id]), gkey: () => id };
+    }
+    if (kind === 'pbq') {
+      const ls = [...new Set(PB.map(x => Q[x].l))];
+      return { kind, id, t: 'Questões práticas', long: 'Questões práticas (PBQ)', sub: 'PBQ', groups: ls.map(l => ({ key: l, t: API.LES[l].title, w: 1, ids: [] })), weighted: false, pbq: PB.slice(), onlyPbq: true, gkey: l => l };
     }
     return null;
   }
-  const poolOf = s => [...new Set(s.groups.flatMap(g => g.ids))];
+  const poolOf = s => s.onlyPbq ? s.pbq.slice() : [...new Set(s.groups.flatMap(g => g.ids))];
 
   /* Sorteio: cota por grupo proporcional ao peso; dentro do grupo, as questões menos vistas primeiro. */
   function draw(s, n) {
@@ -85,10 +95,19 @@
   function start(src, n, mode, pick) {
     const s = source(src);
     if (!s) return;
-    const { ids, grp } = pick || draw(s, n);
+    let picked = pick;
+    if (!picked) {
+      /* Como nas provas reais, as questões práticas vêm primeiro: 1 a cada ~13 questões (todas, numa lição). */
+      const nP = s.onlyPbq ? Math.min(n, s.pbq.length) : s.kind === 'les' ? s.pbq.length : Math.min(s.pbq.length, Math.floor(n / 13));
+      const pb = shuffle(s.pbq.slice()).slice(0, nP);
+      const mc = s.onlyPbq ? { ids: [], grp: [] } : draw(s, s.kind === 'les' ? n : n - pb.length);
+      picked = { ids: pb.concat(mc.ids), grp: pb.map(id => s.gkey(Q[id].l)).concat(mc.grp) };
+    }
+    const { ids, grp } = picked;
     run = {
       src, mode, ids, grp, i: 0, at: Date.now(), end: null,
-      ord: ids.map(() => shuffle([0, 1, 2, 3])),
+      ord: ids.map(id => Q[id].pbq ? scramble(Q[id].items.length) : shuffle([0, 1, 2, 3])),
+      sel: ids.map(id => Q[id].pbq && Q[id].t === 'cat' ? Q[id].items.map(() => null) : null),
       ans: ids.map(() => null),
       limit: mode === 'prova' ? ids.length * SEC_PER_Q : 0,
       done: false
@@ -100,7 +119,19 @@
   const save = () => store.set('quizRun', run);
   const elapsed = () => Math.round(((run.end || Date.now()) - run.at) / 1000);
   const fmt = sec => { sec = Math.max(0, sec); const m = sec / 60 | 0, s = sec % 60; return m + ':' + String(s).padStart(2, '0'); };
-  const right = k => run.ans[k] != null && run.ord[k][run.ans[k]] === Q[run.ids[k]].a;
+  /* Permutação que nunca começa já na ordem certa. */
+  const scramble = n => { let p; do { p = shuffle([...Array(n).keys()]); } while (n > 1 && p.every((x, i) => x === i)); return p; };
+  /* Acerto: múltipla escolha compara a alternativa; PBQ exige tudo certo (pbqHits mostra quantos itens acertou). */
+  const pbqHits = k => {
+    const q = Q[run.ids[k]], a = run.ans[k];
+    if (a == null) return 0;
+    return q.t === 'ord' ? a.filter((x, i) => x === i).length : q.items.filter((it, i) => a[i] === it[1]).length;
+  };
+  const right = k => {
+    const q = Q[run.ids[k]], a = run.ans[k];
+    if (a == null) return false;
+    return q.pbq ? pbqHits(k) === q.items.length : run.ord[k][a] === q.a;
+  };
 
   function finish() {
     if (!run || run.done) return;
@@ -134,19 +165,21 @@
     if (!source(cfg.src)) cfg.src = certs[0].src;
     const cur = source(cfg.src), avail = poolOf(cur).length;
     const hist = store.get('quizHist', []);
-    const total = Object.keys(Q).length;
+    const total = Object.keys(Q).length - PB.length;
     let h = `<div class="sph-head"><small>Simulado</small><h1>Teste o que você aprendeu</h1>` +
-      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
+      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas de ordenar e classificar, como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
     h += `<div class="qz-set">`;
     h += `<div class="qz-blk"><h2><i>1</i>O que cair</h2><div class="qz-lbl">Certificação</div><div class="cpick qz-pick">` +
       certs.map(x => `<button type="button" class="cpk${x.src === cfg.src ? ' on' : ''}" data-src="${x.src}" aria-pressed="${x.src === cfg.src}"><small>${esc(x.c.org)}</small><b>${esc(x.c.short)}</b><span>${x.n} questões</span></button>`).join('') +
       `</div><div class="qz-lbl">Ou um módulo</div><div class="qz-mods">` +
       mods.map(x => `<button type="button" class="qz-mod${x.src === cfg.src ? ' on' : ''}" data-src="${x.src}" aria-pressed="${x.src === cfg.src}"><b>${x.m.n}</b>${esc(x.m.t)}<small>${x.n}</small></button>`).join('') +
+      (PB.length ? `<button type="button" class="qz-mod pbq${cfg.src === 'pbq:all' ? ' on' : ''}" data-src="pbq:all" aria-pressed="${cfg.src === 'pbq:all'}"><b>⇅</b>Questões práticas<small>${PB.length}</small></button>` : '') +
       (cfg.src.startsWith('les:') ? `<button type="button" class="qz-mod on" data-src="${cfg.src}" aria-pressed="true"><b>★</b>${esc(cur.t)}<small>${avail}</small></button>` : '') +
       `</div></div>`;
     h += `<div class="qz-blk"><h2><i>2</i>Quantas questões</h2><div class="qz-seg">` +
-      SIZES.map(n => { const dis = n > avail && n !== SIZES[0]; const on = Math.min(cfg.n, avail) === n || (cfg.n > avail && n === SIZES.filter(x => x <= avail).pop()); return `<button type="button" data-n="${n}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}>${Math.min(n, avail)}</button>`; }).join('') +
-      `</div><p class="qz-hint">${avail} disponíveis para ${esc(cur.t)}.</p></div>`;
+      /* tamanhos possíveis; se a fonte tem menos questões, o maior vira “todas” */
+      [...new Set(SIZES.map(n => Math.min(n, avail)))].map(n => `<button type="button" data-n="${n}" class="${Math.min(cfg.n, avail) === n ? 'on' : ''}">${n}</button>`).join('') +
+      `</div><p class="qz-hint">${avail} disponíveis para ${esc(cur.t)}${cur.onlyPbq ? '' : cur.pbq.length ? ` · inclui ${cur.kind === 'les' ? cur.pbq.length : '1 prática a cada 13'} questão(ões) prática(s) no início` : ''}.</p></div>`;
     h += `<div class="qz-blk"><h2><i>3</i>Como corrigir</h2><div class="qz-modes">` +
       `<button type="button" data-mode="treino" class="${cfg.mode === 'treino' ? 'on' : ''}"><b>Treino</b><span>Mostra a resposta certa e a explicação logo depois de cada questão. Sem cronômetro.</span></button>` +
       `<button type="button" data-mode="prova" class="${cfg.mode === 'prova' ? 'on' : ''}"><b>Prova</b><span>Cronômetro de 1 minuto por questão, como no Security+. Você só vê a correção no fim.</span></button>` +
@@ -159,7 +192,7 @@
         return `<li><span class="qz-pct ${p >= 80 ? 'ok' : p >= 60 ? 'warn' : 'bad'}">${p}%</span><span><b>${esc(x.t)}</b><small>${x.ok}/${x.n} · ${x.mode === 'prova' ? 'prova' : 'treino'} · ${fmt(x.sec)} · ${new Date(x.at).toLocaleDateString('pt-BR')}</small></span></li>`;
       }).join('') + `</ul></div>`;
     }
-    h += `<p class="note">As provas reais também têm questões práticas (simulações) e dão a nota numa escala própria; aqui contamos o percentual de acertos. Uma boa meta é passar de 80% com folga antes de marcar a prova. As questões são do Cyber Visual, não da CompTIA, ISC2 ou Microsoft.</p>`;
+    h += `<p class="note">As provas reais dão a nota numa escala própria e têm questões práticas mais elaboradas (simulações); aqui contamos o percentual de acertos. Uma boa meta é passar de 80% com folga antes de marcar a prova. As questões são do Cyber Visual, não da CompTIA, ISC2 ou Microsoft.</p>`;
     root.innerHTML = h;
   }
 
@@ -172,14 +205,15 @@
       (run.mode === 'prova' ? `<span class="qz-time" id="qzT" title="Tempo restante">⏱ <b>${fmt(run.limit - elapsed())}</b></span>` : `<span class="qz-score">✓ ${run.ids.filter((_, j) => right(j)).length} de ${nAns}</span>`) +
       `<button type="button" class="hb sm ghost" data-act="quit">Sair</button></div>` +
       `<div class="pbar qz-bar"><i style="width:${(run.mode === 'prova' ? nAns : k + (a != null ? 1 : 0)) / N * 100}%"></i></div>`;
-    h += `<article class="card qz-q"><div class="qz-tag">${esc(li.m.t)} · ${esc(L.title)}</div><h2>${q.q}</h2><div class="qz-opts" role="radiogroup" aria-label="Alternativas">` +
+    if (q.pbq) h += pbqBody(k, q, li, L, showFb);
+    else h += `<article class="card qz-q"><div class="qz-tag">${esc(li.m.t)} · ${esc(L.title)}</div><h2>${q.q}</h2><div class="qz-opts" role="radiogroup" aria-label="Alternativas">` +
       run.ord[k].map((o, j) => {
         let c = '';
         if (showFb) c = o === q.a ? ' ok' : j === a ? ' bad' : ' dim';
         else if (j === a) c = ' sel';
         return `<button type="button" role="radio" aria-checked="${j === a}" class="qz-o${c}" data-o="${j}"${showFb ? ' disabled' : ''}><i>${LET[j]}</i><span>${q.o[o]}</span></button>`;
       }).join('') + `</div>`;
-    if (showFb) {
+    if (showFb && !q.pbq) {
       const ok = right(k);
       h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : 'Não foi dessa vez.'}</b> ${q.e}` +
         `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a></div>`;
@@ -191,7 +225,7 @@
       : `<button type="button" class="hb sm pri" data-act="end"${run.mode === 'treino' && a == null ? ' disabled' : ''}>Ver resultado →</button>`;
     h += `</div>`;
     if (run.mode === 'prova') h += `<div class="qz-map" aria-label="Ir para a questão">` + run.ids.map((_, j) => `<button type="button" data-go="${j}" class="${j === k ? 'cur' : ''}${run.ans[j] != null ? ' ans' : ''}">${j + 1}</button>`).join('') + `</div>`;
-    h += `<p class="qz-keys"><kbd>A</kbd>–<kbd>D</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> responder · <kbd>←</kbd> <kbd>→</kbd> navegar</p>`;
+    h += q.pbq ? '' : `<p class="qz-keys"><kbd>A</kbd>–<kbd>D</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> responder · <kbd>←</kbd> <kbd>→</kbd> navegar</p>`;
     root.innerHTML = h;
     if (run.mode === 'prova') {
       tick = setInterval(() => {
@@ -200,6 +234,40 @@
         if (t) { t.querySelector('b').textContent = fmt(left); t.classList.toggle('low', left <= 60); }
       }, 1000);
     }
+  }
+
+  /* Corpo de uma questão prática: ordenar (setas ↑ ↓) ou classificar (lista de opções por item). */
+  function pbqBody(k, q, li, L, showFb) {
+    const a = run.ans[k], lock = showFb;
+    let h = `<article class="card qz-q qz-pbq"><div class="qz-tag"><span class="qz-pt">Questão prática</span> ${esc(li.m.t)} · ${esc(L.title)}</div><h2>${q.q}</h2>`;
+    if (q.t === 'ord') {
+      const cur = run.ord[k];
+      h += `<p class="qz-hint">Use as setas para mover cada item. O de cima é o primeiro.</p><ol class="pb-ord">` + cur.map((it, j) => {
+        const st = lock ? (it === j ? ' ok' : ' bad') : '';
+        return `<li class="pb-it${st}"><span class="pb-n">${j + 1}</span><span class="pb-tx">${esc(q.items[it])}</span>` +
+          (lock ? (it === j ? '<b class="pb-mk">✓</b>' : `<b class="pb-mk">certo: ${it + 1}º</b>`) :
+            `<span class="pb-mv"><button type="button" data-mv="${j}:-1" aria-label="Subir ${esc(q.items[it])}"${j ? '' : ' disabled'}>↑</button><button type="button" data-mv="${j}:1" aria-label="Descer ${esc(q.items[it])}"${j < cur.length - 1 ? '' : ' disabled'}>↓</button></span>`) + `</li>`;
+      }).join('') + `</ol>`;
+    } else {
+      const sel = run.sel[k];
+      h += `<p class="qz-hint">Escolha a categoria de cada item.</p><div class="pb-cat">` + run.ord[k].map(i => {
+        const it = q.items[i], v = sel[i];
+        const st = lock ? (v === it[1] ? ' ok' : ' bad') : '';
+        return `<div class="pb-row${st}"><span class="pb-tx">${esc(it[0])}</span>` +
+          (lock ? `<b class="pb-mk">${v === it[1] ? '✓ ' + esc(q.cats[it[1]]) : '✗ ' + esc(v == null ? '—' : q.cats[v]) + ' → ' + esc(q.cats[it[1]])}</b>` :
+            `<select data-cat="${i}" aria-label="Categoria de: ${esc(it[0])}"><option value="">Escolha…</option>${q.cats.map((c, ci) => `<option value="${ci}"${v === ci ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`) + `</div>`;
+      }).join('') + `</div>`;
+    }
+    if (!lock) {
+      const ready = q.t === 'ord' || run.sel[k].every(v => v != null);
+      h += `<div class="pb-conf"><button type="button" class="hb sm pri" data-act="pbq-ok"${ready ? '' : ' disabled'}>${a != null && run.mode === 'prova' ? 'Atualizar resposta' : 'Confirmar resposta'}</button>` +
+        (a != null && run.mode === 'prova' ? '<span>✓ resposta registrada</span>' : '') + `</div>`;
+    } else {
+      const ok = right(k);
+      h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : `Você acertou ${pbqHits(k)} de ${q.items.length}.`}</b> ${q.e}` +
+        `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a></div>`;
+    }
+    return h;
   }
 
   function result() {
@@ -227,9 +295,16 @@
     h += `<div class="qz-revh"><h2>Correção</h2><label><input type="checkbox" id="qzOnlyWrong"${wrongs.length ? ' checked' : ''}> só os erros</label></div><ol class="qz-list${wrongs.length ? ' only-wrong' : ''}" id="qzList">` +
       run.ids.map((id, k) => {
         const q = Q[id], ok = right(k), a = run.ans[k], L = API.LES[q.l];
-        const mine = a == null ? '<i>sem resposta</i>' : q.o[run.ord[k][a]];
-        return `<li class="${ok ? 'ok' : 'bad'}"><div class="qz-lq"><span class="qz-n">${k + 1}</span><div><p>${q.q}</p>` +
-          (ok ? `<div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>` : `<div class="qz-ans bad"><b>✗</b> ${mine}</div><div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>`) +
+        let body;
+        if (q.pbq) {
+          const corr = q.t === 'ord' ? q.items.map((t, i) => (i + 1) + '. ' + esc(t)).join(' · ') : q.items.map(it => esc(it[0]) + ' → <b>' + esc(q.cats[it[1]]) + '</b>').join(' · ');
+          body = (a == null ? `<div class="qz-ans bad"><b>✗</b> <i>sem resposta</i></div>` : ok ? '' : `<div class="qz-ans bad"><b>✗</b> acertou ${pbqHits(k)} de ${q.items.length} itens</div>`) +
+            `<div class="qz-ans ok"><b>✓</b> ${corr}</div>`;
+        } else {
+          const mine = a == null ? '<i>sem resposta</i>' : q.o[run.ord[k][a]];
+          body = ok ? `<div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>` : `<div class="qz-ans bad"><b>✗</b> ${mine}</div><div class="qz-ans ok"><b>✓</b> ${q.o[q.a]}</div>`;
+        }
+        return `<li class="${ok ? 'ok' : 'bad'}"><div class="qz-lq"><span class="qz-n">${k + 1}${q.pbq ? '<small>PBQ</small>' : ''}</span><div><p>${q.q}</p>` + body +
           `<p class="qz-e">${q.e} <a href="#${q.l}-${q.s || 1}">Rever: ${esc(L.title)}, passo ${q.s || 1} →</a></p></div></div></li>`;
       }).join('') + `</ol>`;
     root.innerHTML = h;
@@ -239,6 +314,7 @@
   function answer(j) {
     if (!run || run.done) return;
     const k = run.i;
+    if (Q[run.ids[k]].pbq) return;
     if (run.mode === 'treino' && run.ans[k] != null) return;
     run.ans[k] = j;
     save();
@@ -260,8 +336,21 @@
     if (d.mode) { cfg.mode = d.mode; store.set('quizCfg', cfg); return setup(); }
     if (d.o != null) return answer(+d.o);
     if (d.go != null) return goQ(+d.go);
+    if (d.mv) {
+      const [j, dir] = d.mv.split(':').map(Number), o = run.ord[run.i], t = j + dir;
+      if (t < 0 || t >= o.length) return;
+      [o[j], o[t]] = [o[t], o[j]]; save(); render();
+      const nb = root.querySelector(`[data-mv="${t}:${dir}"]`) || root.querySelector(`[data-mv="${t}:${-dir}"]`); if (nb) nb.focus();
+      return;
+    }
     const act = d.act;
     if (act === 'start') start(cfg.src, Math.min(cfg.n, poolOf(source(cfg.src)).length), cfg.mode);
+    else if (act === 'pbq-ok') {
+      const k = run.i, q = Q[run.ids[k]];
+      run.ans[k] = q.t === 'ord' ? run.ord[k].slice() : run.sel[k].slice();
+      save(); render();
+      if (run.mode === 'treino') { const fb = root.querySelector('.qz-fb'); if (fb) fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    }
     else if (act === 'next') goQ(run.i + 1);
     else if (act === 'prev') goQ(run.i - 1);
     else if (act === 'end') {
@@ -291,14 +380,24 @@
       root = $('#quiz');
       loadBank();
       root.addEventListener('click', onClick);
-      root.addEventListener('change', e => { if (e.target.id === 'qzOnlyWrong') $('#qzList').classList.toggle('only-wrong', e.target.checked); });
+      root.addEventListener('change', e => {
+        if (e.target.id === 'qzOnlyWrong') $('#qzList').classList.toggle('only-wrong', e.target.checked);
+        const c = e.target.closest('[data-cat]');
+        if (c && run && !run.done) {
+          run.sel[run.i][+c.dataset.cat] = c.value === '' ? null : +c.value;
+          save();
+          const b = root.querySelector('[data-act="pbq-ok"]'); if (b) b.disabled = !run.sel[run.i].every(v => v != null);
+        }
+      });
       document.addEventListener('keydown', onKey);
     },
     show() { render(); },
     hide() { clearInterval(tick); tick = null; },
     /* Atalhos usados pelas lições e pela busca. */
     has: l => !!byLesson[l],
-    count: () => Object.keys(Q).length,
+    countOf: l => (byLesson[l] || []).length + pbqOf([l]).length,
+    count: () => Object.keys(Q).length - PB.length,
+    countPbq: () => PB.length,
     lesson(l) { if (byLesson[l]) { cfg.src = 'les:' + l; start(cfg.src, byLesson[l].length, 'treino'); } },
     cert(id) { cfg.src = 'cert:' + id; store.set('quizCfg', cfg); if (run && !run.done) { API.view('quiz'); return; } run = null; save(); API.view('quiz'); }
   };

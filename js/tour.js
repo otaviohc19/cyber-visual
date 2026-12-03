@@ -118,7 +118,7 @@
     A.className = 'tour-arrow';
 
     if (!el) {
-      Object.assign(this.hole.style, { left: vw / 2 + 'px', top: vh / 2 + 'px', width: '0px', height: '0px' });
+      Object.assign(this.hole.style, { transform: `translate(${vw / 2}px, ${vh / 2}px)`, width: '0px', height: '0px' });
       this.hole.classList.add('none');
       P.style.left = Math.round((vw - pw) / 2) + 'px';
       P.style.top = Math.round((vh - ph) / 2) + 'px';
@@ -132,7 +132,8 @@
     const r = el.getBoundingClientRect();
     const top = Math.max(r.top - pad, 4), bot = Math.min(r.bottom + pad, vh - 4);
     const left = Math.max(r.left - pad, 4), right = Math.min(r.right + pad, vw - 4);
-    Object.assign(this.hole.style, { left: left + 'px', top: top + 'px', width: (right - left) + 'px', height: Math.max(bot - top, 0) + 'px' });
+    /* posição por transform: mover o recorte não conta como salto de layout (CLS) */
+    Object.assign(this.hole.style, { transform: `translate(${left}px, ${top}px)`, width: (right - left) + 'px', height: Math.max(bot - top, 0) + 'px' });
 
     const cx = (left + right) / 2, cy = (top + bot) / 2;
     const fits = {

@@ -5,6 +5,9 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /* Fontes do Google carregadas sem bloquear a página (ver index.html). */
+  const gf = document.getElementById('gfonts');
+  if (gf) gf.media = 'all';
   const C = window.COURSE, LES = window.LESSONS;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('cv-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -64,12 +67,15 @@
     });
     const nd = ready.filter(l => done[l.id]).length;
     h += `<div class="sprog"><div class="sph"><b>Progresso</b><span>${nd} / ${ready.length} prontas</span></div><div class="pbar"><i style="width:${ready.length ? nd / ready.length * 100 : 0}%"></i></div>` +
-      `<p>${all.length > ready.length ? `${all.length - ready.length} lições em produção. ` : 'Trilha completa. '}A trilha segue a ordem dos domínios do Security+.</p></div>`;
+      `<p>${all.length > ready.length ? `${all.length - ready.length} lições em produção. ` : 'Trilha completa. '}A trilha segue a ordem dos domínios do Security+.</p>` +
+      `<div class="sbk"><span>Seu progresso fica só neste navegador. Leve para outro:</span><div><button type="button" data-prog="out">⬇ Exportar</button><button type="button" data-prog="in">⬆ Importar</button></div></div></div>`;
     $('#side').innerHTML = h;
     $('#prog').textContent = `${nd}/${ready.length} concluídas`;
   }
 
   $('#side').addEventListener('click', e => {
+    const pg = e.target.closest('[data-prog]');
+    if (pg) { pg.dataset.prog === 'out' ? CVCert.exportProgress() : CVCert.importProgress(); return; }
     const m = e.target.closest('[data-m]');
     if (m) { const i = +m.dataset.m; S.open.has(i) ? S.open.delete(i) : S.open.add(i); side(); return; }
     const l = e.target.closest('[data-l]');
@@ -90,7 +96,7 @@
     $('#exam').innerHTML = `<div class="exh"><h3>Na prova</h3><span class="badge">Security+ ${C.secplus.code}</span></div>` +
       `<ul>${L.exam.items.map(x => `<li>${x}</li>`).join('')}</ul>` +
       `<div class="terms"><small>Termos-chave</small><div>${L.exam.terms.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>` +
-      (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>6 questões</small></button>` : '');
+      (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>${CVQuiz.countOf(L.id)} questões</small></button>` : '');
   }
 
   $('#exam').addEventListener('click', e => { if (e.target.closest('#exq')) CVQuiz.lesson(S.les.id); });
@@ -121,7 +127,7 @@
 
     $('#trkn').textContent = `Passo ${i + 1} de ${N}`;
     $('#dots').innerHTML = L.steps.map((x, k) =>
-      `<button type="button" class="dt${k < i ? ' past' : ''}${k === i ? ' now' : ''} dk-${x.k}" data-s="${k}" aria-label="Passo ${k + 1}: ${esc(x.t)}"><b>${k + 1}</b><span>${esc(x.short)}</span></button>`).join('');
+      `<button type="button" class="dt${k < i ? ' past' : ''}${k === i ? ' now' : ''} dk-${x.k}" data-s="${k}" title="Passo ${k + 1}: ${esc(x.t)}"><b>${k + 1}</b> <span>${esc(x.short)}</span></button>`).join('');
     $('#learn').innerHTML = L.learn.map(x => `<li class="${i >= x.at ? 'ok' : ''}"><i></i>${esc(x.t)}</li>`).join('');
 
     term.step(L, i, s);
@@ -203,7 +209,7 @@
       }).join('') + `</div>`;
     h += `<div class="cdet"><div class="cd-head"><h2>${esc(cur.name)} <span>${esc(cur.code)}</span></h2><p>${esc(cur.intro)}</p></div>` +
       `<div class="facts">${cur.facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` +
-      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div><div class="doms">`;
+      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
     const wmax = Math.max(...cur.domains.map(d => d.w));
     cur.domains.forEach(d => {
       const ls = d.lessons.map(info).filter(Boolean);
@@ -216,6 +222,10 @@
     $('#secplus').innerHTML = h;
   }
   $('#secplus').addEventListener('click', e => {
+    const ce = e.target.closest('[data-cert]');
+    if (ce) { CVCert.issue(ce.dataset.cert); return; }
+    const cq = e.target.closest('[data-cq]');
+    if (cq) { CVQuiz.cert(cq.dataset.cq); return; }
     const b = e.target.closest('[data-c]');
     if (!b) return;
     certSel = b.dataset.c;
@@ -316,7 +326,7 @@
       [['dia', 'Diagrama animado', 'Sistemas, pessoas e redes em 3D. Os dados viajam pela tela, o ataque fica vermelho e a defesa fica verde.'],
        ['txt', 'Explicação curta', 'Dois parágrafos por passo, uma ideia-chave e a lista do que mudou na rede. Nada de parede de texto.'],
        ['term', 'Console simulado', 'Rode comandos de verdade (dig, nmap, logs do SIEM) com respostas do cenário. Nada toca um sistema real.'],
-       ['exam', 'Foco na prova', 'Cada lição liga o que você viu aos objetivos das provas. No fim, o simulado tem ' + (window.CVQuiz ? CVQuiz.count() : 0) + ' questões com correção comentada.']]
+       ['exam', 'Foco na prova', 'Cada lição liga o que você viu aos objetivos das provas. O simulado tem ' + (window.CVQuiz ? CVQuiz.count() : 0) + ' questões e ' + (window.CVQuiz ? CVQuiz.countPbq() : 0) + ' práticas, com correção comentada e certificado de conclusão.']]
         .map(([k, t, d], n) => `<article class="h-feat"><span class="h-fi f${n}">${ico(k)}</span><h3>${t}</h3><p>${d}</p></article>`).join('') +
       `</div><div class="h-tourcall"><span>Quer ver tudo isso na tela do curso?</span><button type="button" class="hb ghost sm" data-act="tour">${ico('play', 'hi sm')} Fazer o tour guiado · 1 min</button></div></section>`;
 
@@ -457,5 +467,6 @@
     tour: tourStart
   };
   if (window.CVQuiz) CVQuiz.init(window.CV);
+  if (window.CVCert) CVCert.init(Object.assign({ done }, window.CV));
   route();
 })();

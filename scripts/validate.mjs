@@ -69,10 +69,27 @@ for (const id of ids) {
   });
 }
 Object.keys(LES).forEach(id => { if (!ids.includes(id)) err(`${id}: lição carregada mas fora da trilha`); });
+/* Questões práticas (data/quiz/pbq.js) */
+const PBQ = ctx.window.PBQ || [];
+if (!srcs.includes('data/quiz/pbq.js')) err('data/quiz/pbq.js fora do index.html');
+PBQ.forEach((q, k) => {
+  const w = `prática ${k + 1}`, L = LES[q.l];
+  if (!L) return err(`${w}: lição "${q.l}" não existe`);
+  if (!(q.s >= 1 && q.s <= L.steps.length)) err(`${w}: passo ${q.s} não existe em ${q.l}`);
+  if (!q.q || !q.e) err(`${w}: falta enunciado ou explicação`);
+  if (!Array.isArray(q.items) || q.items.length < 3) err(`${w}: precisa de pelo menos 3 itens`);
+  if (q.t === 'ord') { if (new Set(q.items).size !== q.items.length) err(`${w}: itens repetidos`); }
+  else if (q.t === 'cat') {
+    if (!Array.isArray(q.cats) || q.cats.length < 2) err(`${w}: precisa de categorias`);
+    (q.items || []).forEach(([t, c]) => { if (!t || !(c >= 0 && c < q.cats.length)) err(`${w}: item "${t}" com categoria inválida`); });
+    (q.cats || []).forEach((c, ci) => { if (!q.items.some(it => it[1] === ci)) err(`${w}: categoria "${c}" sem nenhum item`); });
+  } else err(`${w}: tipo "${q.t}" desconhecido (use ord ou cat)`);
+  nQ++;
+});
 (C && C.certs || []).forEach(c => c.domains.forEach(d => d.lessons.forEach(l => { if (!LES[l]) err(`${c.short} ${d.code}: lição "${l}" não existe`); })));
 
 if (errs.length) {
   console.error(`✗ ${errs.length} problema(s):\n` + errs.map(e => '  - ' + e).join('\n'));
   process.exit(1);
 }
-console.log(`✓ ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos.`);
+console.log(`✓ ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos (${PBQ.length} práticas).`);

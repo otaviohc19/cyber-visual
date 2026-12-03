@@ -25,7 +25,9 @@
 <script>/* aplica o tema antes do CSS para não piscar */(function(){var t;try{t=localStorage.getItem('cv-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- fontes sem bloquear o primeiro desenho: o js/app.js troca media="print" por "all" -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link id="gfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" media="print">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -34,10 +36,10 @@
   <button class="ib menu" id="menuB" type="button" aria-label="Abrir trilha" aria-controls="side"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <a class="logo" href="#inicio" aria-label="Cyber Visual — início"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 6.5v8.6C4 22.4 9.1 28 16 30c6.9-2 12-7.6 12-14.9V6.5Z" fill="var(--logo-bg)"/><path d="m16 9 6 3.4v6.8L16 22.6l-6-3.4v-6.8Z" fill="#2fd189"/><path d="m16 9 6 3.4-6 3.4-6-3.4Z" fill="#8ff0c2"/><path d="M16 15.8v6.8l-6-3.4v-6.8Z" fill="#1f9d66"/></svg><span>Cyber<b>Visual</b></span></a>
   <nav class="tabs" id="tabs" aria-label="Seções">
-    <button type="button" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button>
-    <button type="button" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2ZM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/></svg><span>Aprender</span></button>
-    <button type="button" data-v="secplus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>Certificações</span></button>
-    <button type="button" data-v="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg><span>Simulado</span></button>
+    <button type="button" data-v="home" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button>
+    <button type="button" data-v="learn" aria-label="Aprender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2ZM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/></svg><span>Aprender</span></button>
+    <button type="button" data-v="secplus" aria-label="Certificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>Certificações</span></button>
+    <button type="button" data-v="quiz" aria-label="Simulado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg><span>Simulado</span></button>
   </nav>
   <div class="sp"></div>
   <div class="srch" id="srch" role="search">
@@ -100,6 +102,18 @@
 <section class="page" id="secplus" hidden></section>
 <section class="page quiz" id="quiz" hidden></section>
 <main class="home" id="home" hidden></main>
+<dialog class="certdlg" id="certDlg" aria-labelledby="certDlgT">
+  <form method="dialog">
+    <h2 id="certDlgT">Seu certificado</h2>
+    <p>Trilha <b class="cd-cert"></b>. Digite seu nome como quer que apareça no certificado.</p>
+    <label for="certName">Nome completo</label>
+    <input id="certName" name="nome" type="text" autocomplete="name" maxlength="60" required>
+    <p class="cd-err" role="alert"></p>
+    <div class="cd-act"><button type="button" class="hb sm ghost" data-x>Cancelar</button><button type="submit" class="hb sm pri">Baixar certificado (PNG)</button></div>
+  </form>
+</dialog>
+<input type="file" id="progIn" accept="application/json,.json" hidden>
+
 
 <!-- dados -->
 <script src="data/course.js"></script>
@@ -162,11 +176,13 @@
 <script src="data/quiz/entra.js"></script>
 <script src="data/quiz/msseg.js"></script>
 <script src="data/quiz/purview.js"></script>
+<script src="data/quiz/pbq.js"></script>
 <!-- aplicação -->
 <script src="js/iso.js"></script>
 <script src="js/term.js"></script>
 <script src="js/tour.js"></script>
 <script src="js/quiz.js"></script>
+<script src="js/cert.js"></script>
 <script src="js/app.js"></script>
 <script src="js/search.js"></script>
 </body>
