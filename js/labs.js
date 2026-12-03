@@ -17,6 +17,8 @@
     linux: { cls: 't-linux', ic: 'term', t: 'Linux para segurança', s: 'Fundamentos', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos.' },
     blue: { cls: 't-blue', ic: 'shield', t: 'Blue team', s: 'Investigação e resposta', d: 'O srv-web foi invadido: descubra por onde o atacante entrou, cace a persistência, monte a linha do tempo com IOCs e faça a contenção. Base para o CySA+.' },
     desafio: { cls: 't-gold', ic: 'flag', t: 'Desafio da semana', s: 'Muda toda segunda-feira', d: '', hidden: true },
+    windows: { cls: 't-win', ic: 'win', t: 'Windows e PowerShell', s: 'Investigação no Windows', d: 'O mesmo raciocínio dos labs de Linux, agora no sistema que domina as empresas: contas, eventos de logon, tarefas agendadas, serviços e chaves de registro, tudo pelo PowerShell.' },
+    siem: { cls: 't-siem', ic: 'query', t: 'SIEM e KQL', s: 'Caça a ameaças no Sentinel', d: 'Consultas KQL, a linguagem do Microsoft Sentinel e do Defender: filtre logs de login, ache força bruta e password spraying e correlacione tabelas até montar o incidente. Base para a SC-900 e o CySA+.' },
     red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' }
   };
   /* Ícones (traço, 24×24) de cada lab e de cada trilha. */
@@ -37,7 +39,13 @@
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     play: '<path d="M8 5v14l11-7z"/>',
     check: '<path d="m5 12 5 5 9-10"/>',
-    chev: '<path d="m6 9 6 6 6-6"/>'
+    chev: '<path d="m6 9 6 6 6-6"/>',
+    win: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    query: '<ellipse cx="11" cy="5.5" rx="7" ry="2.5"/><path d="M4 5.5v6c0 1.4 3.1 2.5 7 2.5M18 5.5V10"/><path d="M4 11.5v6c0 1.4 3.1 2.5 7 2.5"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-2.3-2.3"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/>',
+    alert: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/>'
   };
   const IC_BY_ID = { terminal: 'term', logs: 'search', permissoes: 'lock', processos: 'cpu', webshell: 'bug', persistencia: 'anchor', iocs: 'finger', contencao: 'shield' };
   const ico = (k, cls) => `<svg class="${cls || 'lic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[k] || SVG.term}</svg>`;
@@ -70,7 +78,7 @@
     const done = all.filter(l => stOf(l) === 'done').length;
     const missions = all.reduce((n, l) => n + (P[l.id] ? (P[l.id].done ? l.tasks.length : P[l.id].k || 0) : 0), 0);
     const flags = all.filter(l => P[l.id] && P[l.id].done && l.tasks.some(t => t.flag && !t.ans)).length;
-    let h = `<div class="lbx-head"><div><small>Laboratórios</small><h1>Mão no terminal</h1><p>Missões num servidor Linux simulado: você digita comandos de verdade e o terminal responde como um sistema real. Cada missão ensina uma habilidade de segurança e vale XP. Funciona direto no navegador.</p></div>` +
+    let h = `<div class="lbx-head"><div><small>Laboratórios</small><h1>Mão no terminal</h1><p>Missões em terminais simulados (Linux, PowerShell e consultas de SIEM): você digita comandos de verdade e o sistema responde como o real. Cada missão ensina uma habilidade de segurança e vale XP. Funciona direto no navegador.</p></div>` +
       `<div class="lbx-stats"><div>${ico('check', 'lic s')}<b>${done}<small>/${all.length}</small></b><span>labs concluídos</span></div><div>${ico('term', 'lic s')}<b>${missions}</b><span>missões feitas</span></div><div>${ico('flag', 'lic s')}<b>${flags}</b><span>flags</span></div></div></div>`;
     /* continuar de onde parou: o lab em andamento mexido por último */
     const goNow = all.filter(l => stOf(l) === 'go').sort((a, b) => (P[b.id].at || 0) - (P[a.id].at || 0))[0];
@@ -91,7 +99,7 @@
     }
     const chip = (k, v, label, n, icon) => `<button type="button" class="lbx-chip${U[k] === v ? ' on' : ''}" data-lf="${k}:${v}" aria-pressed="${U[k] === v}">${icon ? ico(icon, 'lic s') : ''}${esc(label)}${n != null ? `<small>${n}</small>` : ''}</button>`;
     h += `<div class="lbx-bar" role="toolbar" aria-label="Filtrar labs"><div class="lbx-chips">${chip('f', 'all', 'Todas', all.length)}` +
-      Object.entries(MODS).filter(([, M]) => !M.hidden).map(([m, M]) => chip('f', m, M.t, all.filter(l => l.mod === m).length, M.ic)).join('') + `</div>` +
+      Object.entries(MODS).filter(([m, M]) => !M.hidden && all.some(l => l.mod === m)).map(([m, M]) => chip('f', m, M.t, all.filter(l => l.mod === m).length, M.ic)).join('') + `</div>` +
       `<div class="lbx-chips">${chip('s', 'all', 'Todos')}${chip('s', 'todo', 'Não iniciados')}${chip('s', 'go', 'Em andamento')}${chip('s', 'done', 'Concluídos')}</div></div>`;
     let shown = 0;
     Object.entries(MODS).forEach(([m, M]) => {
@@ -130,7 +138,7 @@
     root.innerHTML =
       `<div class="lab-head ${MODS[lab.mod].cls}"><a href="#labs" class="lab-back">← Labs</a><span class="lbc-ic big">${ico(labIc(lab))}</span><div><small>Lab ${lab.n} · ${esc(MODS[lab.mod].t)} · ${esc(MODS[lab.mod].s)}</small><h1>${esc(lab.title)}</h1><p>${esc(lab.lede)}</p></div></div>` +
       `<div class="lab-grid"><aside class="lab-side" id="labSide"></aside>` +
-      `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${esc(lab.cfg.user)}@${esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
+      `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${lab.shell === 'kql' ? 'Microsoft Sentinel · ' + esc(lab.cfg.host || 'workspace') : lab.shell === 'pwsh' ? 'Windows PowerShell · ' + esc(lab.cfg.host || '') : esc(lab.cfg.user) + '@' + esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
       `<button type="button" class="lt-b" data-lab="reset" title="Recomeçar o lab do zero">↺ recomeçar</button><button type="button" class="lt-b" data-lab="clear">limpar</button></div>` +
       `<div class="lt-out" id="ltOut" role="log" aria-live="polite"></div>` +
       `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando"></label>` +
@@ -140,7 +148,10 @@
     const inp = $('#ltIn');
     inp.addEventListener('keydown', onKey);
     $('#ltOut').addEventListener('click', () => { if (!getSelection().toString()) inp.focus(); });
-    print(`<span class="t-d">Terminal simulado de um servidor Linux. Digite <b>help</b> para ver os comandos. Os erros aparecem em inglês, como num sistema real.</span>`);
+    print(`<span class="t-d">${{
+      pwsh: 'PowerShell simulado de uma máquina Windows. Digite <b>Get-Help</b> (ou <b>help</b>) para ver os comandos. Os erros aparecem em inglês, como num sistema real.',
+      kql: 'Console de consultas KQL simulado, como no Microsoft Sentinel. Digite <b>.show tables</b> para ver as tabelas e <b>help</b> para os operadores. Os erros aparecem em inglês, como no produto real.'
+    }[lab.shell] || 'Terminal simulado de um servidor Linux. Digite <b>help</b> para ver os comandos. Os erros aparecem em inglês, como num sistema real.'}</span>`);
     if (cur.st.hist.length) print(`<span class="t-d">Progresso restaurado: ${cur.st.hist.length === 1 ? '1 comando anterior foi refeito' : cur.st.hist.length + ' comandos anteriores foram refeitos'} nesta máquina.</span>`);
     prompt(); side();
     if (matchMedia('(min-width: 900px)').matches) inp.focus();

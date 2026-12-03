@@ -90,6 +90,7 @@
       }
       if ((m = /^\d+\.\d+\.\d+\.\d+/.exec(rest))) throw new KErr(`Syntax error: unexpected '${m[0]}'. Texto (como um IP) vai entre aspas: "${m[0]}"`);
       if ((m = /^(\d+(?:\.\d+)?)(milliseconds|millisecond|minutes|minute|seconds|second|hours|hour|days|day|min|sec|hrs|hr|ms|d|h|m|s)(?![\w])/.exec(rest))) { T.push({ t: 'ts', v: new TS(parseFloat(m[1]) * UNIT[m[2]]), raw: m[0] }); i += m[0].length; continue; }
+      if ((m = /^\d+[A-Za-z_]\w*/.exec(rest)) && !/^\d+e[+-]?\d+$/i.test(m[0])) throw new KErr(`Syntax error: invalid literal '${m[0]}'. Intervalos de tempo: 1d (dia), 2h (horas), 30m (minutos), 10s (segundos)`);
       if ((m = /^\d+(\.\d+)?(e[+-]?\d+)?(?![\w])/i.exec(rest))) { T.push({ t: 'num', v: parseFloat(m[0]), raw: m[0] }); i += m[0].length; continue; }
       if ((m = /^(datetime|todatetime)\s*\(\s*([^)"']*?)\s*\)/.exec(rest)) && m[2]) {
         if (/^now$/i.test(m[2])) { T.push({ t: 'id', v: 'now' }, { t: 'op', v: '(' }, { t: 'op', v: ')' }); i += m[0].length; continue; }
@@ -331,10 +332,10 @@
 
   /* ---------- formatação ---------- */
   const show = v => v == null ? '' : Array.isArray(v) ? JSON.stringify(v.map(x => x instanceof DT || x instanceof TS ? String(x) : x)) : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000)) : String(v);
-  const cut = s => s.length > MAXCELL ? s.slice(0, MAXCELL - 1) + '…' : s;
+  const cut = (s, n) => { n = n || MAXCELL; return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   function table(cols, rows, max) {
     const shown = rows.slice(0, max == null ? MAXROWS : max);
-    const cells = shown.map(r => cols.map((c, k) => cut(show(r[k]).replace(/\n/g, ' '))));
+    const cells = shown.map(r => cols.map((c, k) => cut(show(r[k]).replace(/\n/g, ' '), k === cols.length - 1 ? 200 : MAXCELL)));
     const w = cols.map((c, k) => Math.max(c.n.length, ...cells.map(x => x[k].length)));
     const num = cols.map((c, k) => shown.length > 0 && shown.every(r => r[k] == null || typeof r[k] === 'number'));
     const line = xs => xs.map((x, k) => pad(x, w[k], num[k])).join('  ').replace(/\s+$/, '');
@@ -376,8 +377,8 @@
       const r = this.run(res.line);
       Object.assign(res, r);
     } catch (e) {
-      if (!(e instanceof KErr)) throw e;
-      res.err = e.message; res.code = 1;
+      res.err = e instanceof KErr ? e.message : `Erro interno do simulador (${e && e.message}). Simplifique a consulta e tente de novo.`;
+      res.code = 1;
     }
     return res;
   };
@@ -439,6 +440,7 @@
 
   K.source = function (S) {
     const t = S[0];
+    if (!t) throw new KErr(`Syntax error: a query must start with a table name, not with '|' (ex.: SigninLogs | take 10). Digite .show tables para ver as tabelas.`);
     if (t.t !== 'id') throw new KErr(`Syntax error: a query must start with a table name (ex.: SigninLogs | take 10). Digite .show tables para ver as tabelas.`);
     if (t.v === 'search') return this.search(S.slice(1));
     if (t.v === 'print') throw new KErr(`print: não é suportado neste simulador. Comece pela tabela (ex.: SigninLogs | take 10).`);
@@ -479,7 +481,9 @@
         rows.push(o);
       });
     });
-    return { cols, rows };
+    /* como no portal, cada linha só preenche as colunas da sua tabela; aqui some com as que ficaram vazias */
+    const keep = cols.map((c, k) => k).filter(k => !k || rows.some(r => r[k] != null && r[k] !== ''));
+    return { cols: keep.map(k => cols[k]), rows: rows.map(r => keep.map(k => r[k])) };
   };
 
   /* lista "a, b = expr, ..." para project, extend, summarize by */
@@ -686,13 +690,12 @@
       return [...new Set(o)].sort().map(x => lead + x + (typeof suf === 'function' ? suf(x) : suf));
     };
     const line = before + lead;
-    if (!line.trim()) return pick(Object.keys(this.tables).concat(['search', 'help', '.show', 'submit', 'clear']), ' ');
+    if (!line.trim()) return pick(Object.keys(this.tables).concat(['search', 'help', '.show tables', 'submit', 'clear']), ' ');
     if (/\|\s*$/.test(line)) return pick(OPS, ' ');
     const t0 = /^\s*([\w$]+)/.exec(before);
     const tb = t0 && this.tables[t0[1]];
     let cols = tb ? tb.cols.map(c => c.n) : [].concat(...Object.values(this.tables).map(x => x.cols.map(c => c.n)));
     (before.match(/([A-Za-z_]\w*)\s*=(?![=~])/g) || []).forEach(x => cols.push(x.replace(/\s*=$/, '')));
-    if (/summarize\b/.test(before)) cols = cols.concat(['count_', 'dcount_']);
     const kw = ['by', 'desc', 'asc', 'and', 'or', 'has', 'contains', 'startswith', 'in'];
     const fx = FUNCS.concat(AGGS);
     return pick(cols.concat(kw), ' ').concat(pick(fx, '('));
