@@ -28,6 +28,8 @@ test('endereço de lição abre a lição pedida e navega entre lições', async
   await expect(lessonTitle(page)).toHaveText(/Resposta a incidentes/);
   await expect(page).toHaveURL(/#ir-3$/);
   await page.goto('/#cia-9');
+  await expect(lessonTitle(page)).toHaveText('Tríade CIA e não-repúdio');
+  await expect(page.locator('#dots .dt.now b')).toHaveText('9');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/#risco-1$/);
   await expect(lessonTitle(page)).toHaveText(/risco/i);
