@@ -106,8 +106,8 @@
     const { ids, grp } = picked;
     run = {
       src, mode, ids, grp, i: 0, at: Date.now(), end: null,
-      ord: ids.map(id => Q[id].pbq ? scramble(Q[id].items.length) : shuffle([0, 1, 2, 3])),
-      sel: ids.map(id => Q[id].pbq && Q[id].t === 'cat' ? Q[id].items.map(() => null) : null),
+      ord: ids.map(id => !Q[id].pbq ? shuffle([0, 1, 2, 3]) : Q[id].t === 'fw' ? [...Q[id].items.keys()] : scramble(Q[id].items.length)),
+      sel: ids.map(id => !Q[id].pbq ? null : Q[id].t === 'cat' ? Q[id].items.map(() => null) : Q[id].t === 'fw' ? Q[id].items.map(r => r.map(() => null)) : null),
       ans: ids.map(() => null),
       limit: mode === 'prova' ? ids.length * SEC_PER_Q : 0,
       done: false
@@ -122,15 +122,19 @@
   /* Permutação que nunca começa já na ordem certa. */
   const scramble = n => { let p; do { p = shuffle([...Array(n).keys()]); } while (n > 1 && p.every((x, i) => x === i)); return p; };
   /* Acerto: múltipla escolha compara a alternativa; PBQ exige tudo certo (pbqHits mostra quantos itens acertou). */
+  /* Regra de firewall ('fw'): cada linha tem um campo por coluna; conta campo a campo. */
+  const pbqN = q => q.t === 'fw' ? q.items.length * q.cols.length : q.items.length;
   const pbqHits = k => {
     const q = Q[run.ids[k]], a = run.ans[k];
     if (a == null) return 0;
+    if (q.t === 'fw') return q.items.reduce((n, r, i) => n + r.filter((v, c) => a[i][c] === v).length, 0);
     return q.t === 'ord' ? a.filter((x, i) => x === i).length : q.items.filter((it, i) => a[i] === it[1]).length;
   };
+  const fwTxt = (q, r) => q.cols.map((c, ci) => r[ci] == null ? '—' : c[1][r[ci]]);
   const right = k => {
     const q = Q[run.ids[k]], a = run.ans[k];
     if (a == null) return false;
-    return q.pbq ? pbqHits(k) === q.items.length : run.ord[k][a] === q.a;
+    return q.pbq ? pbqHits(k) === pbqN(q) : run.ord[k][a] === q.a;
   };
 
   function finish() {
@@ -248,6 +252,18 @@
           (lock ? (it === j ? '<b class="pb-mk">✓</b>' : `<b class="pb-mk">certo: ${it + 1}º</b>`) :
             `<span class="pb-mv"><button type="button" data-mv="${j}:-1" aria-label="Subir ${esc(q.items[it])}"${j ? '' : ' disabled'}>↑</button><button type="button" data-mv="${j}:1" aria-label="Descer ${esc(q.items[it])}"${j < cur.length - 1 ? '' : ' disabled'}>↓</button></span>`) + `</li>`;
       }).join('') + `</ol>`;
+    } else if (q.t === 'fw') {
+      const sel = run.sel[k];
+      h += `<p class="qz-hint">Preencha cada regra. O firewall lê de cima para baixo e aplica a primeira que casar.</p><div class="pb-fw" style="--fwc:${q.cols.length}"><div class="fw-h" aria-hidden="true"><span>#</span><span>Finalidade</span>${q.cols.map(c => `<span>${esc(c[0])}</span>`).join('')}</div>` +
+        q.items.map((r, i) => {
+          const rowOk = lock && r.every((v, c) => sel[i][c] === v);
+          return `<div class="fw-r${lock ? (rowOk ? ' ok' : ' bad') : ''}"><span class="pb-n">${i + 1}</span><span class="fw-f"><b class="fw-i">${i + 1}.</b> ${esc(q.rows[i])}</span>` +
+            q.cols.map((c, ci) => {
+              const v = sel[i][ci];
+              if (lock) { const good = v === r[ci]; return `<span class="fw-c ${good ? 'ok' : 'bad'}"><em>${esc(c[0])}</em>${good ? '✓ ' + esc(c[1][r[ci]]) : '✗ ' + esc(v == null ? '—' : c[1][v]) + ' → ' + esc(c[1][r[ci]])}</span>`; }
+              return `<label class="fw-c"><em>${esc(c[0])}</em><select data-fw="${i}:${ci}" aria-label="Regra ${i + 1}, ${esc(c[0])}"><option value="">Escolha…</option>${c[1].map((o, oi) => `<option value="${oi}"${v === oi ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+            }).join('') + `</div>`;
+        }).join('') + `</div>`;
     } else {
       const sel = run.sel[k];
       h += `<p class="qz-hint">Escolha a categoria de cada item.</p><div class="pb-cat">` + run.ord[k].map(i => {
@@ -259,12 +275,12 @@
       }).join('') + `</div>`;
     }
     if (!lock) {
-      const ready = q.t === 'ord' || run.sel[k].every(v => v != null);
+      const ready = q.t === 'ord' || run.sel[k].every(v => Array.isArray(v) ? v.every(x => x != null) : v != null);
       h += `<div class="pb-conf"><button type="button" class="hb sm pri" data-act="pbq-ok"${ready ? '' : ' disabled'}>${a != null && run.mode === 'prova' ? 'Atualizar resposta' : 'Confirmar resposta'}</button>` +
         (a != null && run.mode === 'prova' ? '<span>✓ resposta registrada</span>' : '') + `</div>`;
     } else {
       const ok = right(k);
-      h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : `Você acertou ${pbqHits(k)} de ${q.items.length}.`}</b> ${q.e}` +
+      h += `<div class="qz-fb ${ok ? 'ok' : 'bad'}" aria-live="polite"><b>${ok ? 'Correto!' : `Você acertou ${pbqHits(k)} de ${pbqN(q)}${q.t === 'fw' ? ' campos' : ''}.`}</b> ${q.e}` +
         `<a href="#${q.l}-${q.s || 1}" class="qz-rev">Rever na lição: ${esc(L.steps[(q.s || 1) - 1].t)} →</a></div>`;
     }
     return h;
@@ -297,8 +313,8 @@
         const q = Q[id], ok = right(k), a = run.ans[k], L = API.LES[q.l];
         let body;
         if (q.pbq) {
-          const corr = q.t === 'ord' ? q.items.map((t, i) => (i + 1) + '. ' + esc(t)).join(' · ') : q.items.map(it => esc(it[0]) + ' → <b>' + esc(q.cats[it[1]]) + '</b>').join(' · ');
-          body = (a == null ? `<div class="qz-ans bad"><b>✗</b> <i>sem resposta</i></div>` : ok ? '' : `<div class="qz-ans bad"><b>✗</b> acertou ${pbqHits(k)} de ${q.items.length} itens</div>`) +
+          const corr = q.t === 'ord' ? q.items.map((t, i) => (i + 1) + '. ' + esc(t)).join(' · ') : q.t === 'fw' ? q.items.map((r, i) => (i + 1) + '. ' + fwTxt(q, r).map(esc).join(' | ')).join('<br>') : q.items.map(it => esc(it[0]) + ' → <b>' + esc(q.cats[it[1]]) + '</b>').join(' · ');
+          body = (a == null ? `<div class="qz-ans bad"><b>✗</b> <i>sem resposta</i></div>` : ok ? '' : `<div class="qz-ans bad"><b>✗</b> acertou ${pbqHits(k)} de ${pbqN(q)} ${q.t === 'fw' ? 'campos' : 'itens'}</div>`) +
             `<div class="qz-ans ok"><b>✓</b> ${corr}</div>`;
         } else {
           const mine = a == null ? '<i>sem resposta</i>' : q.o[run.ord[k][a]];
@@ -347,7 +363,7 @@
     if (act === 'start') start(cfg.src, Math.min(cfg.n, poolOf(source(cfg.src)).length), cfg.mode);
     else if (act === 'pbq-ok') {
       const k = run.i, q = Q[run.ids[k]];
-      run.ans[k] = q.t === 'ord' ? run.ord[k].slice() : run.sel[k].slice();
+      run.ans[k] = q.t === 'ord' ? run.ord[k].slice() : run.sel[k].map(v => Array.isArray(v) ? v.slice() : v);
       save(); render();
       if (run.mode === 'treino') { const fb = root.querySelector('.qz-fb'); if (fb) fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     }
@@ -387,6 +403,13 @@
           run.sel[run.i][+c.dataset.cat] = c.value === '' ? null : +c.value;
           save();
           const b = root.querySelector('[data-act="pbq-ok"]'); if (b) b.disabled = !run.sel[run.i].every(v => v != null);
+        }
+        const f = e.target.closest('[data-fw]');
+        if (f && run && !run.done) {
+          const [r, c] = f.dataset.fw.split(':').map(Number);
+          run.sel[run.i][r][c] = f.value === '' ? null : +f.value;
+          save();
+          const b = root.querySelector('[data-act="pbq-ok"]'); if (b) b.disabled = !run.sel[run.i].every(row => row.every(x => x != null));
         }
       });
       document.addEventListener('keydown', onKey);

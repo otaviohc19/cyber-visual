@@ -2,7 +2,7 @@
 
 Curso visual e interativo de cibersegurança em português, do zero às certificações (CompTIA Security+, ISC2 CC, Microsoft SC-900 e CompTIA CySA+).
 
-Cada lição conta um ataque numa empresa fictícia em diagramas isométricos animados, passo a passo, com console simulado e o que cai na prova. O simulado tem 290 questões de múltipla escolha e 18 questões práticas (ordenar e classificar), com correção comentada. Quem conclui a trilha de uma certificação e passa de 80% no simulado dela gera um certificado de conclusão (PNG). O progresso pode ser exportado e importado em .json.
+Cada lição conta um ataque numa empresa fictícia em diagramas isométricos animados, passo a passo, com console simulado e o que cai na prova. O simulado tem 290 questões de múltipla escolha e 21 questões práticas (ordenar, classificar e montar regras de firewall), com correção comentada. Quem conclui a trilha de uma certificação e passa de 80% no simulado dela gera um certificado de conclusão (PNG). O progresso pode ser exportado e importado em .json.
 
 Criado por [Otávio Rodrigues](https://www.linkedin.com/in/otaviohcardoso).
 
@@ -27,7 +27,7 @@ npm run build   # valida e gera dist/: um só JS e um CSS com hash no nome, _hea
 | `data/course.js` | trilha (módulos e lições), certificações e autor |
 | `data/lessons/<id>.js` | uma lição: cenário, passos, console e “Na prova” |
 | `data/quiz/<id>.js` | as questões do simulado da lição |
-| `data/quiz/pbq.js` | as questões práticas (ordenar e classificar) |
+| `data/quiz/pbq.js` | as questões práticas (ordenar, classificar e regras de firewall) |
 | `js/iso.js` | desenho isométrico e animações |
 | `js/term.js` | console simulado |
 | `js/app.js` | interface, rotas, home e certificações |

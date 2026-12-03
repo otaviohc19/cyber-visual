@@ -4,7 +4,7 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 
 ## Conteúdo
 - [x] **Mais questões no simulado**: 10 por lição, 290 no total (feito em 03/12/2026).
-- [x] **Questões práticas (PBQ)**: 18 de ordenar e classificar (feito em 03/12/2026). Ideia para depois: PBQ de configurar uma regra de firewall.
+- [x] **Questões práticas (PBQ)**: 18 de ordenar e classificar e 3 de montar a ACL de um firewall (feito em 03/12/2026).
 - [x] Conferir na fonte: cânones da ISC2, princípios de privacidade da Microsoft e datas do Security+ (feito em 03/12/2026).
 
 ## Recursos

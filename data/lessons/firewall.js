@@ -60,7 +60,7 @@
         '<b>Fail-open</b>: se o equipamento falhar, o tráfego passa (prioriza disponibilidade). <b>Fail-closed</b>: se falhar, tudo para (prioriza segurança).',
         '<b>Proxy de saída</b> (forward): filtra e registra a navegação dos usuários. <b>Proxy reverso</b>: fica na frente dos servidores, com TLS, WAF e balanceamento de carga.'
       ],
-      terms: ['ACL', 'Stateless', 'Stateful', 'NGFW', 'UTM', 'WAF', 'Inspeção TLS', 'IDS', 'IPS', 'Assinatura', 'Anomalia', 'Falso positivo', 'SPAN / TAP', 'Fail-open / fail-closed', 'Proxy de saída', 'Proxy reverso']
+      terms: ['ACL', 'Negação implícita', 'Stateless', 'Stateful', 'NGFW', 'UTM', 'WAF', 'Inspeção TLS', 'IDS', 'IPS', 'Assinatura', 'Anomalia', 'Falso positivo', 'SPAN / TAP', 'Fail-open / fail-closed', 'Proxy de saída', 'Proxy reverso']
     },
 
     termAll: [
@@ -73,7 +73,8 @@
         k: 'con', short: 'Stateless', t: 'Filtro de pacotes: só endereço e porta',
         body: [
           'O firewall mais simples confere cada pacote contra uma lista de regras (<b>ACL</b>): de onde vem, para onde vai, qual porta. “Da internet para o site na 443: permitir. Para a porta 3389 (área de trabalho remota): negar.”',
-          'Ele é <b>stateless</b>: olha cada pacote sozinho, sem memória. Para a resposta de um site voltar ao PC da Ana, é preciso uma regra liberando pacotes vindos da porta 443 para dentro, e um atacante pode forjar pacotes que se encaixam nessa regra.'
+          'Ele é <b>stateless</b>: olha cada pacote sozinho, sem memória. Para a resposta de um site voltar ao PC da Ana, é preciso uma regra liberando pacotes vindos da porta 443 para dentro, e um atacante pode forjar pacotes que se encaixam nessa regra.',
+          'As regras são lidas <b>de cima para baixo</b> e vale a <b>primeira que casar</b>: uma exceção específica (como bloquear um IP) precisa vir antes da regra geral que liberaria aquele tráfego. A última regra nega tudo o que não foi liberado antes (<b>negação implícita</b>).'
         ],
         tip: ['key', 'Filtro de pacotes atua nas camadas 3 e 4 (IP e porta). Ele não tem ideia do <b>conteúdo</b> do que passa.'],
         cap: 'A Ana navega normalmente; a tentativa de acesso remoto (porta 3389) é barrada pela ACL.',

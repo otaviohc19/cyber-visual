@@ -83,7 +83,12 @@ PBQ.forEach((q, k) => {
     if (!Array.isArray(q.cats) || q.cats.length < 2) err(`${w}: precisa de categorias`);
     (q.items || []).forEach(([t, c]) => { if (!t || !(c >= 0 && c < q.cats.length)) err(`${w}: item "${t}" com categoria inválida`); });
     (q.cats || []).forEach((c, ci) => { if (!q.items.some(it => it[1] === ci)) err(`${w}: categoria "${c}" sem nenhum item`); });
-  } else err(`${w}: tipo "${q.t}" desconhecido (use ord ou cat)`);
+  } else if (q.t === 'fw') {
+    if (!Array.isArray(q.cols) || q.cols.length < 2) err(`${w}: precisa de colunas`);
+    (q.cols || []).forEach(c => { if (!Array.isArray(c) || !c[0] || !Array.isArray(c[1]) || c[1].length < 2 || new Set(c[1]).size !== c[1].length) err(`${w}: coluna "${c && c[0]}" inválida`); });
+    if (!Array.isArray(q.rows) || q.rows.length !== (q.items || []).length) err(`${w}: cada regra precisa de uma finalidade (rows)`);
+    (q.items || []).forEach((r, i) => { if (!Array.isArray(r) || r.length !== (q.cols || []).length || r.some((v, c) => !(v >= 0 && v < q.cols[c][1].length))) err(`${w}: regra ${i + 1} com valor inválido`); });
+  } else err(`${w}: tipo "${q.t}" desconhecido (use ord, cat ou fw)`);
   nQ++;
 });
 (C && C.certs || []).forEach(c => c.domains.forEach(d => d.lessons.forEach(l => { if (!LES[l]) err(`${c.short} ${d.code}: lição "${l}" não existe`); })));

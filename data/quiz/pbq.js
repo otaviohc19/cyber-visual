@@ -1,7 +1,9 @@
 /* Cyber Visual — data/quiz/pbq.js
    Questões práticas (PBQ), no espírito das questões de desempenho das provas:
    - t: 'ord' → colocar os itens na ordem certa (items já está na ordem correta; o simulado embaralha);
-   - t: 'cat' → classificar cada item numa categoria (items: [texto, índice da categoria em cats]).
+   - t: 'cat' → classificar cada item numa categoria (items: [texto, índice da categoria em cats]);
+   - t: 'fw'  → preencher uma tabela de regras de firewall: cols = [[título, opções]], rows = finalidade de
+                cada regra (na ordem), items = para cada regra, o índice da opção certa em cada coluna.
    l: lição de referência; s: passo da lição que ensina (1 = primeiro). */
 window.PBQ = [
   { l: 'ir', s: 1, t: 'ord', q: 'Coloque as fases de resposta a incidentes da CompTIA na ordem, da primeira à última.',
@@ -70,5 +72,21 @@ window.PBQ = [
   { l: 'purview', s: 9, t: 'cat', q: 'Associe cada necessidade ao recurso do Microsoft Purview.',
     cats: ['DLP', 'Rótulo de confidencialidade', 'Política de retenção', 'eDiscovery'],
     items: [['Impedir que uma planilha com CPFs saia por e-mail externo', 0], ['Marcar um documento como Confidencial e criptografá-lo', 1], ['Guardar os e-mails por 5 anos e depois apagar', 2], ['Preservar e buscar conteúdo para um processo judicial', 3]],
-    e: 'DLP bloqueia o vazamento; o rótulo de confidencialidade marca e protege o arquivo; a retenção define por quanto tempo guardar; o eDiscovery atende o jurídico.' }
+    e: 'DLP bloqueia o vazamento; o rótulo de confidencialidade marca e protege o arquivo; a retenção define por quanto tempo guardar; o eDiscovery atende o jurídico.' },
+
+  { l: 'firewall', s: 1, t: 'fw', q: 'O site da loja fica no servidor web da DMZ e deve receber visitas da internet por HTTPS. Só a rede dos administradores (10.0.50.0/24) pode entrar no servidor por SSH. O IP 45.12.8.77 vem atacando o site e deve ser barrado em tudo. O resto deve ser negado. Monte a ACL.',
+    cols: [['Ação', ['Permitir', 'Negar']], ['Origem', ['Qualquer', '45.12.8.77', '10.0.50.0/24']], ['Destino', ['Qualquer', 'Servidor web']], ['Porta', ['Qualquer', 'TCP 443', 'TCP 22']]],
+    rows: ['Barrar o IP atacante', 'Visitas ao site', 'Administração remota', 'Todo o resto'],
+    items: [[1, 1, 0, 0], [0, 0, 1, 1], [0, 2, 1, 2], [1, 0, 0, 0]],
+    e: 'O bloqueio do atacante vem primeiro: se a regra do site estivesse acima, o tráfego dele para a 443 casaria com ela e passaria. O SSH fica restrito à rede dos administradores, e a última regra nega tudo o que não foi liberado (negação implícita).' },
+  { l: 'firewall', s: 1, t: 'fw', q: 'A rede de visitantes (Wi-Fi 192.168.50.0/24) pode navegar na web, mas nunca pode alcançar a rede interna (10.0.0.0/8). Monte a ACL do firewall entre as redes.',
+    cols: [['Ação', ['Permitir', 'Negar']], ['Origem', ['Qualquer', '192.168.50.0/24', '10.0.0.0/8']], ['Destino', ['Qualquer', '10.0.0.0/8']], ['Porta', ['Qualquer', 'TCP 80 e 443', 'TCP 3389']]],
+    rows: ['Proteger a rede interna', 'Navegação dos visitantes', 'Todo o resto'],
+    items: [[1, 1, 1, 0], [0, 1, 0, 1], [1, 0, 0, 0]],
+    e: 'A regra que nega o acesso à rede interna vem antes da navegação, porque “destino qualquer” também casaria com os endereços 10.x. Vale a primeira regra que casar, por isso a exceção específica fica em cima. A última nega o resto.' },
+  { l: 'firewall', s: 1, t: 'fw', q: 'Configure a saída para a internet. Os PCs dos funcionários (10.0.10.0/24) navegam por HTTPS. Só o servidor DNS interno (10.0.0.53) consulta DNS lá fora, e só o servidor de e-mail (10.0.0.25) envia e-mail (SMTP). Os PCs não podem mandar e-mail direto: é assim que muito malware dispara spam. O resto deve ser negado.',
+    cols: [['Ação', ['Permitir', 'Negar']], ['Origem', ['Qualquer', '10.0.10.0/24', '10.0.0.53', '10.0.0.25']], ['Porta', ['Qualquer', 'TCP 443', 'UDP e TCP 53', 'TCP 25']]],
+    rows: ['Navegação dos funcionários', 'Consultas DNS', 'Envio de e-mail', 'Todo o resto'],
+    items: [[0, 1, 1], [0, 2, 2], [0, 3, 3], [1, 0, 0]],
+    e: 'Cada serviço é liberado só para quem precisa dele. Os PCs não precisam de uma regra própria contra o SMTP: como nada libera a porta 25 para eles, a negação implícita da última regra já barra o spam do malware.' }
 ];
