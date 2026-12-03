@@ -14,6 +14,30 @@
   const pad = (s, n, left) => { s = String(s); return s.length >= n ? s : left ? ' '.repeat(n - s.length) + s : s + ' '.repeat(n - s.length); };
   const globRe = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
   const DATE = 'Dec  3 09:14';
+  const MON = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+  const mtNum = s => { const m = /^(\w{3})\s+(\d+)\s+(\d+):(\d+)/.exec(s || ''); return m ? ((MON.indexOf(m[1]) / 3) * 31 + +m[2]) * 1440 + +m[3] * 60 + +m[4] : 0; };
+  /* SHA-256 em JavaScript puro (síncrono), sobre o texto em UTF-8. */
+  function sha256(str) {
+    const K = [], H = [];
+    const isP = n => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+    for (let n = 2, k = 0; k < 64; n++) if (isP(n)) { if (k < 8) H[k] = (Math.pow(n, 1 / 2) * 2 ** 32) | 0; K[k++] = (Math.pow(n, 1 / 3) * 2 ** 32) | 0; }
+    const b = Array.from(new TextEncoder().encode(str)), L = b.length * 8;
+    b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+    for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (L >>> (i * 8)) & 255);
+    const r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < b.length; o += 64) {
+      const w = [];
+      for (let i = 0; i < 16; i++) w[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3];
+      for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
 
   const HELP = {
     pwd: 'mostra a pasta atual', ls: 'lista arquivos (-l detalhes, -a ocultos)', cd: 'entra numa pasta (cd .. volta, cd ~ vai para a home)',
@@ -25,7 +49,9 @@
     chmod: 'muda permissões (755, u+x, o-w)', chown: 'muda o dono (precisa de root)', sudo: 'roda um comando como root (sudo -l mostra o que pode)',
     rm: 'apaga arquivos (-r pastas, -f sem perguntar)', touch: 'cria um arquivo vazio', mkdir: 'cria uma pasta', ps: 'lista processos (ps aux)',
     kill: 'encerra um processo (kill -9 PID)', ss: 'conexões e portas (ss -tulpn)', netstat: 'conexões e portas (netstat -tulpn)', crontab: 'tarefas agendadas do usuário (crontab -l)',
-    last: 'últimos logins', su: 'troca de usuário (aqui, use sudo antes de cada comando)', man: 'ajuda de um comando', clear: 'limpa a tela', help: 'lista os comandos'
+    last: 'últimos logins', sha256sum: 'calcula o hash SHA-256 de um arquivo', file: 'diz o tipo de um arquivo', strings: 'mostra o texto legível de um arquivo',
+    sed: "troca ou apaga linhas: sed 's/velho/novo/' ou sed '/padrão/d' (-i grava no arquivo)", ufw: 'firewall do Ubuntu (status, insert 1 deny from IP, delete N)',
+    passwd: 'senhas (-l trava a conta, -S mostra o estado)', usermod: 'altera um usuário (-L trava a senha, --expiredate 1 expira a conta)', userdel: 'apaga um usuário (-f força)', systemctl: 'serviços (status, stop, disable --now, list-unit-files)', sshd: 'servidor SSH (sshd -t testa a configuração)', su: 'troca de usuário (aqui, use sudo antes de cada comando)', man: 'ajuda de um comando', clear: 'limpa a tela', help: 'lista os comandos'
   };
 
   function Shell(cfg) {
@@ -40,9 +66,12 @@
     ['/bin', '/etc', '/home', '/opt', '/root', '/tmp', '/usr', '/usr/bin', '/var', '/var/log', '/var/tmp'].forEach(d => this.mkdirp(d, 'root'));
     this.node('/root').mode = 0o700;
     this.node('/tmp').mode = 0o1777; this.node('/var/tmp').mode = 0o1777;
-    Object.entries(this.users).forEach(([n, u]) => { if (n !== 'root' && u.home) { this.mkdirp(u.home, n); this.node(u.home).mode = 0o750; } });
+    Object.entries(this.users).forEach(([n, u]) => { if (n !== 'root' && u.home && !this.node(u.home)) { this.mkdirp(u.home, n); this.node(u.home).mode = 0o750; } });
     Object.entries(cfg.dirs || {}).forEach(([p, o]) => { this.mkdirp(p, o.owner || 'root'); Object.assign(this.node(p), this.perm(o)); });
     Object.entries(cfg.files || {}).forEach(([p, f]) => this.addFile(p, f));
+    /* {{sha256:/caminho}} no conteúdo de um arquivo vira o hash real de outro (listas de IOCs). */
+    const fix = n => { if (n.t === 'd') Object.values(n.ch).forEach(fix); else if (n.c.includes('{{sha256:')) n.c = n.c.replace(/\{\{sha256:([^}]+)\}\}/g, (m, p) => { const x = this.node(p); return x ? sha256(x.c) : m; }); };
+    fix(this.root);
     this.cwd = cfg.cwd || this.users[this.user].home;
   }
   const P = Shell.prototype;
@@ -260,6 +289,8 @@
     return { list, errs };
   };
   const lines = s => (s === '' ? [] : s.replace(/\n$/, '').split('\n'));
+  /* Regex básica do grep/sed (BRE) para JavaScript: \( \) \| \+ \? \{ \} são especiais; sem a barra, são literais. */
+  const bre = p => p.replace(/\\([|+?(){}])/g, '\u0000$1').replace(/([|+?(){}])/g, '\\$1').replace(/\u0000\\?/g, '');
 
   P.c_help = function () {
     return { o: 'Comandos deste terminal simulado:\n' + Object.keys(HELP).map(k => '  ' + pad(k, 9) + HELP[k]).join('\n') + '\n\nDica: ↑ e ↓ repetem comandos; Tab completa nomes; | liga um comando no outro.', c: 0 };
@@ -281,7 +312,8 @@
     if (!u) return { e: `id: '${n}': no such user`, c: 1 };
     const GID = Object.assign({ root: 0, adm: 4, sudo: 27, www: 33, 'www-data': 33, shadow: 42, users: 100 }, this.cfg.gids || {});
     const gid = g => GID[g] != null ? GID[g] : g === n ? u.uid : 100;
-    return { o: `uid=${u.uid}(${n}) gid=${gid(u.groups[0])}(${u.groups[0]}) groups=` + u.groups.map(g => `${gid(g)}(${g})`).join(','), c: 0 };
+    const un = Object.keys(this.users).find(k => this.users[k].uid === u.uid) || n;
+    return { o: `uid=${u.uid}(${un}) gid=${gid(u.groups[0])}(${u.groups[0]}) groups=` + u.groups.map(g => `${gid(g)}(${g})`).join(','), c: 0 };
   };
 
   P.c_cd = function (a) {
@@ -319,6 +351,8 @@
       const key = s => s.replace(/^\.+/, '').toLowerCase();
       let names = Object.keys(n.ch).filter(x => all || !x.startsWith('.')).sort((x, y) => key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0);
       const ent = names.map(x => [x, n.ch[x]]);
+      if (o.t) ent.sort((x, y) => mtNum(y[1].mt) - mtNum(x[1].mt));
+      if (o.r) ent.reverse();
       if (all) { ent.unshift(['..', this.node(this.abs(p) + '/..') || n]); ent.unshift(['.', n]); }
       if (long) out.push('total ' + ent.reduce((t, [, x]) => t + Math.ceil(this.size(x) / 4096) * 4, 0));
       widths(ent.map(([, m]) => m));
@@ -364,11 +398,17 @@
   };
 
   P.c_grep = function (a, stdin) {
-    const { o, rest } = opts(a, 'e');
+    const { o, rest } = opts(a, 'ef');
     if (o.color || o['color=auto']) void 0;
-    let pat = o.e != null ? o.e : rest.shift();
+    const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let pat = o.e != null ? o.e : o.f != null ? null : rest.shift();
+    if (o.f != null) {
+      const r = o.f === '-' ? { c: stdin || '' } : this.read('grep', o.f);
+      if (r.err) return { e: r.err, c: 2 };
+      pat = lines(r.c).filter(Boolean).map(x => o.F ? reEsc(x) : x).join('|'); o.E = true;
+    } else if (pat != null && o.F) { pat = reEsc(pat); o.E = true; }
     if (pat == null) return { e: 'Usage: grep [OPTION]... PATTERNS [FILE]...', c: 2 };
-    if (!(o.E || o['extended-regexp'])) pat = pat.replace(/\\([|+?(){}])/g, '\u0000$1').replace(/([|+?(){}])/g, '\\$1').replace(/\u0000\\?/g, '');
+    if (!(o.E || o['extended-regexp'])) pat = bre(pat);
     let re;
     try { re = new RegExp(o.w ? '\\b(?:' + pat + ')\\b' : pat, (o.i ? 'i' : '') + 'g'); } catch (e) { return { e: 'grep: Invalid regular expression', c: 2 }; }
     let files = rest;
@@ -470,16 +510,23 @@
     const { o, rest } = opts(a, 'F');
     const prog = rest.shift();
     if (!prog) return { e: 'usage: awk [-F fs] \'program\' [file ...]', c: 2 };
-    const m = /^\s*(?:\/(.*)\/\s*)?\{\s*print\s*(.*?)\s*;?\s*\}\s*$/.exec(prog);
-    if (!m) return { e: 'awk: este simulador entende só programas no formato \'{print $1, $3}\' ou \'/padrão/ {print $1}\'.', c: 2 };
+    const m = /^\s*(?:\/(.*)\/|(\$\d+|\$NF)\s*(==|!=|>=|<=|>|<)\s*("[^"]*"|-?\d+(?:\.\d+)?))?\s*(?:\{\s*print\s*(.*?)\s*;?\s*\})?\s*$/.exec(prog);
+    if (!m || (!m[1] && !m[2] && m[5] === undefined && !/print/.test(prog))) return { e: 'awk: este simulador entende programas como \'{print $1, $3}\', \'/padrão/ {print $1}\' ou \'$3 == 0 {print $1}\'.', c: 2 };
     const filt = m[1] ? new RegExp(m[1]) : null;
-    const exprs = m[2] ? m[2].split(/\s*,\s*/) : ['$0'];
+    const exprs = m[5] ? m[5].split(/\s*,\s*/) : ['$0'];
+    const cond = m[2] ? { f: m[2], op: m[3], v: m[4] } : null;
     const { list, errs } = this.inputs('awk', rest, stdin);
     const out = [];
     list.flatMap(x => lines(x.c)).forEach(l => {
       if (filt && !filt.test(l)) return;
       const F = o.F == null ? l.trim().split(/\s+/) : l.split(o.F);
       const NF = F.length;
+      if (cond) {
+        const k = cond.f === '$NF' ? NF : +cond.f.slice(1), x = k === 0 ? l : F[k - 1] || '';
+        const str = /^"/.test(cond.v), v = str ? cond.v.slice(1, -1) : +cond.v, xv = str ? x : (x === '' ? 0 : +x);
+        const pass = { '==': xv === v, '!=': xv !== v, '>': xv > v, '<': xv < v, '>=': xv >= v, '<=': xv <= v }[cond.op];
+        if (!pass) return;
+      }
       const val = e => {
         let k;
         if (e === '$0') return l;
@@ -617,16 +664,333 @@
     const u = a.includes('-u') ? a[a.indexOf('-u') + 1] : this.euid;
     if (u !== this.euid && this.euid !== 'root') return { e: 'crontab: must be privileged to use -u', c: 1 };
     const tabs = this.cfg.crontabs || (this.cfg.crontabs = {});
-    if (a.includes('-r')) { delete tabs[u]; return { o: '', c: 0 }; }
+    if (a.includes('-r')) {
+      if (!tabs[u]) return { e: `no crontab for ${u}`, c: 1 };
+      delete tabs[u];
+      const d = this.node('/var/spool/cron/crontabs'); if (d && d.ch) delete d.ch[u];
+      return { o: '', c: 0 };
+    }
     if (a.includes('-e')) return { e: 'crontab: editar (-e) não está disponível neste simulador; use crontab -l para ver.', c: 1 };
     return tabs[u] ? { o: tabs[u].replace(/\n$/, ''), c: 0 } : { e: `no crontab for ${u}`, c: 1 };
   };
   P.c_su = function () {
     return { e: 'su: abrir um shell de root não é suportado neste simulador; use sudo antes de cada comando (ex.: sudo cat /etc/shadow).', c: 1 };
   };
+  /* ---------- análise de arquivos ---------- */
+  P.c_sha256sum = function (a, stdin) {
+    const { list, errs } = this.inputs('sha256sum', a.filter(x => !x.startsWith('-')), stdin);
+    return { o: list.map(x => sha256(x.c) + '  ' + (x.name || '-')).join('\n'), e: errs.join('\n'), c: errs.length ? 1 : 0 };
+  };
+  P.c_file = function (a) {
+    const out = [], errs = [];
+    a.forEach(p => {
+      const w = this.walk(p);
+      if (w.err) { out.push(`${p}: cannot open \`${p}' (${w.err})`); return; }
+      const n = w.n, c = n.c || '';
+      let t;
+      if (n.t === 'd') t = 'directory';
+      else if (!this.can(n, 4)) t = `regular file, no read permission`;
+      else if (/^ELF/.test(c)) t = 'ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, stripped';
+      else if (/^#!.*\b(ba)?sh\b/.test(c)) t = 'POSIX shell script, ASCII text executable';
+      else if (/^#!.*python/.test(c)) t = 'Python script, ASCII text executable';
+      else if (/^<\?php/.test(c)) t = 'PHP script, ASCII text';
+      else if (/^\x89PNG|^PNG/.test(c)) t = 'PNG image data, 512 x 512, 8-bit/color RGBA, non-interlaced';
+      else if (/^JFIF|^\xff\xd8/.test(c)) t = 'JPEG image data, JFIF standard 1.01';
+      else if (!c) t = 'empty';
+      else t = /[^\x00-\x7f]/.test(c) ? 'Unicode text, UTF-8 text' : 'ASCII text';
+      out.push(`${p}: ${t}`);
+    });
+    return { o: out.join('\n'), e: errs.join('\n'), c: 0 };
+  };
+  P.c_strings = function (a, stdin) {
+    const { list, errs } = this.inputs('strings', a.filter(x => !x.startsWith('-')), stdin);
+    return { o: list.flatMap(x => lines(x.c)).filter(l => l.trim().length >= 4).join('\n'), e: errs.join('\n'), c: errs.length ? 1 : 0 };
+  };
+  P.c_sed = function (a, stdin) {
+    let inplace = false, suf = '', ere = false, prog = null;
+    const rest = [];
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      if (x === '-i' || x === '--in-place') inplace = true;
+      else if (/^-i.+/.test(x)) { inplace = true; suf = x.slice(2); }
+      else if (x === '-E' || x === '-r') ere = true;
+      else if (x === '-e') prog = a[++i];
+      else if (x.startsWith('-') && x.length > 1) { /* outras opções: ignoradas */ }
+      else if (prog == null) prog = x;
+      else rest.push(x);
+    }
+    if (!prog) return { e: 'Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...', c: 1 };
+    const rx = p => (ere ? p : bre(p));
+    let fn;
+    try {
+      if (/^s./.test(prog)) {
+        /* s<d>padrão<d>troca<d>flags, respeitando \<d> dentro das partes */
+        const d = prog[1], parts = ['']; let k = 2;
+        for (; k < prog.length && parts.length < 4; k++) {
+          if (prog[k] === '\\' && prog[k + 1] === d) { parts[parts.length - 1] += d === '/' ? '\\/' : d; k++; }
+          else if (prog[k] === '\\' && k + 1 < prog.length) { parts[parts.length - 1] += prog[k] + prog[k + 1]; k++; }
+          else if (prog[k] === d) parts.push('');
+          else parts[parts.length - 1] += prog[k];
+        }
+        if (parts.length < 3 || (parts.length === 3 && k >= prog.length && !prog.endsWith(d))) return { e: `sed: -e expression #1, char ${prog.length}: unterminated \`s' command`, c: 1 };
+        const flags = parts[3] || '';
+        if (/[^gIi]/.test(flags)) return { e: `sed: -e expression #1, char ${prog.length}: unknown option to \`s'`, c: 1 };
+        const re = new RegExp(rx(parts[0]), (flags.includes('g') ? 'g' : '') + (/[Ii]/.test(flags) ? 'i' : ''));
+        /* troca do sed → JavaScript: & = tudo o que casou, \1 = grupo 1 */
+        const repl = parts[1].replace(/\$/g, '$$$$').replace(/\\(\d)|\\(.)|&/g, (m, n, ch) => n ? '$' + n : ch != null ? (ch === 'n' ? '\n' : ch) : '$&');
+        fn = L => L.map(l => l.replace(re, repl));
+      } else {
+        const dm = /^\/(.*)\/(I?)d$/.exec(prog);
+        if (!dm) return { e: `sed: este simulador entende só 's/velho/novo/' e '/padrão/d'.`, c: 1 };
+        const re = new RegExp(rx(dm[1]), dm[2] ? 'i' : '');
+        fn = L => L.filter(l => !re.test(l));
+      }
+    } catch (e) { return { e: 'sed: -e expression #1, char 1: Invalid preceding regular expression', c: 1 }; }
+    if (!inplace) {
+      const { list, errs } = this.inputs('sed', rest, stdin);
+      return { o: fn(list.flatMap(x => lines(x.c))).join('\n'), e: errs.map(x => x.replace(/^sed: (.*): ([^:]+)$/, "sed: can't read $1: $2")).join('\n'), c: errs.length ? 2 : 0 };
+    }
+    if (!rest.length) return { e: 'sed: no input files', c: 1 };
+    const errs = [];
+    rest.forEach(p => {
+      const w = this.walk(p);
+      if (w.err) { errs.push(`sed: can't read ${p}: ${w.err}`); return; }
+      if (!this.can(w.n, 4)) { errs.push(`sed: couldn't open file ${p}: Permission denied`); return; }
+      if (!this.can(this.parent(p), 2)) { errs.push(`sed: couldn't open temporary file ${this.abs(p).replace(/[^/]*$/, '')}sedAbC12: Permission denied`); return; }
+      if (suf) { const dir = this.parent(p), b = Object.assign({}, w.n); dir.ch[this.base(p) + suf] = b; }
+      const end = w.n.c.endsWith('\n');
+      w.n.c = fn(lines(w.n.c)).join('\n') + (end ? '\n' : '');
+      w.n.mt = DATE; w.n.sz = null;
+    });
+    return { o: '', e: errs.join('\n'), c: errs.length ? 4 : 0 };
+  };
+
+  /* ---------- contas, firewall e serviços ---------- */
+  /* Linha de um usuário no /etc/shadow: [nome, hash, últimaTroca, min, max, aviso, inativo, expira, ...]. */
+  P.shadow = function (u, edit) {
+    const n = this.node('/etc/shadow');
+    if (!n) return null;
+    const L = n.c.split('\n'), i = L.findIndex(l => l.startsWith(u + ':'));
+    if (i < 0) return null;
+    const f = L[i].split(':');
+    if (edit) { edit(f); L[i] = f.join(':'); n.c = L.join('\n'); n.mt = DATE; }
+    return f;
+  };
+  P.lock = function (u, on) {
+    this.users[u].locked = on;
+    this.shadow(u, f => { f[1] = on ? (f[1].startsWith('!') ? f[1] : '!' + f[1]) : f[1].replace(/^!/, ''); });
+  };
+  P.c_passwd = function (a) {
+    const { o, rest } = opts(a);
+    const u = rest[0] || this.euid;
+    if (!this.users[u]) return { e: `passwd: user '${u}' does not exist`, c: 1 };
+    if (this.euid !== 'root' && u !== this.euid) return { e: `passwd: You may not view or modify password information for ${u}.`, c: 1 };
+    if (o.S) {
+      const f = this.shadow(u) || [];
+      const day = f[2] && /^\d+$/.test(f[2]) ? new Date(+f[2] * 864e5).toISOString().slice(0, 10) : '2026-12-03';
+      const st = this.users[u].locked || /^!/.test(f[1] || '') ? 'L' : f[1] === '' ? 'NP' : 'P';
+      return { o: `${u} ${st} ${day} ${f[3] || 0} ${f[4] || 99999} ${f[5] || 7} ${f[6] || -1}`, c: 0 };
+    }
+    if (o.l || o.u) { if (this.euid !== 'root') return { e: 'passwd: Permission denied.', c: 1 }; this.lock(u, !!o.l); return { o: 'passwd: password changed.', c: 0 }; }
+    return { e: 'passwd: trocar a senha pede digitação interativa, que este simulador não tem. Use passwd -l para travar ou passwd -S para ver o estado.', c: 1 };
+  };
+  P.c_usermod = function (a) {
+    let L = false, U = false, exp = null; const rest = [];
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      if (x === '-L' || x === '--lock') L = true;
+      else if (x === '-U' || x === '--unlock') U = true;
+      else if (x === '-e' || x === '--expiredate') exp = a[++i];
+      else if (/^--expiredate=/.test(x)) exp = x.slice(13);
+      else rest.push(x);
+    }
+    const u = rest[rest.length - 1];
+    if (!u || !this.users[u]) return { e: `usermod: user '${u || ''}' does not exist`, c: 6 };
+    if (this.euid !== 'root') return { e: 'usermod: Permission denied.\nusermod: cannot lock /etc/passwd; try again later.', c: 1 };
+    if (!L && !U && exp == null) return { e: 'usermod: este simulador entende -L (travar), -U (destravar) e -e/--expiredate (expirar a conta).', c: 2 };
+    if (L || U) this.lock(u, L);
+    if (exp != null) {
+      const d = /^\d+$/.test(exp) ? exp : /^\d{4}-\d{2}-\d{2}$/.test(exp) ? String(Math.round(Date.parse(exp + 'T00:00:00Z') / 864e5)) : exp === '' || exp === '-1' ? '' : null;
+      if (d == null) return { e: `usermod: invalid date '${exp}'`, c: 3 };
+      this.users[u].expired = d !== '' && +d < 20790;
+      this.shadow(u, f => { f[7] = d; });
+    }
+    return { o: '', c: 0 };
+  };
+  P.c_userdel = function (a) {
+    const { o, rest } = opts(a);
+    const force = o.f || o.force, rem = o.r || o.remove;
+    const u = rest[0];
+    if (!u) return { e: 'Usage: userdel [options] LOGIN', c: 2 };
+    if (this.euid !== 'root') return { e: 'userdel: Permission denied.\nuserdel: cannot lock /etc/passwd; try again later.', c: 1 };
+    const pw = (this.node('/etc/passwd') || { c: '' }).c.split('\n').find(l => l.startsWith(u + ':'));
+    if (!this.users[u] && !pw) return { e: `userdel: user '${u}' does not exist`, c: 6 };
+    if (u === 'root') return { e: 'userdel: user root is currently used by process 1', c: 8 };
+    const info = this.users[u] || { uid: pw ? +pw.split(':')[2] : -1, home: pw ? pw.split(':')[5] : '' };
+    /* Como o userdel real: confere se algum processo roda com o mesmo UID. Com UID 0 sempre há (o PID 1 é do root). */
+    const sameUid = Object.keys(this.users).filter(k => this.users[k].uid === info.uid);
+    const busy = info.uid === 0 ? { pid: 1 } : this.procs.find(p => sameUid.includes(p.user));
+    const errs = [];
+    if (busy) { errs.push(`userdel: user ${u} is currently used by process ${busy.pid}`); if (!force) return { e: errs[0], c: 8 }; }
+    let code = 0;
+    if (rem && info.home) {
+      const other = Object.keys(this.users).find(k => k !== u && this.users[k].home && (this.users[k].home === info.home || this.users[k].home.startsWith(info.home + '/')));
+      if (other) { errs.push(`userdel: not removing directory ${info.home} (would remove home of user ${other})`); code = 12; }
+      else if (this.node(info.home) && info.home !== '/') { const d = this.parent(info.home); if (d) delete d.ch[this.base(info.home)]; }
+    }
+    delete this.users[u];
+    if (this.cfg.crontabs) delete this.cfg.crontabs[u];
+    ['/etc/passwd', '/etc/shadow'].forEach(f => { const n = this.node(f); if (n) { n.c = n.c.split('\n').filter(l => !l.startsWith(u + ':')).join('\n'); n.mt = DATE; } });
+    return { o: '', e: errs.join('\n'), c: code };
+  };
+  /* ufw: regras IPv4 primeiro, depois as cópias IPv6 que o ufw cria sozinho para regras sem IP. */
+  const isIP = s => /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(s);
+  P.c_ufw = function (a) {
+    const fw = this.cfg.ufw || (this.cfg.ufw = { on: false, rules: [] });
+    if (this.euid !== 'root') return { e: 'ERROR: You need to be root to run this script', c: 1 };
+    const twin = r => !isIP(r.from) && !isIP(r.to);
+    if (!fw.norm) { fw.rules = fw.rules.concat(fw.rules.filter(r => !r.v6 && twin(r)).map(r => Object.assign({}, r, { v6: true }))); fw.norm = true; }
+    const same = (x, y) => x.act === y.act && x.from === y.from && x.to === y.to && (x.dir || 'in') === (y.dir || 'in') && !!x.v6 === !!y.v6;
+    const v4 = () => fw.rules.filter(r => !r.v6), v6 = () => fw.rules.filter(r => r.v6);
+    const cmd = a[0];
+    if (cmd === 'status') {
+      if (!fw.on) return { o: 'Status: inactive', c: 0 };
+      const num = a[1] === 'numbered', verb = a[1] === 'verbose';
+      const show = (r, k) => {
+        const out = r.dir === 'out', s6 = x => (r.v6 ? (x === 'Anywhere' ? 'Anywhere (v6)' : x + ' (v6)') : x);
+        const act = r.act + (out ? ' OUT' : num || verb ? ' IN' : '');
+        return (num ? `[${pad(k + 1, 2, true)}] ` : '') + pad(s6(r.to), 27) + pad(act, 12) + s6(r.from) + (out ? ' (out)' : '');
+      };
+      const head = num ? '     To                         Action      From\n     --                         ------      ----\n' : 'To                         Action      From\n--                         ------      ----\n';
+      const top = verb ? 'Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n\n' : 'Status: active\n\n';
+      return { o: top + head + v4().concat(v6()).map(show).join('\n') + (num || verb ? '\n' : ''), c: 0 };
+    }
+    if (cmd === 'enable') { fw.on = true; return { o: 'Firewall is active and enabled on system startup', c: 0 }; }
+    if (cmd === 'disable') { fw.on = false; return { o: 'Firewall stopped and disabled on system startup', c: 0 }; }
+    if (cmd === 'reload') return { o: fw.on ? 'Firewall reloaded' : 'Firewall not enabled (skipping reload)', c: 0 };
+    /* Monta a regra: [in|out] [from X] [to Y] [port P] [proto tcp|udp] ou só a porta (22, 22/tcp). */
+    const parse = b => {
+      const act = (b[0] || '').toUpperCase();
+      if (!/^(ALLOW|DENY|REJECT|LIMIT)$/.test(act)) return null;
+      let i = 1, dir = 'in', from = 'Anywhere', to = 'Anywhere', port = null, proto = null;
+      if (b[i] === 'in' || b[i] === 'out') dir = b[i++];
+      if (b.length === i + 1 && b[i] !== 'from' && b[i] !== 'to') return { act, dir, from, to: b[i] };
+      while (i < b.length) {
+        const k = b[i], v = b[i + 1];
+        if (v == null) return null;
+        if (k === 'from') from = v === 'any' ? 'Anywhere' : v;
+        else if (k === 'to') to = v === 'any' ? 'Anywhere' : v;
+        else if (k === 'port') port = v;
+        else if (k === 'proto') proto = v;
+        else return null;
+        i += 2;
+      }
+      if ((from !== 'Anywhere' && !isIP(from)) || (to !== 'Anywhere' && !isIP(to))) return 'ip';
+      if (port) { const pp = port + (proto ? '/' + proto : ''); to = to === 'Anywhere' ? pp : `${to} ${pp}`; }
+      return { act, dir, from, to };
+    };
+    const add = (r, pos) => {
+      const msgs = [], list4 = v4(), list6 = v6();
+      const put = (list, rule, tag, at) => {
+        if (list.some(x => same(x, rule))) { msgs.push(`Skipping ${at != null ? 'inserting' : 'adding'} existing rule${tag}`); return; }
+        if (at != null) list.splice(at, 0, rule); else list.push(rule);
+        msgs.push(`Rule ${at != null ? 'inserted' : 'added'}${tag}`);
+      };
+      put(list4, r, '', pos);
+      if (twin(r)) put(list6, Object.assign({}, r, { v6: true }), ' (v6)', pos != null ? 0 : null);
+      fw.rules = list4.concat(list6);
+      return { o: msgs.join('\n'), c: 0 };
+    };
+    if (cmd === 'insert') {
+      const n = +a[1], r = parse(a.slice(2));
+      if (!/^\d+$/.test(a[1] || '') || !r) return { e: 'ERROR: Invalid syntax', c: 1 };
+      if (r === 'ip') return { e: 'ERROR: Bad source address', c: 1 };
+      if (n < 1 || n > v4().length) return { e: `ERROR: Invalid position '${a[1]}'`, c: 1 };
+      return add(r, n - 1);
+    }
+    if (cmd === 'delete') {
+      if (/^\d+$/.test(a[1] || '')) {
+        const all = v4().concat(v6()), r = all[+a[1] - 1];
+        if (!r) return { e: 'ERROR: Could not find rule \'' + a[1] + '\'', c: 1 };
+        fw.rules = fw.rules.filter(x => x !== r);
+        return { o: 'Rule deleted' + (r.v6 ? ' (v6)' : ''), c: 0 };
+      }
+      const r = parse(a.slice(1));
+      if (!r || r === 'ip') return { e: 'ERROR: Invalid syntax', c: 1 };
+      const before = fw.rules.length;
+      fw.rules = fw.rules.filter(x => !(same(x, r) || same(x, Object.assign({}, r, { v6: true }))));
+      if (fw.rules.length === before) return { o: 'Could not delete non-existent rule' + (twin(r) ? '\nCould not delete non-existent rule (v6)' : ''), c: 0 };
+      return { o: 'Rule deleted' + (twin(r) ? '\nRule deleted (v6)' : ''), c: 0 };
+    }
+    if (/^(allow|deny|reject|limit)$/.test(cmd)) {
+      const r = parse(a);
+      if (!r) return { e: 'ERROR: Wrong number of arguments', c: 1 };
+      if (r === 'ip') return { e: 'ERROR: Bad source address', c: 1 };
+      return add(r, null);
+    }
+    return { e: `ERROR: Invalid syntax\n\nUsage: ufw COMMAND (ex.: ufw status, ufw insert 1 deny from 203.0.113.45, ufw delete 3)`, c: 1 };
+  };
+  P.c_systemctl = function (a) {
+    const sv = this.cfg.services || (this.cfg.services = {});
+    const { o, rest } = opts(a);
+    const cmd = rest[0];
+    let name = (rest[1] || '').replace(/\.service$/, '');
+    /* No Ubuntu, sshd.service é um apelido (Alias=) de ssh.service. */
+    if (!sv[name] && name === 'sshd' && sv.ssh) name = 'ssh';
+    if (cmd === 'list-unit-files' || cmd === 'list-units') {
+      const st = (a.find(x => x.startsWith('--state=')) || '').slice(8);
+      const names = Object.keys(sv).sort().filter(n => cmd === 'list-units' ? sv[n].act : !st || (st === 'enabled' ? sv[n].en : !sv[n].en));
+      if (cmd === 'list-units') return { o: '  UNIT' + ' '.repeat(28) + 'LOAD   ACTIVE SUB     DESCRIPTION\n' + names.map(n => `  ${pad(n + '.service', 32)}loaded active running ${sv[n].d}`).join('\n') + `\n\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.\n\n${names.length} loaded units listed.`, c: 0 };
+      const W = Math.max(5, ...names.map(n => (sv[n].en ? 7 : 8)));
+      const UW = Math.max(9, ...names.map(n => n.length + 8));
+      return { o: pad('UNIT FILE', UW) + ' ' + pad('STATE', W) + ' PRESET\n' + names.map(n => `${pad(n + '.service', UW)} ${pad(sv[n].en ? 'enabled' : 'disabled', W)} enabled`).join('\n') + `\n\n${names.length} unit files listed.`, c: 0 };
+    }
+    if (!cmd) return { e: 'systemctl: este simulador entende status, start, stop, restart, enable, disable e list-unit-files.', c: 1 };
+    const s = sv[name];
+    if (!s) return { e: `Unit ${name || '?'}.service could not be found.`, c: 4 };
+    if (cmd === 'status') {
+      const p = s.pid && this.procs.find(x => x.pid === s.pid);
+      return { o: `${s.act ? '●' : '○'} ${name}.service - ${s.d}\n     Loaded: loaded (${s.unit || '/usr/lib/systemd/system/' + name + '.service'}; ${s.en ? 'enabled' : 'disabled'}; preset: enabled)\n     Active: ${s.act ? `active (running) since ${s.since || 'Thu 2026-12-03 01:12:04 -03; 8h ago'}` : 'inactive (dead)' + (s.stopped ? ' since ' + s.stopped : '')}` + (s.act && s.pid ? `\n   Main PID: ${s.pid} (${p ? comm(p) : (s.exec || name).split(' ')[0].split('/').pop()})` : '') + (s.act && s.exec ? `\n     CGroup: /system.slice/${name}.service\n             └─${s.pid || ''} ${s.exec}` : ''), c: s.act ? 0 : 3 };
+    }
+    const verb = { stop: 'stop', start: 'start', restart: 'restart', reload: 'reload', enable: 'enable', disable: 'disable' }[cmd];
+    if (!verb) return { e: `Unknown command verb '${cmd}'.`, c: 1 };
+    if (this.euid !== 'root') return { e: `Failed to ${verb} ${name}.service: Interactive authentication required.\nSee system logs and 'systemctl status ${name}.service' for details.`, c: 1 };
+    const NOW = 'Thu 2026-12-03 09:14:07 -03; 2s ago';
+    const stop = () => { if (s.act) s.stopped = NOW; s.act = false; if (s.pid) { this.procs = this.procs.filter(p => p.pid !== s.pid); this.socks = this.socks.filter(k => k.pid !== s.pid); } };
+    const start = () => { if (!s.act) s.since = NOW; s.act = true; };
+    let out = '';
+    if (verb === 'stop') stop();
+    else if (verb === 'start') start();
+    else if (verb === 'restart' || verb === 'reload') { if (verb === 'restart') s.since = NOW; s.act = true; s.restarted = (s.restarted || 0) + 1; }
+    else if (verb === 'enable') { if (!s.en) out = `Created symlink /etc/systemd/system/multi-user.target.wants/${name}.service → ${s.unit || '/usr/lib/systemd/system/' + name + '.service'}.`; s.en = true; if (o.now) start(); }
+    else if (verb === 'disable') { if (s.en) out = `Removed "/etc/systemd/system/multi-user.target.wants/${name}.service".`; s.en = false; if (o.now) stop(); }
+    return { o: out, c: 0 };
+  };
+  /* sshd -t: testa a configuração do SSH antes de reiniciar o serviço (sem saída = tudo certo). */
+  const SSHD_KEYS = 'include port addressfamily listenaddress hostkey permitrootlogin pubkeyauthentication authorizedkeysfile passwordauthentication permitemptypasswords kbdinteractiveauthentication challengeresponseauthentication usepam x11forwarding printmotd acceptenv subsystem allowusers allowgroups denyusers denygroups maxauthtries logingracetime clientaliveinterval clientalivecountmax loglevel syslogfacility banner allowtcpforwarding usedns'.split(' ');
+  const SSHD_YN = 'pubkeyauthentication passwordauthentication permitemptypasswords kbdinteractiveauthentication challengeresponseauthentication usepam x11forwarding printmotd allowtcpforwarding usedns'.split(' ');
+  P.c_sshd = function (a) {
+    if (!a.includes('-t') && !a.includes('-T')) return { e: 'sshd: este simulador só testa a configuração: use sudo sshd -t', c: 1 };
+    if (this.euid !== 'root') return { e: 'sshd: no hostkeys available -- exiting.', c: 1 };
+    const f = '/etc/ssh/sshd_config', n = this.node(f);
+    if (!n) return { e: `${f}: No such file or directory`, c: 255 };
+    const bad = [];
+    n.c.split('\n').forEach((l, i) => {
+      const m = /^\s*(\S+)\s*(.*)$/.exec(l);
+      if (!m || m[1].startsWith('#')) return;
+      const k = m[1].toLowerCase(), v = m[2].trim();
+      if (!SSHD_KEYS.includes(k)) bad.push(`${f}: line ${i + 1}: Bad configuration option: ${m[1]}`);
+      else if (!v) bad.push(`${f} line ${i + 1}: missing argument.`);
+      else if (SSHD_YN.includes(k) && !/^(yes|no)$/.test(v)) bad.push(`${f} line ${i + 1}: unsupported option "${v}".`);
+    });
+    if (bad.length) return { e: bad.join('\n') + `\n${f}: terminating, ${bad.length} bad configuration options`, c: 255 };
+    return { o: '', c: 0 };
+  };
+
   P.c_last = function () { return { o: (this.cfg.last || 'wtmp begins Mon Nov  2 00:00:01 2026').replace(/\n$/, ''), c: 0 }; };
 
   Shell.HELP = HELP;
+  Shell.sha256 = sha256;
   Shell.strip = strip;
   G.CVShell = Shell;
 })(typeof window !== 'undefined' ? window : globalThis);

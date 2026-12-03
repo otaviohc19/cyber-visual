@@ -21,7 +21,7 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 ## Laboratórios e gamificação
 - [x] **Módulo Linux**: 4 labs num terminal simulado, com missões, dicas e flags (feito em 03/12/2026).
 - [x] **Gamificação**: XP, níveis, sequência de dias, 17 conquistas e avisos (feito em 03/12/2026).
-- [ ] Trilha **Blue team**: caça a ameaças e resposta a incidentes em labs.
+- [x] Trilha **Blue team**: 4 labs de investigação e resposta a incidentes (feito em 03/12/2026).
 - [ ] Trilha **Red team**: reconhecimento, enumeração e escalada de privilégio em ambiente simulado.
 - [ ] Ranking e sincronização entre aparelhos (exige contas e servidor; ver versão premium).
 

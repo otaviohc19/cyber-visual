@@ -12,7 +12,10 @@
     set(v) { try { localStorage.setItem('cv-labs', JSON.stringify(v)); } catch (e) { /* sem storage */ } }
   };
   const LABS = () => window.LABS || [];
-  const MODS = { linux: { t: 'Linux para segurança', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos. Cada lab é uma missão num servidor simulado, com comandos de verdade.' } };
+  const MODS = {
+    linux: { ic: '🐧', t: 'Linux para segurança', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos. Cada lab é uma missão num servidor simulado, com comandos de verdade.' },
+    blue: { ic: '🛡️', t: 'Blue team: investigação e resposta', d: 'O srv-web foi invadido. Descubra por onde o atacante entrou, cace a persistência que ele deixou, monte a linha do tempo com IOCs e faça a contenção. Base para o CySA+. Recomendado depois dos labs de Linux.' }
+  };
   let API = null, root = null, cur = null; /* cur: { lab, sh, st, hints } */
 
   /* ---------- lista ---------- */
@@ -22,7 +25,7 @@
     Object.entries(MODS).forEach(([m, M]) => {
       const ls = LABS().filter(l => l.mod === m).sort((a, b) => a.n - b.n);
       const nd = ls.filter(l => P[l.id] && P[l.id].done).length;
-      h += `<section class="lb-mod"><div class="lb-mh"><div><h2>🐧 ${esc(M.t)}</h2><p>${esc(M.d)}</p></div><span class="lb-mc">${nd}/${ls.length} concluídos</span></div><div class="lb-grid">` +
+      h += `<section class="lb-mod"><div class="lb-mh"><div><h2>${M.ic} ${esc(M.t)}</h2><p>${esc(M.d)}</p></div><span class="lb-mc">${nd}/${ls.length} concluídos</span></div><div class="lb-grid">` +
         ls.map(l => {
           const p = P[l.id] || {}, k = p.done ? l.tasks.length : (p.k || 0);
           const st = p.done ? '<span class="lb-st ok">✓ Concluído</span>' : k ? `<span class="lb-st go">${k} de ${l.tasks.length} missões</span>` : '<span class="lb-st">Não iniciado</span>';
@@ -32,7 +35,7 @@
             `<div class="pbar"><i style="width:${k / l.tasks.length * 100}%"></i></div></a>`;
         }).join('') + `</div></section>`;
     });
-    h += `<section class="lb-mod soon"><div class="lb-mh"><div><h2>🛡️ Blue team e 🗡️ Red team</h2><p>Próximas trilhas: caça a ameaças e resposta a incidentes do lado da defesa; reconhecimento, enumeração e escalada de privilégio do lado do ataque, sempre em ambiente simulado e com ética. Os labs de Linux são a base das duas.</p></div><span class="lb-mc">em breve</span></div></section>`;
+    h += `<section class="lb-mod soon"><div class="lb-mh"><div><h2>🗡️ Red team</h2><p>Próxima trilha: reconhecimento, enumeração e escalada de privilégio do lado do ataque, sempre em ambiente simulado e com ética.</p></div><span class="lb-mc">em breve</span></div></section>`;
     root.innerHTML = h;
   }
 

@@ -56,6 +56,8 @@
       labs: L.filter(l => labs[l.id] && labs[l.id].done).length,
       linux: L.filter(l => l.mod === 'linux').length,
       linuxDone: L.filter(l => l.mod === 'linux' && labs[l.id] && labs[l.id].done).length,
+      blue: L.filter(l => l.mod === 'blue').length,
+      blueDone: L.filter(l => l.mod === 'blue' && labs[l.id] && labs[l.id].done).length,
       flags: G.c.flags || 0, streak: st.best, revOut: G.c.revOut || 0, fcPerfect: G.c.fcPerfect || 0, certs: G.c.certs || 0,
       lvl: level(G.xp).n
     };
@@ -70,6 +72,7 @@
     ['pressao', '⏱️', 'Sob pressão', 'Termine um simulado no modo Prova com 20+ questões.', s => s.prova],
     ['lab-1', '💻', 'Primeiro lab', 'Conclua um laboratório.', s => s.labs >= 1],
     ['pinguim', '🐧', 'Pinguim de respeito', 'Conclua todos os labs de Linux.', s => s.linux && s.linuxDone >= s.linux],
+    ['defensor', '🛡️', 'Defensor(a) do SOC', 'Conclua todos os labs de Blue team.', s => s.blue && s.blueDone >= s.blue],
     ['flag', '🚩', 'Primeira flag', 'Envie sua primeira flag num lab.', s => s.flags >= 1],
     ['dias-3', '🔥', 'Três dias seguidos', 'Estude 3 dias seguidos.', s => s.streak >= 3],
     ['dias-7', '🔥', 'Semana completa', 'Estude 7 dias seguidos.', s => s.streak >= 7],
