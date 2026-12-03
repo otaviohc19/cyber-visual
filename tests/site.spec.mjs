@@ -157,3 +157,17 @@ test('XP, nível e conquistas aparecem no painel', async ({ page }) => {
   const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cv-game')).xp);
   expect(xp).toBe(15);
 });
+
+test('Tab no terminal dos labs completa como no bash', async ({ page }) => {
+  await page.goto('/#lab-terminal');
+  const inp = page.locator('#ltIn');
+  const tab = async (txt, n = 1) => { await inp.fill(txt); for (let i = 0; i < n; i++) await inp.press('Tab'); return inp.inputValue(); };
+  expect(await tab('pw')).toBe('pwd ');
+  expect(await tab('sudo ca')).toBe('sudo cat ');
+  expect(await tab('ls | gr')).toBe('ls | grep ');
+  expect(await tab('cd pro')).toBe('cd projetos/');
+  expect(await tab('cat .an')).toBe('cat .anotacoes ');
+  expect(await tab('c')).toBe('c');
+  await tab('c', 2);
+  await expect(page.locator('.lt-l').last()).toContainText('chmod');
+});

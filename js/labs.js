@@ -158,28 +158,42 @@
       hi = hi == null ? H.length : hi;
       hi = Math.max(0, Math.min(H.length, hi + (e.key === 'ArrowUp' ? -1 : 1)));
       inp.value = H[hi] || ''; e.preventDefault();
-    } else if (e.key === 'Tab') { complete(inp); e.preventDefault(); }
+    } else if (e.key === 'Tab') { complete(inp); e.preventDefault(); e.stopPropagation(); return; }
     else if (e.key === 'l' && e.ctrlKey) { $('#ltOut').innerHTML = ''; e.preventDefault(); }
     e.stopPropagation();
   }
-  /* Tab: completa o nome do comando (1ª palavra) ou de arquivo/pasta. */
+  /* Tab, como no bash:
+     - completa o nome do comando (1ª palavra, ou logo depois de sudo, |, ; e &&) ou de arquivo/pasta;
+     - com uma opção só, completa inteiro (pasta ganha "/", o resto ganha espaço);
+     - com várias, completa até onde todas concordam; se não der para avançar, o 2º Tab seguido lista as opções;
+     - linha vazia: nada. */
+  let lastTab = null;
   function complete(inp) {
-    const v = inp.value, m = /(\S*)$/.exec(v), w = m[1], first = !/\s/.test(v.trim()) && !v.endsWith(' ');
-    /* linha vazia: não lista os ~45 comandos (polui a tela); help faz isso */
+    const v = inp.value;
     if (!v.trim()) return;
+    const w = /(\S*)$/.exec(v)[1], before = v.slice(0, v.length - w.length);
+    const cmdPos = !before.trim() || /(\||;|&&)\s*$/.test(before) || /(^|\s)sudo\s+$/.test(before);
     let opts;
-    if (first) opts = Object.keys(CVShell.HELP).concat(['submit']).filter(c => c.startsWith(w)).map(c => c + ' ');
+    if (cmdPos) opts = Object.keys(CVShell.HELP).concat(['submit']).filter(c => c.startsWith(w)).sort().map(c => c + ' ');
     else {
       const sl = w.lastIndexOf('/'), dir = sl >= 0 ? w.slice(0, sl + 1) : '', pre = w.slice(sl + 1);
       const n = cur.sh.node(dir || '.');
       if (!n || n.t !== 'd') return;
-      opts = Object.keys(n.ch).filter(x => x.startsWith(pre) && (pre.startsWith('.') || !x.startsWith('.'))).map(x => dir + x + (n.ch[x].t === 'd' ? '/' : ' '));
+      cur.sh.euid = cur.sh.user;
+      if (!cur.sh.can(n, 4)) return;
+      opts = Object.keys(n.ch).filter(x => x.startsWith(pre) && (pre.startsWith('.') || !x.startsWith('.'))).sort().map(x => dir + x + (n.ch[x].t === 'd' ? '/' : ' '));
     }
-    if (!opts.length) return;
+    if (!opts.length) { lastTab = null; return; }
+    if (opts.length === 1) { inp.value = before + opts[0]; lastTab = null; return; }
     let c = opts[0];
     opts.forEach(o => { let i = 0; while (i < c.length && c[i] === o[i]) i++; c = c.slice(0, i); });
-    if (opts.length === 1 || c.length > w.length) inp.value = v.slice(0, v.length - w.length) + (opts.length === 1 ? opts[0] : c);
-    else print(opts.map(o => esc(o.trim())).join('   '), 't-d');
+    if (c.length > w.length) { inp.value = before + c; lastTab = inp.value; return; }
+    /* sem como avançar: o 2º Tab seguido mostra as opções (como no bash) */
+    if (lastTab === v) {
+      print(`<span class="lt-p">${esc(cur.sh.prompt())}</span> ${esc(v)}`, 'lt-cmd');
+      print(opts.map(o => { const t = o.trim(), b = t.endsWith('/') ? t.slice(0, -1).split('/').pop() + '/' : t.split('/').pop(); return esc(b); }).join('   '), 't-d');
+      lastTab = null;
+    } else lastTab = v;
   }
 
   function run(raw) {
