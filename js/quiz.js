@@ -171,7 +171,7 @@
     const hist = store.get('quizHist', []);
     const total = Object.keys(Q).length - PB.length;
     let h = `<div class="sph-head"><small>Simulado</small><h1>Teste o que você aprendeu</h1>` +
-      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas de ordenar e classificar, como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
+      `<p>${total} questões de múltipla escolha escritas a partir das lições, no estilo das provas, e ${PB.length} questões práticas (ordenar, classificar e montar regras de firewall), como as das provas reais. Escolha uma certificação para um sorteio proporcional ao peso de cada domínio, ou um módulo para revisar um assunto.</p></div>`;
     h += `<div class="qz-set">`;
     h += `<div class="qz-blk"><h2><i>1</i>O que cair</h2><div class="qz-lbl">Certificação</div><div class="cpick qz-pick">` +
       certs.map(x => `<button type="button" class="cpk${x.src === cfg.src ? ' on' : ''}" data-src="${x.src}" aria-pressed="${x.src === cfg.src}"><small>${esc(x.c.org)}</small><b>${esc(x.c.short)}</b><span>${x.n} questões</span></button>`).join('') +
@@ -371,11 +371,16 @@
     else if (act === 'prev') goQ(run.i - 1);
     else if (act === 'end') {
       const miss = run.ans.filter(x => x == null).length;
-      if (run.mode === 'prova' && miss && !confirm(`Faltam ${miss} questão(ões) sem resposta. Entregar mesmo assim?`)) return;
+      if (run.mode === 'prova' && miss) {
+        CVDlg.confirm(`${miss === 1 ? 'Falta 1 questão' : `Faltam ${miss} questões`} sem resposta. Questão sem resposta conta como erro.`, { title: 'Entregar o simulado?', ok: 'Entregar mesmo assim', cancel: 'Voltar às questões' })
+          .then(y => { if (y && run && !run.done) finish(); });
+        return;
+      }
       finish();
     } else if (act === 'quit') {
-      if (run.ans.some(x => x != null) && !confirm('Sair do simulado? As respostas desta tentativa serão descartadas.')) return;
-      run = null; save(); render();
+      const quit = () => { run = null; save(); render(); };
+      if (run.ans.some(x => x != null)) CVDlg.confirm('As respostas desta tentativa serão descartadas e não entram no seu histórico.', { title: 'Sair do simulado?', ok: 'Sair e descartar', cancel: 'Continuar o simulado', danger: true }).then(y => { if (y) quit(); });
+      else quit();
     } else if (act === 'again') start(run.src, run.ids.length, run.mode);
     else if (act === 'redo-wrong') { const ks = run.ids.map((_, k) => k).filter(k => !right(k)); start(run.src, 0, 'treino', { ids: ks.map(k => run.ids[k]), grp: ks.map(k => run.grp ? run.grp[k] : null) }); }
     else if (act === 'new') { run = null; save(); render(); window.scrollTo(0, 0); }

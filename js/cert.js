@@ -133,12 +133,12 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   function importProgress(file) {
-    if (!file || file.size > 2e6) { alert('Arquivo inválido: escolha o .json exportado pelo Cyber Visual.'); return; }
+    if (!file || file.size > 2e6) { CVDlg.alert('Escolha o arquivo .json exportado pelo botão “Exportar” do Cyber Visual.', { title: 'Arquivo inválido' }); return; }
     const r = new FileReader();
     r.onload = () => {
       let j;
       try { j = JSON.parse(r.result); } catch (e) { j = null; }
-      if (!j || j.app !== 'cyber-visual' || typeof j.data !== 'object' || !j.data) { alert('Este arquivo não é um progresso exportado pelo Cyber Visual.'); return; }
+      if (!j || j.app !== 'cyber-visual' || typeof j.data !== 'object' || !j.data) { CVDlg.alert('Este arquivo não é um progresso exportado pelo Cyber Visual. Escolha o .json criado pelo botão “Exportar”.', { title: 'Arquivo não reconhecido' }); return; }
       const ok = {};
       for (const k of KEYS) {
         const v = j.data[k];
@@ -147,10 +147,12 @@
         try { JSON.parse(v); ok[k] = v; } catch (e) { /* ignora valor estragado */ }
       }
       const n = (() => { try { return Object.keys(JSON.parse(ok.done || '{}')).length; } catch (e) { return 0; } })();
-      if (!confirm(`Importar o progresso salvo em ${j.at ? new Date(j.at).toLocaleDateString('pt-BR') : 'data desconhecida'} (${n} lições concluídas)? O progresso atual deste navegador será substituído.`)) return;
-      try { KEYS.forEach(k => localStorage.removeItem('cv-' + k)); Object.entries(ok).forEach(([k, v]) => localStorage.setItem('cv-' + k, v)); }
-      catch (e) { alert('Não foi possível salvar neste navegador.'); return; }
-      location.reload();
+      CVDlg.confirm(`Progresso salvo em ${j.at ? new Date(j.at).toLocaleDateString('pt-BR') : 'data desconhecida'}, com ${n} ${n === 1 ? 'lição concluída' : 'lições concluídas'}. O progresso atual deste navegador será substituído.`, { title: 'Importar o progresso?', ok: 'Importar', danger: true }).then(y => {
+        if (!y) return;
+        try { KEYS.forEach(k => localStorage.removeItem('cv-' + k)); Object.entries(ok).forEach(([k, v]) => localStorage.setItem('cv-' + k, v)); }
+        catch (e) { CVDlg.alert('O navegador não deixou salvar os dados (pode ser o modo anônimo ou o armazenamento cheio).', { title: 'Não foi possível importar' }); return; }
+        location.reload();
+      });
     };
     r.readAsText(file);
   }

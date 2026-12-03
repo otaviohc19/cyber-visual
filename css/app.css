@@ -691,6 +691,17 @@ kbd { font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--line); border
 .certdlg input:focus { outline: 2px solid var(--ok); outline-offset: 1px; }
 .cd-err { color: var(--bad) !important; min-height: 1em; margin: 8px 0 0 !important; font-size: 13px !important; }
 .cd-act { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.cvdlg-h { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.cvdlg-h h2 { margin: 0; }
+.cvdlg-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--okbg); color: var(--ok); font: 700 18px var(--font); }
+.cvdlg.info .cvdlg-ic { background: color-mix(in srgb, var(--info) 15%, transparent); color: var(--info); }
+.cvdlg.danger .cvdlg-ic { background: var(--badbg); color: var(--bad); }
+.cvdlg.danger .hb.pri { background: var(--bad); border-color: var(--bad); color: var(--on-ok); box-shadow: none; }
+.cvdlg p { line-height: 1.5; margin-bottom: 4px; }
+.cvdlg[open] { animation: cvdlg .16s ease-out; }
+@keyframes cvdlg { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .cvdlg[open] { animation: none; } }
+@media (max-width: 480px) { .cvdlg .cd-act { flex-direction: column-reverse; } .cvdlg .cd-act .hb { width: 100%; } }
 .sbk { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.4; }
 .sbk div { display: flex; gap: 6px; margin-top: 8px; }
 .sbk button { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink2); font: 600 12px var(--font); cursor: pointer; }
