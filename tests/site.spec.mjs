@@ -134,7 +134,7 @@ test('funciona sem internet depois da primeira visita', async ({ page, context }
 test('todos os labs podem ser concluídos digitando no terminal', async ({ page }) => {
   await page.goto('/#labs');
   const labs = await page.evaluate(() => window.LABS.map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })));
-  expect(labs.length).toBeGreaterThanOrEqual(8);
+  expect(labs.length).toBeGreaterThanOrEqual(12);
   for (const lab of labs) {
     await page.goto('/#lab-' + lab.id);
     const inp = page.locator('#ltIn');
@@ -142,7 +142,7 @@ test('todos os labs podem ser concluídos digitando no terminal', async ({ page 
     await expect(page.locator('.lab-mis.done')).toBeVisible();
   }
   await page.goto('/#labs');
-  await expect(page.locator('.lb-st.ok')).toHaveCount(labs.length);
+  await expect(page.locator('.lbc.done')).toHaveCount(labs.length);
 });
 
 test('XP, nível e conquistas aparecem no painel', async ({ page }) => {
@@ -152,7 +152,7 @@ test('XP, nível e conquistas aparecem no painel', async ({ page }) => {
   await expect(page.locator('.toast').first()).toContainText('+10 XP');
   await page.locator('#xpB').click();
   await expect(page.locator('.xpdlg')).toContainText('XP');
-  await expect(page.locator('.xp-bd li')).toHaveCount(18);
+  await expect(page.locator('.xp-bd li')).toHaveCount(19);
   await page.keyboard.press('Escape');
   const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cv-game')).xp);
   expect(xp).toBe(15);

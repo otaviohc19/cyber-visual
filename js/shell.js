@@ -244,7 +244,11 @@
     if (!cmd) return { o: '', c: 0 };
     this.euid = this.user;
     if (cmd === 'sudo') {
-      if (a[0] === '-l') return { o: this.cfg.sudo ? `Matching Defaults entries for ${this.user} on ${this.host}:\n    env_reset, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\n\nUser ${this.user} may run the following commands on ${this.host}:\n    (ALL : ALL) ALL` : `Sorry, user ${this.user} may not run sudo on ${this.host}.`, c: this.cfg.sudo ? 0 : 1 };
+      /* cfg.sudo: true = pode tudo (ALL); lista = só esses comandos, sem senha (NOPASSWD). */
+      const lim = Array.isArray(this.cfg.sudo) ? this.cfg.sudo : null;
+      if (a[0] === '-l') return { o: this.cfg.sudo ? `Matching Defaults entries for ${this.user} on ${this.host}:\n    env_reset, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\n\nUser ${this.user} may run the following commands on ${this.host}:\n    ` + (lim ? `(root) NOPASSWD: ${lim.join(', ')}` : '(ALL : ALL) ALL') : `Sorry, user ${this.user} may not run sudo on ${this.host}.`, c: this.cfg.sudo ? 0 : 1 };
+      if (lim && a.length && !/^-/.test(a[0]) && !lim.some(x => x === a[0] || x.split('/').pop() === a[0] && !a[0].includes('/'))) return { e: `Sorry, user ${this.user} is not allowed to execute '${a.join(' ')}' as root on ${this.host}.`, c: 1 };
+      if (lim && a.length && lim.includes(a[0]) && !this['c_' + a[0].split('/').pop()]) return { e: `sudo: este simulador não executa scripts. Num pentest, o achado é registrado com a evidência (sudo -l e ls -l), sem precisar rodar.`, c: 1 };
       if (!a.length) return { e: 'usage: sudo command', c: 1 };
       if (a[0] === '-i' || a[0] === '-s') return this.c_su();
       if (!this.cfg.sudo) return { e: `${this.user} is not in the sudoers file.  This incident will be reported.`, c: 1 };
@@ -333,9 +337,12 @@
     /* Como no GNU ls, cada coluna do -l tem a largura do maior valor do bloco listado. */
     const links = n => (n.t === 'd' ? 2 + Object.values(n.ch).filter(x => x.t === 'd').length : 1);
     let W = [1, 1, 1, 1];
-    const widths = ns => { W = [0, 0, 0, 0]; ns.forEach(n => [links(n), n.owner, n.group, this.size(n)].forEach((v, i) => { W[i] = Math.max(W[i], String(v).length); })); };
+    const widths = ns => { W = [0, 0, 0, 0]; ns.forEach(n => [links(n), n.owner, n.group, sz(n)].forEach((v, i) => { W[i] = Math.max(W[i], String(v).length); })); };
+    /* -h: tamanhos legíveis como no GNU ls (arredonda para cima: 48211904 -> 46M, 4096 -> 4.0K). */
+    const hs = b => { if (!o.h || b < 1024) return b; let i = 0, v = b; while (v >= 1024 && i < 4) { v /= 1024; i++; } return (v < 10 ? (Math.ceil(v * 10) / 10).toFixed(1) : Math.ceil(v)) + 'KMGT'[i - 1]; };
+    const sz = n => hs(this.size(n));
     const row = (name, n) => long
-      ? `${this.modeStr(n)} ${pad(links(n), W[0], true)} ${pad(n.owner, W[1])} ${pad(n.group, W[2])} ${pad(this.size(n), W[3], true)} ${n.mt} ${nm(name, n)}`
+      ? `${this.modeStr(n)} ${pad(links(n), W[0], true)} ${pad(n.owner, W[1])} ${pad(n.group, W[2])} ${pad(sz(n), W[3], true)} ${n.mt} ${nm(name, n)}`
       : nm(name, n);
     const files = [], dirs = [];
     paths.forEach(p => {
@@ -354,7 +361,7 @@
       if (o.t) ent.sort((x, y) => mtNum(y[1].mt) - mtNum(x[1].mt));
       if (o.r) ent.reverse();
       if (all) { ent.unshift(['..', this.node(this.abs(p) + '/..') || n]); ent.unshift(['.', n]); }
-      if (long) out.push('total ' + ent.reduce((t, [, x]) => t + Math.ceil(this.size(x) / 4096) * 4, 0));
+      if (long) { const t = ent.reduce((t, [, x]) => t + Math.ceil(this.size(x) / 4096) * 4, 0); out.push('total ' + (o.h ? hs(t * 1024) : t)); }
       widths(ent.map(([, m]) => m));
       if (long) ent.forEach(([x, m]) => out.push(row(x, m)));
       else if (ent.length) out.push(ent.map(([x, m]) => row(x, m)).join(tty ? '  ' : '\n'));
@@ -398,7 +405,7 @@
   };
 
   P.c_grep = function (a, stdin) {
-    const { o, rest } = opts(a, 'ef');
+    const { o, rest } = opts(a, 'efABC');
     if (o.color || o['color=auto']) void 0;
     const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     let pat = o.e != null ? o.e : o.f != null ? null : rest.shift();
@@ -424,6 +431,9 @@
     const out = []; let hits = 0;
     list.forEach(x => {
       const L = lines(x.c); let cnt = 0, any = false;
+      /* -A N / -B N / -C N: linhas de contexto depois/antes, com "--" entre blocos separados (como o GNU grep) */
+      const nA = +(o.A || o.C || 0), nB = +(o.B || o.C || 0), ctx = (nA || nB) && !o.c && !o.l && !o.o;
+      const show = new Map();
       L.forEach((l, i) => {
         re.lastIndex = 0;
         const m = re.test(l);
@@ -431,9 +441,18 @@
         cnt++; hits++; any = true;
         if (o.c || o.l) return;
         const pre = (multi ? x.name + ':' : '') + (o.n ? (i + 1) + ':' : '');
+        if (ctx) { for (let k = Math.max(0, i - nB); k <= Math.min(L.length - 1, i + nA); k++) if (!show.has(k) || k === i) show.set(k, k === i); return; }
         if (o.o && !o.v) { re.lastIndex = 0; (l.match(re) || []).forEach(s => out.push(pre + s)); }
         else out.push(pre + l);
       });
+      if (ctx) {
+        let last = null;
+        [...show.keys()].sort((p, q) => p - q).forEach(k => {
+          if (last != null && k > last + 1) out.push('--');
+          out.push((multi ? x.name + (show.get(k) ? ':' : '-') : '') + (o.n ? (k + 1) + (show.get(k) ? ':' : '-') : '') + L[k]);
+          last = k;
+        });
+      }
       if (o.c) out.push((multi ? x.name + ':' : '') + cnt);
       if (o.l && any) out.push(x.name || '(standard input)');
     });
@@ -482,11 +501,16 @@
   };
 
   P.c_sort = function (a, stdin) {
-    const { o, rest } = opts(a);
+    const { o, rest } = opts(a, 'tk');
     const { list, errs } = this.inputs('sort', rest, stdin);
     let L = list.flatMap(x => lines(x.c));
     const num = s => { const m = /^\s*(-?\d+(\.\d+)?)/.exec(s); return m ? parseFloat(m[1]) : 0; };
-    L.sort((x, y) => o.n ? num(x) - num(y) || (x < y ? -1 : x > y ? 1 : 0) : x.localeCompare(y, 'en'));
+    /* -t separador e -k campo (ex.: sort -t';' -k3 -rn); o n/r grudado no -k também vale (-k3nr). */
+    const km = o.k ? /^(\d+)(?:,\d+)?([nr]*)$/.exec(o.k) : null;
+    if (o.k && !km) return { e: `sort: invalid number at field start: invalid count at start of '${o.k}'`, c: 2 };
+    if (km) { if (km[2].includes('n')) o.n = true; if (km[2].includes('r')) o.r = true; }
+    const key = l => { if (!km) return l; const f = o.t != null ? l.split(o.t) : l.trim().split(/\s+/); return f[+km[1] - 1] || ''; };
+    L.sort((x, y) => { const X = key(x), Y = key(y); return o.n ? num(X) - num(Y) || (x < y ? -1 : x > y ? 1 : 0) : X.localeCompare(Y, 'en') || x.localeCompare(y, 'en'); });
     if (o.r) L.reverse();
     if (o.u) L = L.filter((x, i) => i === 0 || x !== L[i - 1]);
     return { o: L.join('\n'), e: errs.join('\n'), c: errs.length ? 2 : 0 };
@@ -523,7 +547,11 @@
       const NF = F.length;
       if (cond) {
         const k = cond.f === '$NF' ? NF : +cond.f.slice(1), x = k === 0 ? l : F[k - 1] || '';
-        const str = /^"/.test(cond.v), v = str ? cond.v.slice(1, -1) : +cond.v, xv = str ? x : (x === '' ? 0 : +x);
+        /* Como no awk de verdade: só compara como número se o campo parecer número; senão, compara como texto
+           (por isso um cabeçalho como "cvss" passa em '$3 >= 7'). */
+        const numLike = /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/.test(x);
+        const str = /^"/.test(cond.v) || (x !== '' && !numLike);
+        const v = /^"/.test(cond.v) ? cond.v.slice(1, -1) : (str ? cond.v : +cond.v), xv = str ? x : (x === '' ? 0 : +x);
         const pass = { '==': xv === v, '!=': xv !== v, '>': xv > v, '<': xv < v, '>=': xv >= v, '<=': xv <= v }[cond.op];
         if (!pass) return;
       }

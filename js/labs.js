@@ -12,30 +12,84 @@
     set(v) { try { localStorage.setItem('cv-labs', JSON.stringify(v)); } catch (e) { /* sem storage */ } }
   };
   const LABS = () => window.LABS || [];
+  /* Trilhas: cor (classe), ícone e textos. A ordem aqui é a ordem na página. */
   const MODS = {
-    linux: { ic: '🐧', t: 'Linux para segurança', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos. Cada lab é uma missão num servidor simulado, com comandos de verdade.' },
-    blue: { ic: '🛡️', t: 'Blue team: investigação e resposta', d: 'O srv-web foi invadido. Descubra por onde o atacante entrou, cace a persistência que ele deixou, monte a linha do tempo com IOCs e faça a contenção. Base para o CySA+. Recomendado depois dos labs de Linux.' }
+    linux: { cls: 't-linux', ic: 'term', t: 'Linux para segurança', s: 'Fundamentos', d: 'O terminal que todo analista usa: navegar, ler logs, entender permissões e investigar processos.' },
+    blue: { cls: 't-blue', ic: 'shield', t: 'Blue team', s: 'Investigação e resposta', d: 'O srv-web foi invadido: descubra por onde o atacante entrou, cace a persistência, monte a linha do tempo com IOCs e faça a contenção. Base para o CySA+.' },
+    red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' }
+  };
+  /* Ícones (traço, 24×24) de cada lab e de cada trilha. */
+  const SVG = {
+    term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>',
+    search: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v5h5M8 9h3M8 13h4"/><circle cx="16.5" cy="16.5" r="3"/><path d="m21 21-2.4-2.4"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>',
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    bug: '<path d="M8 8a4 4 0 0 1 8 0v1H8z"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M12 13v7M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2"/>',
+    anchor: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 14a7 7 0 0 0 14 0"/>',
+    finger: '<path d="M12 11v3a6 6 0 0 1-2 4.5M8.5 7.5A5 5 0 0 1 17 11v2a10 10 0 0 1-1 4.5M5 10a7 7 0 0 1 1.5-4.3M6 14v-3M15 20.5c.4-.9.7-1.9.9-3M12 2a9 9 0 0 1 9 9v1.5"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+    doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
+    report: '<path d="M9 3h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 17v-3M12 17v-6M16 17v-4"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    play: '<path d="M8 5v14l11-7z"/>',
+    check: '<path d="m5 12 5 5 9-10"/>',
+    chev: '<path d="m6 9 6 6 6-6"/>'
+  };
+  const IC_BY_ID = { terminal: 'term', logs: 'search', permissoes: 'lock', processos: 'cpu', webshell: 'bug', persistencia: 'anchor', iocs: 'finger', contencao: 'shield' };
+  const ico = (k, cls) => `<svg class="${cls || 'lic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[k] || SVG.term}</svg>`;
+  const labIc = l => l.ic || IC_BY_ID[l.id] || 'term';
+  const xpOf = l => l.tasks.filter(t => !t.flag || t.ans).length * 10 + (l.tasks.some(t => t.flag && !t.ans) ? 50 : 0);
+  const ui = {
+    get() { try { return Object.assign({ f: 'all', s: 'all', closed: {} }, JSON.parse(localStorage.getItem('cv-labsUi')) || {}); } catch (e) { return { f: 'all', s: 'all', closed: {} }; } },
+    set(v) { try { localStorage.setItem('cv-labsUi', JSON.stringify(v)); } catch (e) { /* ignora */ } }
   };
   let API = null, root = null, cur = null; /* cur: { lab, sh, st, hints } */
 
   /* ---------- lista ---------- */
   function list() {
-    const P = store.get();
-    let h = `<div class="sph-head"><small>Laboratórios</small><h1>Mão no terminal</h1><p>Missões práticas num servidor Linux simulado: você digita comandos de verdade, o terminal responde como um sistema real e cada missão ensina uma habilidade de segurança. Termine os labs para ganhar XP e flags. Funciona direto no navegador, sem instalar nada.</p></div>`;
+    const P = store.get(), U = ui.get(), all = LABS();
+    const stOf = l => { const p = P[l.id] || {}; return p.done ? 'done' : p.k ? 'go' : 'todo'; };
+    const done = all.filter(l => stOf(l) === 'done').length;
+    const missions = all.reduce((n, l) => n + (P[l.id] ? (P[l.id].done ? l.tasks.length : P[l.id].k || 0) : 0), 0);
+    const flags = all.filter(l => P[l.id] && P[l.id].done && l.tasks.some(t => t.flag && !t.ans)).length;
+    let h = `<div class="lbx-head"><div><small>Laboratórios</small><h1>Mão no terminal</h1><p>Missões num servidor Linux simulado: você digita comandos de verdade e o terminal responde como um sistema real. Cada missão ensina uma habilidade de segurança e vale XP. Funciona direto no navegador.</p></div>` +
+      `<div class="lbx-stats"><div>${ico('check', 'lic s')}<b>${done}<small>/${all.length}</small></b><span>labs concluídos</span></div><div>${ico('term', 'lic s')}<b>${missions}</b><span>missões feitas</span></div><div>${ico('flag', 'lic s')}<b>${flags}</b><span>flags</span></div></div></div>`;
+    /* continuar de onde parou: o lab em andamento mexido por último */
+    const goNow = all.filter(l => stOf(l) === 'go').sort((a, b) => (P[b.id].at || 0) - (P[a.id].at || 0))[0];
+    const next = goNow || all.slice().sort((a, b) => Object.keys(MODS).indexOf(a.mod) - Object.keys(MODS).indexOf(b.mod) || a.n - b.n).find(l => stOf(l) === 'todo');
+    if (next) {
+      const M = MODS[next.mod], p = P[next.id] || {};
+      h += `<a class="lbx-cont ${M.cls}" href="#lab-${next.id}"><span class="lbx-ci">${ico(labIc(next))}</span><span class="lbx-ct"><small>${goNow ? 'Continue de onde parou' : 'Próximo lab sugerido'} · ${esc(M.t)}</small><b>${esc(next.title)}</b>` +
+        (goNow ? `<span class="lbx-cp"><span class="pbar"><i style="width:${(p.k || 0) / next.tasks.length * 100}%"></i></span>${p.k || 0} de ${next.tasks.length} missões</span>` : `<span class="lbx-cp">${next.tasks.length} missões · ${next.min} min · +${xpOf(next)} XP</span>`) +
+        `</span><span class="hb sm pri">${ico('play', 'lic s')} ${goNow ? 'Continuar' : 'Começar'}</span></a>`;
+    }
+    const chip = (k, v, label, n, icon) => `<button type="button" class="lbx-chip${U[k] === v ? ' on' : ''}" data-lf="${k}:${v}" aria-pressed="${U[k] === v}">${icon ? ico(icon, 'lic s') : ''}${esc(label)}${n != null ? `<small>${n}</small>` : ''}</button>`;
+    h += `<div class="lbx-bar" role="toolbar" aria-label="Filtrar labs"><div class="lbx-chips">${chip('f', 'all', 'Todas', all.length)}` +
+      Object.entries(MODS).map(([m, M]) => chip('f', m, M.t, all.filter(l => l.mod === m).length, M.ic)).join('') + `</div>` +
+      `<div class="lbx-chips">${chip('s', 'all', 'Todos')}${chip('s', 'todo', 'Não iniciados')}${chip('s', 'go', 'Em andamento')}${chip('s', 'done', 'Concluídos')}</div></div>`;
+    let shown = 0;
     Object.entries(MODS).forEach(([m, M]) => {
-      const ls = LABS().filter(l => l.mod === m).sort((a, b) => a.n - b.n);
-      const nd = ls.filter(l => P[l.id] && P[l.id].done).length;
-      h += `<section class="lb-mod"><div class="lb-mh"><div><h2>${M.ic} ${esc(M.t)}</h2><p>${esc(M.d)}</p></div><span class="lb-mc">${nd}/${ls.length} concluídos</span></div><div class="lb-grid">` +
-        ls.map(l => {
-          const p = P[l.id] || {}, k = p.done ? l.tasks.length : (p.k || 0);
-          const st = p.done ? '<span class="lb-st ok">✓ Concluído</span>' : k ? `<span class="lb-st go">${k} de ${l.tasks.length} missões</span>` : '<span class="lb-st">Não iniciado</span>';
-          return `<a class="lb-card${p.done ? ' done' : ''}" href="#lab-${l.id}"><div class="lb-top"><span class="lb-n">Lab ${l.n}</span>${st}</div><h3>${esc(l.title)}</h3><p>${esc(l.lede)}</p>` +
-            `<div class="lb-cmds">${l.cmds.map(c => `<code>${esc(c)}</code>`).join('')}</div>` +
-            `<div class="lb-meta"><span>⏱ ${l.min} min</span><span>● ${esc(l.lvl)}</span><span>${l.tasks.length} missões</span><span class="lb-xp">+${l.tasks.filter(t => !t.flag).length * 10 + 50} XP</span></div>` +
-            `<div class="pbar"><i style="width:${k / l.tasks.length * 100}%"></i></div></a>`;
-        }).join('') + `</div></section>`;
+      if (U.f !== 'all' && U.f !== m) return;
+      const ls = all.filter(l => l.mod === m).sort((a, b) => a.n - b.n);
+      if (!ls.length) return;
+      const vis = ls.filter(l => U.s === 'all' || stOf(l) === U.s);
+      const nd = ls.filter(l => stOf(l) === 'done').length, closed = U.f === 'all' && U.closed[m];
+      shown += vis.length;
+      h += `<section class="lbx-trk ${M.cls}${closed ? ' closed' : ''}"><button type="button" class="lbx-th" data-tog="${m}" aria-expanded="${!closed}">` +
+        `<span class="lbx-ti">${ico(M.ic)}</span><span class="lbx-tt"><b>${esc(M.t)}</b><small>${esc(M.s)} · ${ls.length} labs</small></span>` +
+        `<span class="lbx-tp"><span class="pbar"><i style="width:${nd / ls.length * 100}%"></i></span>${nd}/${ls.length}</span>${ico('chev', 'lic lbx-cv')}</button>` +
+        `<div class="lbx-tb"><p class="lbx-td">${esc(M.d)}</p>` +
+        (vis.length ? `<div class="lbx-grid">` + vis.map(l => {
+          const p = P[l.id] || {}, st = stOf(l), k = st === 'done' ? l.tasks.length : p.k || 0;
+          const pill = st === 'done' ? `<span class="lbx-pill ok">${ico('check', 'lic s')}Concluído</span>` : st === 'go' ? `<span class="lbx-pill go">${k}/${l.tasks.length} missões</span>` : `<span class="lbx-pill">Novo</span>`;
+          return `<a class="lbc ${st}" href="#lab-${l.id}"><span class="lbc-ic">${ico(labIc(l))}</span><span class="lbc-b"><small>Lab ${l.n} · ${esc(l.lvl)} · ${l.min} min</small><b>${esc(l.title)}</b><span class="lbc-p">${esc(l.lede)}</span>` +
+            `<span class="lbc-ft">${pill}<span class="lbc-xp">+${xpOf(l)} XP</span></span></span><span class="lbc-bar"><i style="width:${k / l.tasks.length * 100}%"></i></span></a>`;
+        }).join('') + `</div>` : `<p class="lbx-none">Nenhum lab desta trilha com esse filtro.</p>`) + `</div></section>`;
     });
-    h += `<section class="lb-mod soon"><div class="lb-mh"><div><h2>🗡️ Red team</h2><p>Próxima trilha: reconhecimento, enumeração e escalada de privilégio do lado do ataque, sempre em ambiente simulado e com ética.</p></div><span class="lb-mc">em breve</span></div></section>`;
+    if (!shown && U.s !== 'all') h += `<p class="lbx-none big">Nada aqui com esse filtro. <button type="button" class="lbx-chip" data-lf="s:all">Mostrar todos</button></p>`;
     root.innerHTML = h;
   }
 
@@ -51,7 +105,7 @@
     const ix = LABS().filter(l => l.mod === lab.mod).sort((a, b) => a.n - b.n);
     const nx = ix[ix.findIndex(l => l.id === id) + 1];
     root.innerHTML =
-      `<div class="lab-head"><a href="#labs" class="lab-back">← Labs</a><div><small>Lab ${lab.n} · ${esc(MODS[lab.mod].t)}</small><h1>${esc(lab.title)}</h1><p>${esc(lab.lede)}</p></div></div>` +
+      `<div class="lab-head ${MODS[lab.mod].cls}"><a href="#labs" class="lab-back">← Labs</a><span class="lbc-ic big">${ico(labIc(lab))}</span><div><small>Lab ${lab.n} · ${esc(MODS[lab.mod].t)} · ${esc(MODS[lab.mod].s)}</small><h1>${esc(lab.title)}</h1><p>${esc(lab.lede)}</p></div></div>` +
       `<div class="lab-grid"><aside class="lab-side" id="labSide"></aside>` +
       `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${esc(lab.cfg.user)}@${esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
       `<button type="button" class="lt-b" data-lab="reset" title="Recomeçar o lab do zero">↺ recomeçar</button><button type="button" class="lt-b" data-lab="clear">limpar</button></div>` +
@@ -75,7 +129,7 @@
       h += `<div class="lab-mis done"><small>Lab concluído 🎉</small><h2>Missão cumprida</h2><p>${lab.end}</p><div class="lab-acts"><a class="hb sm pri" href="#labs">Ver os labs</a><button type="button" class="hb sm" data-lab="reset">Refazer do zero</button></div></div>`;
     } else {
       const hn = cur.hints[k] || 0;
-      h += `<div class="lab-mis" aria-live="polite"><small>Missão ${k + 1}${t.flag ? ' · flag' : ''}</small><h2>${esc(t.t)}</h2><p>${t.d}</p>` +
+      h += `<div class="lab-mis" aria-live="polite"><small>Missão ${k + 1}${t.ans ? ' · pergunta' : t.flag ? ' · flag' : ''}</small><h2>${esc(t.t)}</h2><p>${t.d}</p>` +
         (hn ? `<p class="lab-hint">💡 ${esc(t.hint)}</p>` : '') +
         (hn > 1 ? `<p class="lab-sol">Solução: <code>${esc([].concat(t.sol).join(' ; '))}</code> <button type="button" class="lt-b" data-lab="type">digitar</button></p>` : '') +
         `<div class="lab-acts">${hn < 2 ? `<button type="button" class="hb sm" data-lab="hint">${hn ? 'Mostrar a solução' : 'Pedir uma dica'}</button>` : ''}</div></div>`;
@@ -140,9 +194,9 @@
       if (!f) { print('submit: informe a flag, por exemplo: submit CV{exemplo}', 't-r'); save(); return; }
       const t = lab.tasks[st.k];
       if (st.done) { print('Este lab já foi concluído. Use ↺ recomeçar para fazer de novo.', 't-d'); save(); return; }
-      if (!t || !t.flag) { print('Ainda não é hora da flag: termine as missões anteriores.', 't-y'); save(); return; }
+      if (!t || !t.flag) { print('Ainda não é hora do submit: termine antes as missões anteriores.', 't-y'); save(); return; }
       c = { line, flag: /^cv\{/i.test(f) ? 'CV' + f.slice(2) : f, sh: cur.sh, ok: true, code: 0, out: '', err: '', argv: [] };
-      if (!t.ok(c)) { print('✗ Flag incorreta. Confira o formato CV{...} e tente de novo.', 't-r'); save(); return; }
+      if (!t.ok(c)) { print(t.ans ? '✗ Resposta incorreta. Releia os arquivos e tente de novo (formato CV{...}).' : '✗ Flag incorreta. Confira o formato CV{...} e tente de novo.', 't-r'); save(); return; }
     } else {
       const r = cur.sh.exec(line);
       if (r.clear) $('#ltOut').innerHTML = '';
@@ -158,9 +212,9 @@
     if (okNow) {
       const k = st.k;
       st.k++;
-      print(`✓ Missão ${k + 1} concluída: ${esc(t.t)}`, 't-g');
+      print(t.ans ? `✓ Resposta certa. Missão ${k + 1} concluída: ${esc(t.t)}` : `✓ Missão ${k + 1} concluída: ${esc(t.t)}`, 't-g');
       if (window.CVGame) {
-        if (t.flag) { CVGame.award(`lab:${lab.id}:flag`, 50, 'Flag do lab ' + lab.n); CVGame.bump('flags'); }
+        if (t.flag && !t.ans) { CVGame.award(`lab:${lab.id}:flag`, 50, 'Flag do lab ' + lab.n); CVGame.bump('flags'); }
         else CVGame.award(`lab:${lab.id}:${k}`, 10, 'Missão concluída');
       }
       if (st.k >= lab.tasks.length) {
@@ -180,6 +234,10 @@
   }
 
   function onClick(e) {
+    const lf = e.target.closest('[data-lf]');
+    if (lf) { const [k, v] = lf.dataset.lf.split(':'); const U = ui.get(); U[k] = v; ui.set(U); list(); const b = root.querySelector(`[data-lf="${k}:${v}"]`); if (b) b.focus(); return; }
+    const tg = e.target.closest('[data-tog]');
+    if (tg) { const U = ui.get(); if (U.f !== 'all') return; U.closed[tg.dataset.tog] = !U.closed[tg.dataset.tog]; ui.set(U); list(); const b = root.querySelector(`[data-tog="${tg.dataset.tog}"]`); if (b) b.focus(); return; }
     const ins = e.target.closest('[data-ins]');
     if (ins && cur) { const inp = $('#ltIn'); inp.value = ins.dataset.ins.replace(/^\|$/, '| ') + (ins.dataset.ins === '|' ? '' : ' '); inp.focus(); return; }
     const b = e.target.closest('[data-lab]');
