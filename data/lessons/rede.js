@@ -51,11 +51,11 @@
 
     exam: {
       items: [
-        '<b>On-path</b> (antigo “man-in-the-middle”): o atacante fica no meio da conversa. Na rede local, via <b>ARP poisoning</b>; no Wi-Fi, via <b>evil twin</b>. Defesas: DAI, 802.1X e criptografia fim a fim.',
-        '<b>Evil twin</b> imita o nome da rede verdadeira; <b>rogue AP</b> é qualquer ponto de acesso não autorizado ligado à rede. Ataques de <b>deauth</b> derrubam os clientes para que reconectem no gêmeo.',
-        '<b>DNS poisoning</b>: respostas falsas no cache do resolvedor. <b>Domain hijacking</b>: tomar o domínio no registrador. Defesas: <b>DNSSEC</b>, resolvedor confiável, bloqueio de transferência e MFA no registrador.',
-        '<b>DDoS refletido e amplificado</b>: pedidos pequenos com o IP da vítima falsificado geram respostas grandes. Serviços abusados: DNS, NTP, memcached. Defesas: anti-DDoS, filtro anti-spoofing e nada de resolvedor aberto.',
-        'Também caem: <b>MAC flooding</b> (lotar a tabela do switch), <b>replay</b> de credenciais capturadas e ataques via Bluetooth.'
+        'No ataque <b>on-path</b> (o antigo “man-in-the-middle”), o atacante se coloca no meio da conversa. Na rede local, ele faz isso com <b>ARP poisoning</b> e, no Wi-Fi, com um <b>evil twin</b>. As defesas são a DAI (inspeção dinâmica de ARP), o 802.1X e a criptografia de ponta a ponta.',
+        'O <b>evil twin</b> imita o nome da rede Wi-Fi verdadeira, enquanto o <b>rogue AP</b> é qualquer ponto de acesso não autorizado ligado à rede. Os ataques de <b>deauth</b> (desautenticação) derrubam os clientes para que eles se reconectem no gêmeo falso.',
+        'No <b>DNS poisoning</b>, o atacante coloca respostas falsas no cache do resolvedor. No <b>domain hijacking</b>, ele toma o domínio no registrador. As defesas são <b>DNSSEC</b>, resolvedor confiável, bloqueio de transferência do domínio e MFA (autenticação multifator) na conta do registrador.',
+        'No <b>DDoS refletido e amplificado</b>, o atacante envia pedidos pequenos com o IP da vítima falsificado, e os servidores mandam respostas grandes para ela. Os serviços mais abusados são DNS, NTP e memcached. Para se defender, use proteção anti-DDoS, filtro anti-spoofing e não deixe resolvedores DNS abertos.',
+        'Também caem na prova o <b>MAC flooding</b> (lotar a tabela de endereços do switch), o <b>replay</b> de credenciais capturadas e os ataques via Bluetooth.'
       ],
       terms: ['ARP', 'ARP poisoning', 'On-path', 'DAI', 'Port security', '802.1X', 'Evil twin', 'Rogue AP', 'Deauth', 'WPA3-Enterprise', 'WIDS', 'DNS poisoning', 'DNSSEC', 'Domain hijacking', 'DDoS amplificado', 'Anti-spoofing']
     },

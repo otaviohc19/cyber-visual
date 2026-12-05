@@ -56,12 +56,13 @@
 
     exam: {
       items: [
-        'Ordem da CompTIA: <b>Preparação → Detecção → Análise → Contenção → Erradicação → Recuperação → Lições aprendidas</b>.',
-        '<b>Ordem de volatilidade</b>, do mais volátil ao menos: cache e registradores, memória RAM, arquivos temporários, disco, logs remotos, backups. Colete nessa ordem.',
-        '<b>Cadeia de custódia</b>: registro de quem pegou, quando, onde e o que fez com cada evidência. O <b>hash</b> prova que a cópia não mudou. <b>Legal hold</b>: obrigação de preservar dados para um processo.',
-        'Testes do plano: <b>tabletop</b> (discussão em mesa), simulação e exercício completo. Depois do incidente: <b>análise de causa raiz</b>. Durante: <b>threat hunting</b> atrás do mesmo ataque em outros lugares.',
-        'Contenha <b>antes</b> de apagar qualquer coisa: isole, preserve evidência, depois erradique. A comunicação segue o plano e a lei (no Brasil, LGPD e ANPD).',
-        'Modelos para analisar um ataque: <b>Cyber Kill Chain</b> (sete etapas, do reconhecimento às ações no objetivo), <b>Diamond Model</b> (adversário, capacidade, infraestrutura e vítima) e <b>MITRE ATT&CK</b> (catálogo de táticas e técnicas). No ransomware pode haver <b>negociação</b> com o criminoso: decisão da direção com jurídico, seguradora e polícia; pagar não garante a chave. No fim, o <b>relatório pós-incidente</b> (PIR).'
+        'A CompTIA usa esta ordem para a resposta a incidentes: <b>preparação, detecção, análise, contenção, erradicação, recuperação e lições aprendidas</b>.',
+        'A <b>ordem de volatilidade</b> vai do mais volátil ao menos volátil: cache e registradores, memória RAM, arquivos temporários, disco, logs remotos e backups. Colete as evidências nessa ordem.',
+        'A <b>cadeia de custódia</b> registra quem pegou cada evidência, quando, onde e o que fez com ela. O <b>hash</b> prova que a cópia não mudou. O <b>legal hold</b> é a obrigação de preservar dados por causa de um processo judicial.',
+        'O plano de resposta é testado com <b>tabletop</b> (discussão em mesa), simulação e exercício completo. Depois do incidente, faça a <b>análise de causa raiz</b>. Durante o incidente, use o <b>threat hunting</b> (caça a ameaças) para procurar o mesmo ataque em outros lugares.',
+        'Contenha o incidente <b>antes</b> de apagar qualquer coisa: isole, preserve as evidências e só depois erradique. A comunicação segue o plano e a lei, que no Brasil inclui a LGPD (Lei Geral de Proteção de Dados) e as regras da ANPD (Autoridade Nacional de Proteção de Dados).',
+        'Há três modelos para analisar um ataque. A <b>Cyber Kill Chain</b> tem sete etapas, do reconhecimento às ações no objetivo. O <b>Diamond Model</b> liga adversário, capacidade, infraestrutura e vítima, e o <b>MITRE ATT&CK</b> é um catálogo de táticas e técnicas.',
+        'No ransomware pode haver <b>negociação</b> com o criminoso, mas essa decisão é da direção, junto com o jurídico, a seguradora e a polícia, e pagar não garante a chave. No fim de tudo vem o <b>relatório pós-incidente</b> (PIR).'
       ],
       terms: ['CSIRT', 'Plano de resposta', 'Tabletop', 'IoC', 'Linha do tempo', 'Threat hunting', 'Contenção', 'Ordem de volatilidade', 'Imagem forense', 'Cadeia de custódia', 'Legal hold', 'Erradicação', 'Recuperação', 'Causa raiz', 'Lições aprendidas', 'ANPD / LGPD', 'Cyber Kill Chain', 'Diamond Model', 'MITRE ATT&CK', 'Negociação', 'E-discovery', 'Relatório pós-incidente (PIR)']
     },

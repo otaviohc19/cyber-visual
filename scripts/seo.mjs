@@ -34,7 +34,7 @@ export function generate({ OUT, W, cssName, hash }) {
   fs.writeFileSync(path.join(OUT, cssFile), CSS);
   void cssName;
   const lessons = C.modules.flatMap(m => m.lessons.map(l => Object.assign({ m }, l))).filter(l => LES[l.id]);
-  const TRACK = { linux: 'Linux para segurança', blue: 'Blue team', red: 'Red team', windows: 'Windows e PowerShell', siem: 'SIEM e KQL' };
+  const TRACK = { linux: 'Linux para segurança', blue: 'Blue team', red: 'Red team', windows: 'Windows e PowerShell', siem: 'SIEM e KQL', net: 'Redes e captura de tráfego' };
   const page = ({ url, title, desc, body, type }) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">

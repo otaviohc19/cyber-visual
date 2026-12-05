@@ -64,11 +64,11 @@
 
     exam: {
       items: [
-        'Variações de phishing caem muito: <b>spear phishing</b> (alvo específico), <b>whaling</b> (executivos), <b>vishing</b> (voz), <b>smishing</b> (SMS) e <b>BEC</b> (e-mail corporativo comprometido).',
-        '<b>SPF</b> lista quem pode enviar pelo domínio; <b>DKIM</b> assina a mensagem; <b>DMARC</b> diz o que fazer quando falham: <code>none</code>, <code>quarantine</code> ou <code>reject</code>. <b>BIMI</b> mostra o logotipo da marca nos e-mails que passam no DMARC.',
-        'Ordem da resposta a incidentes: Preparação → Detecção → Análise → Contenção → Erradicação → Recuperação → Lições aprendidas.',
-        '<b>RPO</b> = quanto dado você aceita perder. <b>RTO</b> = em quanto tempo precisa voltar a funcionar.',
-        'Domínios cobertos: <b>2.0</b> (phishing, malware), <b>3.0</b> (segmentação, backup) e <b>4.0</b> (e-mail seguro, EDR, resposta a incidentes).'
+        'As variações de phishing caem muito: o <b>spear phishing</b> mira um alvo específico, o <b>whaling</b> mira executivos, o <b>vishing</b> usa voz, o <b>smishing</b> usa SMS e o <b>BEC</b> usa um e-mail corporativo comprometido.',
+        'O <b>SPF</b> lista quem pode enviar e-mails pelo domínio, e o <b>DKIM</b> assina a mensagem. O <b>DMARC</b> diz o que fazer quando essas verificações falham: nada (<code>none</code>), mandar para quarentena (<code>quarantine</code>) ou rejeitar (<code>reject</code>). O <b>BIMI</b> mostra o logotipo da marca nos e-mails que passam no DMARC.',
+        'A resposta a incidentes segue esta ordem: preparação, detecção, análise, contenção, erradicação, recuperação e lições aprendidas.',
+        'O <b>RPO</b> (objetivo de ponto de recuperação) é quanto dado você aceita perder. O <b>RTO</b> (objetivo de tempo de recuperação) é em quanto tempo o sistema precisa voltar a funcionar.',
+        'Esta lição cobre três domínios da prova: o <b>2.0</b>, com phishing e malware, o <b>3.0</b>, com segmentação e backup, e o <b>4.0</b>, com e-mail seguro, EDR (detecção e resposta no endpoint) e resposta a incidentes.'
       ],
       terms: ['Phishing', 'C2', 'Movimento lateral', 'Menor privilégio', 'SPF / DKIM / DMARC', 'BIMI', 'Sandbox', 'EDR', 'SIEM', 'MFA', 'Segmentação', 'Backup 3-2-1', 'Imutabilidade', 'RPO / RTO']
     },

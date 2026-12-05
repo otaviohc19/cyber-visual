@@ -57,11 +57,11 @@
 
     exam: {
       items: [
-        '<b>Injeção de prompt</b>: texto que faz o modelo seguir instruções do atacante. <b>Direta</b>, quando vem do próprio usuário; <b>indireta</b>, quando vem escondida em dados que o modelo lê (página, e-mail, documento). <b>Jailbreak</b>: driblar as regras de segurança do modelo.',
-        '<b>Envenenamento</b> (poisoning): dados de treino ou de consulta adulterados para mudar o comportamento do modelo. <b>Evasão</b>: montar uma entrada que o modelo classifica errado. <b>Manipulação do modelo</b>: alterar o próprio modelo ou seus parâmetros.',
-        '<b>Perda de dados</b> e <b>privacidade</b>: dados sensíveis colados em IA pública ou revelados pelo modelo. <b>Alucinação</b>: resposta inventada com cara de verdade. <b>Viés</b>, <b>explicabilidade</b> e <b>ética</b>: decisões injustas ou que ninguém consegue justificar.',
-        'Um agente com ferramentas pode sofrer <b>sequestro de sessão</b> ou <b>execução de código</b> se o texto do atacante decidir que ação ele toma. Defesa: menor privilégio nas ferramentas, aprovação humana para ações sensíveis, filtros de entrada e saída, logs.',
-        'Na automação da segurança, a IA aparece como <b>agente</b>, <b>chatbot</b>, <b>análise preditiva</b> e <b>baselines aumentados por IA</b>, sempre com <b>guardrails</b> e revisão de riscos do processo.'
+        'A <b>injeção de prompt</b> é um texto que faz o modelo seguir instruções do atacante. Ela é <b>direta</b> quando vem do próprio usuário e <b>indireta</b> quando vem escondida em dados que o modelo lê, como uma página, um e-mail ou um documento. O <b>jailbreak</b> é driblar as regras de segurança do modelo.',
+        'No <b>envenenamento</b> (<i>poisoning</i>), o atacante adultera os dados de treino ou de consulta para mudar o comportamento do modelo. Na <b>evasão</b>, ele monta uma entrada que o modelo classifica errado, e na <b>manipulação do modelo</b>, ele altera o próprio modelo ou seus parâmetros.',
+        'Há risco de <b>perda de dados</b> e de <b>privacidade</b> quando dados sensíveis são colados numa IA pública ou revelados pelo modelo. A <b>alucinação</b> é uma resposta inventada com cara de verdade. Problemas de <b>viés</b>, <b>explicabilidade</b> e <b>ética</b> levam a decisões injustas ou que ninguém consegue justificar.',
+        'Um agente de IA com acesso a ferramentas pode sofrer <b>sequestro de sessão</b> ou <b>execução de código</b> se o texto do atacante decidir que ação ele toma. Para se defender, dê às ferramentas o menor privilégio possível, exija aprovação humana para ações sensíveis, filtre entradas e saídas e mantenha logs.',
+        'Na automação da segurança, a IA aparece como <b>agente</b>, <b>chatbot</b>, <b>análise preditiva</b> e <b>baselines aumentados por IA</b>. Em todos os casos, ela precisa de <b>guardrails</b> (limites de segurança) e de uma revisão dos riscos do processo.'
       ],
       terms: ['LLM', 'Injeção de prompt', 'Injeção indireta', 'Jailbreak', 'Perda de dados', 'Shadow AI', 'Envenenamento', 'Manipulação do modelo', 'Evasão', 'Alucinação', 'Viés', 'Explicabilidade', 'Ética', 'Sequestro de sessão', 'Execução de código', 'Guardrails', 'Humano no circuito', 'IA agêntica', 'Análise preditiva', 'Baseline com IA']
     },

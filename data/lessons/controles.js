@@ -53,11 +53,11 @@
 
     exam: {
       items: [
-        '4 <b>categorias</b>: técnico, gerencial (<i>managerial</i>), operacional e físico. Respondem “<b>como</b> o controle é implementado?”.',
-        '6 <b>tipos</b>: preventivo, dissuasivo (<i>deterrent</i>), detectivo, corretivo, compensatório e diretivo. Respondem “<b>o que</b> ele faz?”.',
-        'Um controle pode ter mais de um tipo: câmera <b>visível</b> é dissuasiva e detectiva.',
-        '<b>Compensatório</b> entra quando o controle principal não é viável (sistema legado, peça em falta) e dá proteção equivalente.',
-        '<b>Tailgating</b>: entrar colado em quem tem acesso, sem a pessoa perceber; no <b>piggybacking</b>, ela deixa entrar de propósito. O controle típico é a antessala (<i>access control vestibule</i>).'
+        'Os controles se dividem em 4 <b>categorias</b>: técnico, gerencial (<i>managerial</i>), operacional e físico. A categoria responde à pergunta “<b>como</b> o controle é implementado?”.',
+        'Os controles também têm 6 <b>tipos</b>: preventivo, dissuasivo (<i>deterrent</i>), detectivo, corretivo, compensatório e diretivo. O tipo responde à pergunta “<b>o que</b> o controle faz?”.',
+        'Um mesmo controle pode ter mais de um tipo. Uma câmera <b>visível</b>, por exemplo, é dissuasiva, porque desencoraja o ataque, e detectiva, porque registra o que aconteceu.',
+        'O controle <b>compensatório</b> entra quando o controle principal não é viável, como num sistema legado ou quando falta uma peça, e oferece uma proteção equivalente.',
+        'No <b>tailgating</b>, o invasor entra colado em quem tem acesso, sem que a pessoa perceba. No <b>piggybacking</b>, a pessoa deixa o invasor entrar de propósito. O controle típico contra os dois é a antessala de acesso (<i>access control vestibule</i>), uma sala com duas portas que não abrem ao mesmo tempo.'
       ],
       terms: ['Técnico', 'Gerencial', 'Operacional', 'Físico', 'Preventivo', 'Dissuasivo', 'Detectivo', 'Corretivo', 'Compensatório', 'Diretivo', 'Tailgating', 'Access control vestibule', 'Crachá']
     },

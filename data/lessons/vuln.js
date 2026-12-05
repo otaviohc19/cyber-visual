@@ -60,12 +60,13 @@
 
     exam: {
       items: [
-        'Ciclo: <b>identificar</b> (varredura, pentest, feeds, bug bounty) → <b>analisar</b> (confirmar, priorizar) → <b>responder</b> (patch, compensatório, exceção, seguro) → <b>validar</b> (nova varredura, auditoria) → <b>reportar</b>.',
-        'Varredura <b>com credencial</b> enxerga por dentro e acha mais; <b>sem credencial</b> mostra o que um atacante de fora vê. Varredura não explora; <b>pentest</b> explora.',
-        '<b>CVE</b> é o identificador da falha; <b>CVSS</b> é a nota de 0 a 10 (crítica a partir de 9,0). A prioridade real soma exposição, exploração ativa e valor do ativo.',
-        '<b>Falso positivo</b>: o scanner acusa algo que não existe. <b>Falso negativo</b>: deixa passar algo que existe. Confirme antes de agir.',
-        'Sem correção possível: <b>controles compensatórios</b> (segmentar, IPS como “patch virtual”) e <b>exceção</b> documentada, com prazo e dono do risco.',
-        'Tipos de pentest: ambiente <b>conhecido</b> (o testador recebe tudo, a antiga caixa branca), <b>desconhecido</b> (caixa preta) e <b>parcialmente conhecido</b> (caixa cinza). Equipes <b>ofensiva</b>, <b>defensiva</b> e <b>integrada</b>. Reconhecimento <b>passivo</b> não toca o alvo; <b>ativo</b> toca. <b>Gap analysis</b> compara o estado atual com o exigido por uma norma.'
+        'O ciclo de gestão de vulnerabilidades começa por <b>identificar</b> as falhas (com varredura, pentest, feeds e bug bounty) e depois <b>analisar</b>, confirmando e priorizando. Em seguida você <b>responde</b> (com patch, controle compensatório, exceção ou seguro), <b>valida</b> (com nova varredura ou auditoria) e, por fim, <b>reporta</b>.',
+        'A varredura <b>com credencial</b> enxerga o sistema por dentro e encontra mais falhas, enquanto a varredura <b>sem credencial</b> mostra o que um atacante de fora vê. A varredura não explora as falhas, mas o <b>pentest</b> (teste de invasão) explora.',
+        'O <b>CVE</b> é o identificador da falha, e o <b>CVSS</b> é a nota de gravidade de 0 a 10, considerada crítica a partir de 9,0. A prioridade real também leva em conta a exposição, se a falha está sendo explorada ativamente e o valor do ativo.',
+        'O <b>falso positivo</b> acontece quando o scanner acusa algo que não existe. O <b>falso negativo</b> acontece quando ele deixa passar algo que existe. Confirme sempre antes de agir.',
+        'Quando não há correção possível, use <b>controles compensatórios</b>, como segmentar a rede ou usar o IPS (sistema de prevenção de intrusão) como “patch virtual”. Outra saída é uma <b>exceção</b> documentada, com prazo e um dono do risco.',
+        'Os tipos de pentest são em ambiente <b>conhecido</b>, em que o testador recebe todas as informações (a antiga caixa branca), <b>desconhecido</b> (caixa preta) e <b>parcialmente conhecido</b> (caixa cinza). As equipes podem ser <b>ofensiva</b>, <b>defensiva</b> ou <b>integrada</b>.',
+        'O reconhecimento <b>passivo</b> não toca o alvo, e o <b>ativo</b> toca. A <b>gap analysis</b> (análise de lacunas) compara o estado atual com o que uma norma exige.'
       ],
       terms: ['Inventário de ativos', 'Varredura credenciada', 'Varredura não credenciada', 'CVE', 'CVSS', 'NVD', 'KEV', 'Falso positivo', 'Falso negativo', 'Pentest', 'Bug bounty', 'Divulgação responsável', 'Patch', 'Janela de manutenção', 'Patch virtual', 'Exceção', 'Revalidação', 'Ambiente conhecido', 'Ambiente desconhecido', 'Parcialmente conhecido', 'Reconhecimento passivo', 'Reconhecimento ativo', 'Regras de engajamento', 'Gap analysis']
     },

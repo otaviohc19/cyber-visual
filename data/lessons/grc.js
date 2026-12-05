@@ -55,12 +55,15 @@
 
     exam: {
       items: [
-        '<b>BIA</b> (análise de impacto no negócio): identifica processos críticos e o custo de parar. Define o <b>MTD</b> (tempo máximo tolerável), o <b>RTO</b> (meta para voltar) e o <b>RPO</b> (quanto dado se pode perder). O RTO precisa ser menor que o MTD.',
-        '<b>MTBF</b>: tempo médio entre falhas (confiabilidade). <b>MTTR</b>: tempo médio para reparar (rapidez da recuperação).',
-        'Sites de contingência: <b>quente</b> (pronto, volta em minutos ou horas, caro), <b>morno</b> (parcial, horas a dias), <b>frio</b> (só espaço e energia, dias a semanas). <b>Dispersão geográfica</b> evita que o mesmo desastre atinja os dois.',
-        'Terceiros: avaliação do fornecedor, <b>SLA</b>, <b>MSA</b>, <b>MOU</b>, <b>NDA</b>, <b>BPA</b>, <b>direito de auditoria</b> e monitoramento contínuo.',
-        '<b>Apetite</b>: quanto risco a empresa aceita para atingir seus objetivos (expansionista, neutro ou conservador). <b>Tolerância</b>: o desvio aceitável em torno disso. <b>KRIs</b> avisam quando o limite se aproxima.',
-        'Escolha do fornecedor: <b>RFI</b> (pedido de informação), <b>RFP</b> (pedido de proposta), <b>RFQ</b> (pedido de cotação), <b>EOI</b> (manifestação de interesse), <b>due diligence</b> e checagem de <b>conflito de interesse</b>. Contratos: <b>SOW</b> (escopo do trabalho), <b>SLO</b> (meta de nível de serviço), <b>MOA</b>. Risco de <b>aprisionamento</b> (vendor lock-in). Energia: <b>nobreak</b> (UPS), fonte redundante, <b>gerador</b> e protetor de surto.'
+        'A <b>BIA</b> (análise de impacto no negócio) identifica os processos críticos e quanto custa cada um ficar parado. Ela define o <b>MTD</b> (tempo máximo tolerável de parada), o <b>RTO</b> (meta de tempo para voltar a funcionar) e o <b>RPO</b> (quanto dado se pode perder). O RTO precisa ser menor que o MTD.',
+        'O <b>MTBF</b> (tempo médio entre falhas) mede a confiabilidade. O <b>MTTR</b> (tempo médio para reparar) mede a rapidez da recuperação.',
+        'O site de contingência <b>quente</b> está pronto e volta em minutos ou horas, mas é caro. O <b>morno</b> está parcialmente pronto e volta em horas ou dias, e o <b>frio</b> tem só espaço e energia, voltando em dias ou semanas.',
+        'A <b>dispersão geográfica</b> coloca o site de contingência longe do principal, para que o mesmo desastre não atinja os dois.',
+        'Na gestão de terceiros, você avalia o fornecedor, monitora continuamente e garante o <b>direito de auditoria</b>. Os acordos que caem são o <b>SLA</b> (acordo de nível de serviço), o <b>MSA</b> (contrato-mestre de serviços), o <b>MOU</b> (memorando de entendimento), o <b>NDA</b> (acordo de confidencialidade) e o <b>BPA</b> (acordo de parceria comercial).',
+        'O <b>apetite</b> de risco é quanto risco a empresa aceita correr para atingir seus objetivos, e pode ser expansionista, neutro ou conservador. A <b>tolerância</b> é o desvio aceitável em torno desse apetite, e os <b>KRIs</b> (indicadores-chave de risco) avisam quando o limite está se aproximando.',
+        'Para escolher um fornecedor, você pode usar <b>RFI</b> (pedido de informação), <b>RFP</b> (pedido de proposta), <b>RFQ</b> (pedido de cotação) e <b>EOI</b> (manifestação de interesse). Antes de fechar, faça a <b>due diligence</b> (investigação prévia) e verifique se há <b>conflito de interesse</b>.',
+        'Nos contratos aparecem o <b>SOW</b> (declaração do escopo do trabalho), o <b>SLO</b> (meta de nível de serviço) e o <b>MOA</b> (memorando de acordo). Fique atento também ao risco de <b>aprisionamento</b> ao fornecedor (<i>vendor lock-in</i>).',
+        'Para garantir energia, use <b>nobreak</b> (UPS), fonte redundante, <b>gerador</b> e protetor contra surtos.'
       ],
       terms: ['BIA', 'Processo crítico', 'MTD', 'RTO', 'RPO', 'MTBF', 'MTTR', 'Site quente', 'Site morno', 'Site frio', 'Dispersão geográfica', 'Failover', 'Tabletop', 'Processamento paralelo', 'SLA', 'MSA', 'NDA', 'Direito de auditoria', 'Apetite de risco', 'Tolerância', 'KRI', 'RFI', 'RFP', 'RFQ', 'EOI', 'Conflito de interesse', 'SOW', 'SLO', 'MOA', 'Vendor lock-in', 'Nobreak (UPS)', 'Gerador']
     },

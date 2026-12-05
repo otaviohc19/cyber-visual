@@ -2,7 +2,7 @@
 window.CARDS = window.CARDS || {};
 window.CARDS.purview = {
   'Service Trust Portal': 'Site da Microsoft com relatórios de auditoria independentes, certificações (como ISO 27001 e SOC) e documentos de conformidade que comprovam a parte dela na responsabilidade compartilhada.',
-  'Princípios de privacidade': 'Compromissos da Microsoft com os dados dos clientes, em quatro áreas: você controla seus dados, sabe onde ficam e como são usados, eles são protegidos em repouso e em trânsito, e a Microsoft os defende.',
+  'Princípios de privacidade': 'Os seis compromissos da Microsoft com os dados dos clientes: controle, transparência, segurança, fortes proteções legais, nenhum direcionamento por conteúdo e benefícios para você.',
   'Portal do Microsoft Purview': 'Console web onde ficam as soluções de governança, proteção de dados e conformidade da Microsoft, como Compliance Manager, DLP e eDiscovery.',
   'Compliance Manager': 'Ferramenta do Purview que transforma regulamentos em avaliações com ações de melhoria e calcula a pontuação de conformidade.',
   'Ação de melhoria': 'Tarefa recomendada pelo Compliance Manager para cumprir um requisito, como ativar MFA ou criar política de DLP, com instruções e pontos.',

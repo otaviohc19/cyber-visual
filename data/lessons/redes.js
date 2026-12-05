@@ -50,11 +50,13 @@
 
     exam: {
       items: [
-        '<b>OSI</b> (7 camadas): física, enlace, rede, transporte, sessão, apresentação, aplicação. <b>TCP/IP</b> (4): acesso à rede, internet, transporte, aplicação. Na prática fala-se “camada 2” (switch, MAC), “camada 3” (roteador, IP), “camada 4” (portas, TCP/UDP) e “camada 7” (aplicação).',
-        '<b>MAC</b>: endereço da placa, 48 bits, só vale na rede local. <b>IPv4</b>: 32 bits (ex.: 192.168.1.20); faixas privadas 10/8, 172.16/12 e 192.168/16 saem para a internet via <b>NAT</b>. <b>IPv6</b>: 128 bits, escrito em hexadecimal (ex.: 2001:db8::20).',
-        '<b>TCP</b>: confiável, com conexão (handshake SYN, SYN-ACK, ACK). <b>UDP</b>: sem conexão, mais rápido (DNS, voz, vídeo). Portas comuns: 22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS, 3389 RDP.',
-        '<b>DHCP</b> entrega o IP (Discover, Offer, Request, Ack). <b>DNS</b> traduz nome em IP. <b>ARP</b> descobre o MAC de um IPv4 na rede local (no IPv6, o papel é do NDP).',
-        'Ataques por camada: <b>ARP spoofing</b> (2), <b>IP spoofing</b> (3), <b>SYN flood</b> (4), <b>DNS spoofing</b> e <b>SQL injection</b> (7). Defesas por camada: 802.1X e port security, ACL, firewall, WAF e TLS. <b>IoT</b> e <b>ICS</b> ficam em rede separada.'
+        'O modelo <b>OSI</b> tem 7 camadas: física, enlace, rede, transporte, sessão, apresentação e aplicação. O modelo <b>TCP/IP</b> tem 4: acesso à rede, internet, transporte e aplicação.',
+        'Na prática, fala-se em “camada 2” para switch e endereço MAC, “camada 3” para roteador e IP, “camada 4” para portas, TCP e UDP, e “camada 7” para a aplicação.',
+        'O endereço <b>MAC</b> é o endereço da placa de rede, tem 48 bits e só vale na rede local. O <b>IPv4</b> tem 32 bits, como 192.168.1.20, e as faixas privadas 10.0.0.0/8, 172.16.0.0/12 e 192.168.0.0/16 saem para a internet via <b>NAT</b> (tradução de endereços). O <b>IPv6</b> tem 128 bits e é escrito em hexadecimal, como 2001:db8::20.',
+        'O <b>TCP</b> é confiável e orientado a conexão, que é aberta pelo handshake SYN, SYN-ACK e ACK. O <b>UDP</b> não tem conexão e é mais rápido, por isso é usado em DNS, voz e vídeo. As portas comuns são 22 (SSH), 25 (SMTP), 53 (DNS), 80 (HTTP), 443 (HTTPS) e 3389 (RDP).',
+        'O <b>DHCP</b> entrega o endereço IP em quatro passos: Discover, Offer, Request e Ack. O <b>DNS</b> traduz nomes em endereços IP. O <b>ARP</b> descobre o endereço MAC de um IPv4 na rede local, e no IPv6 esse papel é do NDP.',
+        'Saiba associar ataque e camada: o <b>ARP spoofing</b> é da camada 2, o <b>IP spoofing</b> é da camada 3, o <b>SYN flood</b> é da camada 4, e o <b>DNS spoofing</b> e a <b>SQL injection</b> são da camada 7.',
+        'Entre as defesas estão 802.1X e port security no switch, ACL (lista de controle de acesso), firewall, WAF (firewall de aplicação web) e TLS. Dispositivos <b>IoT</b> (internet das coisas) e <b>ICS</b> (sistemas de controle industrial) ficam numa rede separada.'
       ],
       terms: ['Modelo OSI', 'TCP/IP', 'Camada 2', 'Camada 3', 'Camada 4', 'Camada 7', 'MAC', 'IPv4', 'IPv6', 'IP privado', 'NAT', 'Porta', 'TCP', 'UDP', 'Handshake', 'DHCP', 'DNS', 'ARP', 'Encapsulamento', 'ARP spoofing', 'SYN flood', 'WPA3', 'IoT', 'ICS / SCADA', 'Sistema embarcado']
     },

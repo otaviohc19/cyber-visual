@@ -50,11 +50,11 @@
 
     exam: {
       items: [
-        '<b>Força bruta</b>: muitas senhas contra uma conta. <b>Password spraying</b>: poucas senhas comuns contra muitas contas, abaixo do limite de bloqueio.',
-        '<b>Credential stuffing</b>: testar pares e-mail:senha vazados de outro site. Só funciona porque as pessoas <b>reutilizam</b> senhas.',
-        'Ataque <b>online</b> esbarra em bloqueio e limite; ataque <b>offline</b>, com os hashes em mãos, não tem limite. Daí a importância de sal e alongamento.',
-        'Defesas: <b>MFA</b>, bloqueio e limite de tentativas, detecção no SIEM, bloquear senhas já vazadas, gerenciador de senhas e <b>passkeys (FIDO2)</b>, que resistem a phishing.',
-        'Indicadores que caem: muitas falhas seguidas de um sucesso, <b>viagem impossível</b>, login fora do horário e bloqueios de conta em massa.'
+        'Na <b>força bruta</b>, o atacante testa muitas senhas contra uma única conta. No <b>password spraying</b>, ele testa poucas senhas comuns contra muitas contas, ficando abaixo do limite de bloqueio.',
+        'No <b>credential stuffing</b>, o atacante testa pares de e-mail e senha vazados de outro site. Isso só funciona porque as pessoas <b>reutilizam</b> senhas.',
+        'O ataque <b>online</b> esbarra em bloqueio e limite de tentativas. O ataque <b>offline</b>, feito com os hashes em mãos, não tem limite nenhum, e por isso o sal e o alongamento são tão importantes.',
+        'As defesas são <b>MFA</b> (autenticação multifator), bloqueio e limite de tentativas, detecção no SIEM (a central que analisa os logs), bloqueio de senhas já vazadas, gerenciador de senhas e <b>passkeys (FIDO2)</b>, que resistem a phishing.',
+        'Os indicadores que caem são muitas falhas seguidas de um sucesso, <b>viagem impossível</b>, login fora do horário e bloqueios de conta em massa.'
       ],
       terms: ['Força bruta', 'Ataque de dicionário', 'Password spraying', 'Credential stuffing', 'Ataque online', 'Ataque offline', 'Pass-the-hash', 'Bloqueio de conta', 'MFA fatigue', 'Number matching', 'Passkey / FIDO2', 'Gerenciador de senhas', 'Viagem impossível']
     },

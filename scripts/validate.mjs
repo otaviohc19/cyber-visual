@@ -107,7 +107,8 @@ ids.forEach(id => {
 if (!srcs.includes('js/shell.js')) err('js/shell.js fora do index.html');
 else run('js/shell.js');
 /* outros terminais simulados: lab.shell = 'pwsh' (js/pwsh.js) ou 'kql' (js/kql.js) */
-['js/pwsh.js', 'js/kql.js'].forEach(f => { if (srcs.includes(f)) run(f); });
+/* extensões do bash (js/netcap.js: tcpdump, tshark, ip, iw, openssl...) e os outros terminais */
+['js/netcap.js', 'js/pwsh.js', 'js/kql.js'].forEach(f => { if (srcs.includes(f)) run(f); });
 const LABS = ctx.window.LABS || [];
 const ENG = { bash: ctx.window.CVShell, pwsh: ctx.window.CVPwsh, kql: ctx.window.CVKql };
 let nTasks = 0;

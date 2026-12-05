@@ -19,7 +19,8 @@
     desafio: { cls: 't-gold', ic: 'flag', t: 'Desafio da semana', s: 'Muda toda segunda-feira', d: '', hidden: true },
     windows: { cls: 't-win', ic: 'win', t: 'Windows e PowerShell', s: 'Investigação no Windows', d: 'O mesmo raciocínio dos labs de Linux, agora no sistema que domina as empresas: contas, eventos de logon, tarefas agendadas, serviços e chaves de registro, tudo pelo PowerShell.' },
     siem: { cls: 't-siem', ic: 'query', t: 'SIEM e KQL', s: 'Caça a ameaças no Sentinel', d: 'Consultas KQL, a linguagem do Microsoft Sentinel e do Defender: filtre logs de login, ache força bruta e password spraying e correlacione tabelas até montar o incidente. Base para a SC-900 e o CySA+.' },
-    red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' }
+    red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' },
+    net: { cls: 't-net', ic: 'wave', t: 'Redes e captura de tráfego', s: 'tcpdump, tshark e Wireshark', d: 'Leia pacotes como um analista: o que o HTTP entrega e o HTTPS esconde, as camadas de um pacote, os handshakes TCP e TLS, certificados, filtros BPF e de exibição, modo promíscuo e monitor, switches e permissões de captura. Cada lab traz o .pcap para abrir no Wireshark de verdade. Só em rede própria ou autorizada.' }
   };
   /* Ícones (traço, 24×24) de cada lab e de cada trilha. */
   const SVG = {
@@ -45,7 +46,11 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     query: '<ellipse cx="11" cy="5.5" rx="7" ry="2.5"/><path d="M4 5.5v6c0 1.4 3.1 2.5 7 2.5M18 5.5V10"/><path d="M4 11.5v6c0 1.4 3.1 2.5 7 2.5"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-2.3-2.3"/>',
     chart: '<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/>',
-    alert: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/>'
+    alert: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/>',
+    wave: '<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>',
+    hands: '<path d="M3 8h13l-3-3M21 16H8l3 3"/>',
+    filter: '<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
+    wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>'
   };
   const IC_BY_ID = { terminal: 'term', logs: 'search', permissoes: 'lock', processos: 'cpu', webshell: 'bug', persistencia: 'anchor', iocs: 'finger', contencao: 'shield' };
   const ico = (k, cls) => `<svg class="${cls || 'lic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[k] || SVG.term}</svg>`;
@@ -61,9 +66,9 @@
      X.HELP (nomes para o Tab) e, opcionalmente, complete(palavra, antes) → lista de opções. */
   /* Lições que cada lab pratica (lição → labs). Usado no quadro "Na prova" e no fim de cada lab. */
   const LES_LABS = {
-    redes: ['terminal'], controles: ['permissoes'], cripto: ['iocs'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada'],
+    redes: ['terminal', 'net-sniffing', 'net-interfaces'], rede: ['net-sniffing', 'net-filtros'], pki: ['net-handshakes'], controles: ['permissoes'], cripto: ['iocs', 'net-handshakes'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada'],
     acesso: ['permissoes', 'win-contas', 'configuracao'], malware: ['processos', 'win-persistencia'], ransomware: ['processos'],
-    web: ['webshell'], firewall: ['contencao'], segmentacao: ['recon'], dados: ['configuracao'],
+    web: ['webshell', 'net-sniffing'], firewall: ['contencao', 'net-filtros'], segmentacao: ['recon', 'net-interfaces'], dados: ['configuracao'],
     siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'iocs', 'win-contas'], ir: ['iocs', 'contencao', 'kql-incidente'],
     vuln: ['recon', 'relatorio'], intel: ['iocs'], grc: ['escopo', 'relatorio'], lgpd: ['escopo'], entra: ['kql-cacada'], msseg: ['kql-basico', 'kql-incidente']
   };
@@ -78,7 +83,7 @@
     const done = all.filter(l => stOf(l) === 'done').length;
     const missions = all.reduce((n, l) => n + (P[l.id] ? (P[l.id].done ? l.tasks.length : P[l.id].k || 0) : 0), 0);
     const flags = all.filter(l => P[l.id] && P[l.id].done && l.tasks.some(t => t.flag && !t.ans)).length;
-    let h = `<div class="lbx-head"><div><small>Laboratórios</small><h1>Mão no terminal</h1><p>Missões em terminais simulados (Linux, PowerShell e consultas de SIEM): você digita comandos de verdade e o sistema responde como o real. Cada missão ensina uma habilidade de segurança e vale XP. Funciona direto no navegador.</p></div>` +
+    let h = `<div class="lbx-head"><div><small>Laboratórios</small><h1>Mão no terminal</h1><p>Comandos de verdade num terminal simulado, <b>direto no navegador, sem instalar nada</b> e sem repositório para clonar: Linux, PowerShell, consultas de SIEM e captura de tráfego. O sistema responde como o real, cada missão ensina uma habilidade de segurança e vale XP.</p></div>` +
       `<div class="lbx-stats"><div>${ico('check', 'lic s')}<b>${done}<small>/${all.length}</small></b><span>labs concluídos</span></div><div>${ico('term', 'lic s')}<b>${missions}</b><span>missões feitas</span></div><div>${ico('flag', 'lic s')}<b>${flags}</b><span>flags</span></div></div></div>`;
     /* continuar de onde parou: o lab em andamento mexido por último */
     const goNow = all.filter(l => stOf(l) === 'go').sort((a, b) => (P[b.id].at || 0) - (P[a.id].at || 0))[0];
@@ -213,7 +218,7 @@
     let opts;
     const Eng = engine(cur.lab), ci = cur.lab.shell === 'pwsh';
     if (typeof cur.sh.complete === 'function') opts = cur.sh.complete(w, before, cmdPos) || [];
-    else if (cmdPos) opts = Object.keys(Eng.HELP || {}).concat(['submit']).filter(c => ci ? c.toLowerCase().startsWith(w.toLowerCase()) : c.startsWith(w)).sort().map(c => c + ' ');
+    else if (cmdPos) opts = Object.keys(Object.assign({}, Eng.HELP, cur.sh.cmds)).concat(['submit']).filter(c => ci ? c.toLowerCase().startsWith(w.toLowerCase()) : c.startsWith(w)).sort().map(c => c + ' ');
     else if (typeof cur.sh.node !== 'function') opts = [];
     else {
       const sl = w.lastIndexOf('/'), dir = sl >= 0 ? w.slice(0, sl + 1) : '', pre = w.slice(sl + 1);

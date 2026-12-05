@@ -446,7 +446,7 @@
     { el: () => $('#exam'), t: 'Na prova', d: 'O que deste assunto cai no Security+, com os <b>termos-chave</b> para revisar.' },
     { el: () => $('#tabs [data-v="secplus"]'), t: 'Certificações', d: 'Security+, ISC2 CC, SC-900 e CySA+: os domínios de cada prova, o peso de cada um e as lições que servem para cada parte.' },
     { el: () => (getComputedStyle($('#srch')).display === 'none' ? $('#srchB') : $('#srch')), t: 'Busca', d: 'Procure qualquer assunto: lições, passos, termos-chave e certificações. Atalho: <kbd>/</kbd> ou <kbd>Ctrl</kbd>+<kbd>K</kbd>.' },
-    { el: () => $('#tabs [data-v="labs"]'), t: 'Labs', d: 'Missões práticas num terminal Linux simulado: você digita comandos de verdade para investigar logs, permissões e processos, e ganha flags.' },
+    { el: () => $('#tabs [data-v="labs"]'), t: 'Labs', d: 'Missões práticas com <b>comandos de verdade num terminal simulado, direto no navegador, sem instalar nada</b> (Linux, PowerShell, KQL e captura de tráfego). Não há repositório para clonar: é só abrir o lab e digitar. Cada missão resolvida rende flags e XP.' },
     { el: () => $('#xpB'), t: 'XP, nível e sequência', d: 'Lições, simulados, labs, flashcards e revisões dão <b>XP</b>. O 🔥 conta os dias seguidos de estudo. Clique para ver seu nível e as conquistas.' },
     { el: () => $('#tabs [data-v="quiz"]'), t: 'Simulado', d: 'Quando quiser se testar: questões no estilo das provas, por certificação, módulo ou lição, em modo treino ou com cronômetro.' },
     { el: () => ($('#tourB').offsetWidth ? $('#tourB') : null), t: 'Rever o tour', d: 'Esqueceu algo? Este botão abre o tour de novo quando você quiser. Bons estudos!', last: 'Começar a estudar' }

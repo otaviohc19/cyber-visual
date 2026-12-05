@@ -47,12 +47,12 @@
 
     exam: {
       items: [
-        '<b>Injeção</b> (SQL, comando, LDAP): o dado do usuário vira código. Defesa: consultas <b>parametrizadas</b> e validação de entrada.',
-        '<b>XSS</b>: um script injetado roda no navegador de <b>outra pessoa</b>. Pode ser refletido (vem no link), armazenado (fica no site) ou baseado em DOM. Defesa: escapar a saída, <b>CSP</b> e cookie <b>HttpOnly</b>.',
-        '<b>CSRF</b>: um site malicioso faz o navegador da vítima enviar um pedido usando a sessão dela. <b>SSRF</b>: o servidor é enganado e faz o pedido para dentro da rede.',
-        '<b>Directory traversal</b>: usar <code>../</code> para sair da pasta permitida. Também caem: buffer overflow, race condition (TOCTOU), replay e escalonamento de privilégio.',
-        'Desenvolvimento seguro: validação de entrada, <b>SAST</b> (analisa o código), <b>DAST</b> (testa o app rodando), análise de dependências, <b>WAF</b> e o <b>OWASP Top 10</b> como referência (edição 2025: injeção é A05; SSRF entrou em controle de acesso, A01).',
-        '<b>Segredos no código</b> (senhas e chaves escritas direto no código, <i>hardcoded</i>) vazam por repositórios públicos: use cofre de segredos e <b>varredura de segredos</b> no repositório. <b>Assinatura de código</b> prova quem publicou o pacote e que ele não foi alterado.'
+        'Na <b>injeção</b> de SQL, de comando ou de LDAP, o dado enviado pelo usuário vira código executado. A defesa é usar consultas <b>parametrizadas</b> e validar a entrada.',
+        'No <b>XSS</b> (cross-site scripting), um script injetado roda no navegador de <b>outra pessoa</b>. Ele pode ser refletido (vem no link), armazenado (fica salvo no site) ou baseado em DOM (acontece na própria página, dentro do navegador). A defesa é escapar a saída e usar <b>CSP</b> (política de segurança de conteúdo) e cookies <b>HttpOnly</b>.',
+        'No <b>CSRF</b> (falsificação de requisição entre sites), um site malicioso faz o navegador da vítima enviar um pedido usando a sessão dela. No <b>SSRF</b> (falsificação de requisição do lado do servidor), o servidor é enganado e faz um pedido para dentro da própria rede.',
+        'No <b>directory traversal</b>, o atacante usa <code>../</code> para sair da pasta permitida. Também caem na prova buffer overflow, race condition (TOCTOU, quando algo muda entre a verificação e o uso), replay e escalonamento de privilégio.',
+        'O desenvolvimento seguro inclui validação de entrada, <b>SAST</b> (análise do código-fonte), <b>DAST</b> (teste do app em execução), análise de dependências e <b>WAF</b> (firewall de aplicação web). A referência é o <b>OWASP Top 10</b>: na edição de 2025, injeção é a categoria A05, e SSRF passou a fazer parte de controle de acesso, a A01.',
+        'Os <b>segredos no código</b> (senhas e chaves escritas direto no código, ou <i>hardcoded</i>) vazam por repositórios públicos, então use um cofre de segredos e faça <b>varredura de segredos</b> no repositório. A <b>assinatura de código</b> prova quem publicou o pacote e que ele não foi alterado.'
       ],
       terms: ['SQL injection', 'Consulta parametrizada', 'Validação de entrada', 'XSS', 'CSP', 'Cookie HttpOnly', 'Directory traversal', 'CSRF', 'SSRF', 'Buffer overflow', 'Race condition', 'WAF', 'SAST', 'DAST', 'OWASP Top 10', 'Segredo hardcoded', 'Varredura de segredos', 'Assinatura de código']
     },

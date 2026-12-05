@@ -55,11 +55,11 @@
 
     exam: {
       items: [
-        'Eventos do Windows que mais caem: <b>4624</b> logon com sucesso, <b>4625</b> falha de logon, <b>4688</b> processo criado, <b>4720</b> conta criada, <b>4740</b> conta bloqueada, <b>7045</b> serviço instalado, <b>1102</b> log de auditoria apagado.',
-        'Linux: <code>/var/log/auth.log</code> (ou <code>secure</code>) para logins; logs de acesso do servidor web para requisições. <b>grep</b> com <b>regex</b> encontra padrões; <b>jq</b> lê JSON; <b>Python</b>, <b>PowerShell</b> e <b>bash</b> automatizam.',
-        'Cabeçalho de e-mail: leia os <b>Received</b> de baixo para cima, compare <b>From</b>, <b>Reply-To</b> e <b>Return-Path</b> e veja o resultado de <b>SPF</b>, <b>DKIM</b> e <b>DMARC</b> em <b>Authentication-Results</b>.',
-        'Na captura de pacotes (<b>Wireshark</b>, <b>tcpdump</b>): <b>beaconing</b> é contato com o C2 em intervalo regular; nomes DNS longos e aleatórios sugerem <b>túnel DNS</b>; volume de saída fora do padrão sugere exfiltração.',
-        'Arquivo suspeito: calcule o <b>hash</b> e consulte reputação, leia as <b>strings</b> e execute numa <b>sandbox</b> para ver o comportamento (processos, rede, persistência) sem risco.'
+        'Os eventos do Windows que mais caem na prova são <b>4624</b> (logon com sucesso), <b>4625</b> (falha de logon), <b>4688</b> (processo criado), <b>4720</b> (conta criada), <b>4740</b> (conta bloqueada), <b>7045</b> (serviço instalado) e <b>1102</b> (log de auditoria apagado).',
+        'No Linux, os logins ficam em <code>/var/log/auth.log</code> (ou em <code>/var/log/secure</code>, dependendo da distribuição), e as requisições ficam nos logs de acesso do servidor web. Para analisar, o <b>grep</b> com <b>regex</b> (expressões regulares) encontra padrões, o <b>jq</b> lê arquivos JSON, e <b>Python</b>, <b>PowerShell</b> e <b>bash</b> servem para automatizar.',
+        'Para analisar o cabeçalho de um e-mail, leia as linhas <b>Received</b> de baixo para cima e compare os campos <b>From</b>, <b>Reply-To</b> e <b>Return-Path</b>. Depois, veja no campo <b>Authentication-Results</b> se a mensagem passou nas verificações <b>SPF</b>, <b>DKIM</b> e <b>DMARC</b>, que confirmam a autenticidade do remetente.',
+        'Na captura de pacotes, com ferramentas como <b>Wireshark</b> e <b>tcpdump</b>, o <b>beaconing</b> aparece como contato com o servidor de comando e controle (C2) em intervalos regulares. Nomes de DNS longos e aleatórios sugerem um <b>túnel DNS</b>, e um volume de saída fora do padrão sugere exfiltração de dados.',
+        'Diante de um arquivo suspeito, calcule o <b>hash</b> e consulte a reputação dele, leia as <b>strings</b> (os textos legíveis dentro do arquivo) e execute-o numa <b>sandbox</b>. Assim você vê o comportamento dele, como processos, conexões de rede e persistência, sem correr risco.'
       ],
       terms: ['Triagem', 'Falso positivo', 'Evento 4624', 'Evento 4625', 'Evento 4688', 'Evento 7045', 'auth.log', 'grep', 'Regex', 'jq', 'Cabeçalho de e-mail', 'Received', 'Return-Path', 'Authentication-Results', 'Wireshark', 'tcpdump', 'Filtro de exibição', 'Beaconing', 'Túnel DNS', 'Hash', 'strings', 'Sandbox', 'Script', 'SOAR']
     },

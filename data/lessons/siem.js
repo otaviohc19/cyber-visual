@@ -55,11 +55,11 @@
 
     exam: {
       items: [
-        'Fontes que caem: firewall, IDS/IPS, sistema operacional (eventos de segurança), aplicações, endpoints (EDR), autenticação, DNS, rede (NetFlow), metadados e captura de pacotes.',
-        '<b>SIEM</b>: agrega, normaliza, <b>correlaciona</b> e alerta. Depende de horário sincronizado (<b>NTP</b>) para montar a linha do tempo.',
-        'Coleta <b>com agente</b> (programa instalado no sistema) ou <b>sem agente</b> (syslog, API). <b>SNMP traps</b> avisam eventos de equipamentos de rede.',
-        'Resposta a alertas: triagem, <b>ajuste</b> de regras contra falsos positivos, quarentena e <b>validação</b> da correção. <b>SOAR</b> automatiza com playbooks.',
-        '<b>NetFlow</b>: quem falou com quem e quanto (metadados). <b>Captura de pacotes</b>: o conteúdo completo. Para servir de evidência, logs precisam de retenção e integridade.'
+        'As fontes de log que caem são firewall, IDS e IPS (sistemas de detecção e de prevenção de intrusão), eventos de segurança do sistema operacional, aplicações, endpoints (pelo EDR), autenticação, DNS, rede (NetFlow), metadados e captura de pacotes.',
+        'O <b>SIEM</b> (gerenciamento de informações e eventos de segurança) agrega, normaliza e <b>correlaciona</b> os logs e gera alertas. Ele depende de horário sincronizado por <b>NTP</b> para montar a linha do tempo corretamente.',
+        'A coleta pode ser <b>com agente</b>, um programa instalado no sistema, ou <b>sem agente</b>, via syslog ou API. As <b>SNMP traps</b> são avisos que os equipamentos de rede enviam quando algo acontece.',
+        'Na resposta a alertas, você faz a triagem, o <b>ajuste</b> das regras contra falsos positivos, a quarentena e a <b>validação</b> da correção. O <b>SOAR</b> (orquestração, automação e resposta de segurança) automatiza essas etapas com playbooks.',
+        'O <b>NetFlow</b> mostra quem falou com quem e quanto, ou seja, só os metadados, enquanto a <b>captura de pacotes</b> guarda o conteúdo completo. Para servirem de evidência, os logs precisam de retenção e de integridade garantida.'
       ],
       terms: ['Log', 'Syslog', 'Agente', 'Normalização', 'NTP', 'SIEM', 'Correlação', 'Falso positivo', 'Falso negativo', 'Alert fatigue', 'Ajuste de regras', 'SOAR', 'Playbook', 'NetFlow', 'Captura de pacotes', 'Metadados', 'Retenção']
     },

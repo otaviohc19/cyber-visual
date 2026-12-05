@@ -48,11 +48,11 @@
 
     exam: {
       items: [
-        'Por canal: <b>phishing</b> (e-mail em massa), <b>spear phishing</b> (alvo escolhido), <b>whaling</b> (executivos), <b>vishing</b> (voz) e <b>smishing</b> (SMS).',
-        '<b>Pretexting</b> é inventar um cenário crível para justificar o pedido. <b>Impersonation</b> é se passar por alguém. <b>BEC</b> é e-mail corporativo falso ou invadido pedindo pagamento.',
-        '<b>Watering hole</b>: contaminar um site que as vítimas visitam. <b>Typosquatting</b>: domínio com erro de digitação. <b>Brand impersonation</b>: imitar uma marca conhecida.',
-        'Gatilhos de influência: <b>autoridade</b>, <b>urgência</b>, <b>intimidação</b>, <b>escassez</b>, <b>prova social</b> (consenso), <b>familiaridade</b> e <b>confiança</b>.',
-        'Defesas que mais caem: verificar por <b>outro canal</b>, <b>dupla aprovação</b> e <b>separação de funções</b> (quem pede o pagamento não é quem aprova), treinamento com simulações e um jeito fácil de <b>reportar</b>.'
+        'Os golpes mudam de nome conforme o canal. O <b>phishing</b> é o e-mail em massa, o <b>spear phishing</b> mira um alvo escolhido e o <b>whaling</b> mira executivos. O <b>vishing</b> usa ligações de voz, e o <b>smishing</b> usa SMS.',
+        'O <b>pretexting</b> é inventar um cenário crível para justificar o pedido, e a <b>impersonation</b> é se passar por outra pessoa. O <b>BEC</b> (comprometimento de e-mail corporativo) é um e-mail corporativo falso ou invadido que pede um pagamento.',
+        'No <b>watering hole</b>, o atacante contamina um site que as vítimas costumam visitar. No <b>typosquatting</b>, ele registra um domínio com erro de digitação, e na <b>brand impersonation</b> ele imita uma marca conhecida.',
+        'Os gatilhos de influência que o golpista usa são <b>autoridade</b>, <b>urgência</b>, <b>intimidação</b>, <b>escassez</b>, <b>prova social</b> (também chamada de consenso), <b>familiaridade</b> e <b>confiança</b>.',
+        'As defesas que mais caem são verificar o pedido por <b>outro canal</b>, exigir <b>dupla aprovação</b> e aplicar <b>separação de funções</b>, para que quem pede o pagamento não seja quem aprova. Treinamento com simulações e um jeito fácil de <b>reportar</b> suspeitas completam a lista.'
       ],
       terms: ['OSINT', 'Pretexting', 'Impersonation', 'BEC', 'Whaling', 'Vishing', 'Smishing', 'Deepfake', 'Typosquatting', 'Watering hole', 'Autoridade', 'Urgência', 'Verificação fora de banda', 'Separação de funções']
     },

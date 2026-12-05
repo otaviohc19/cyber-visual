@@ -73,6 +73,9 @@
     const fix = n => { if (n.t === 'd') Object.values(n.ch).forEach(fix); else if (n.c.includes('{{sha256:')) n.c = n.c.replace(/\{\{sha256:([^}]+)\}\}/g, (m, p) => { const x = this.node(p); return x ? sha256(x.c) : m; }); };
     fix(this.root);
     this.cwd = cfg.cwd || this.users[this.user].home;
+    /* extensões (ex.: js/netcap.js) preparam o próprio estado; os comandos delas ficam em Shell.prototype.c_<nome>
+       e só existem nesta máquina se a extensão os puser em this.cmds (nome → ajuda, usado também pelo Tab) */
+    Shell.plugins.forEach(f => f.call(this, cfg));
   }
   const P = Shell.prototype;
 
@@ -257,7 +260,7 @@
     const f = this['c_' + cmd];
     if (cmd === 'll') return this.c_ls(['-l'].concat(a), stdin, tty);
     if (cmd === 'more') return this.c_cat(a, stdin, tty);
-    if (!f || !HELP[cmd]) return { e: `${cmd}: command not found`, c: 127 };
+    if (!f || !(HELP[cmd] || (this.cmds && this.cmds[cmd]))) return { e: `${cmd}: command not found`, c: 127 };
     try { return f.call(this, a, stdin, tty); } catch (e) { return { e: cmd + ': ' + e.message, c: 1 }; }
   };
   /* Separa opções curtas (-la → l, a) dos argumentos. */
@@ -297,11 +300,13 @@
   const bre = p => p.replace(/\\([|+?(){}])/g, '\u0000$1').replace(/([|+?(){}])/g, '\\$1').replace(/\u0000\\?/g, '');
 
   P.c_help = function () {
-    return { o: 'Comandos deste terminal simulado:\n' + Object.keys(HELP).map(k => '  ' + pad(k, 9) + HELP[k]).join('\n') + '\n\nDica: ↑ e ↓ repetem comandos; Tab completa nomes; | liga um comando no outro.', c: 0 };
+    const H = Object.assign({}, HELP, this.cmds);
+    return { o: 'Comandos deste terminal simulado:\n' + Object.keys(H).map(k => '  ' + pad(k, 9) + H[k]).join('\n') + '\n\nDica: ↑ e ↓ repetem comandos; Tab completa nomes; | liga um comando no outro.', c: 0 };
   };
   P.c_man = function (a) {
     if (!a[0]) return { e: 'What manual page do you want?', c: 1 };
-    return HELP[a[0]] ? { o: `${a[0]}: ${HELP[a[0]]}`, c: 0 } : { e: `No manual entry for ${a[0]}`, c: 16 };
+    const h = HELP[a[0]] || (this.cmds && this.cmds[a[0]]);
+    return h ? { o: `${a[0]}: ${h}`, c: 0 } : { e: `No manual entry for ${a[0]}`, c: 16 };
   };
   P.c_clear = function () { return { o: '', c: 0, clear: true }; };
   P.c_pwd = function () { return { o: this.cwd, c: 0 }; };
@@ -1018,6 +1023,8 @@
   P.c_last = function () { return { o: (this.cfg.last || 'wtmp begins Mon Nov  2 00:00:01 2026').replace(/\n$/, ''), c: 0 }; };
 
   Shell.HELP = HELP;
+  Shell.plugins = [];
+  Shell.opts = opts;
   Shell.sha256 = sha256;
   Shell.strip = strip;
   G.CVShell = Shell;

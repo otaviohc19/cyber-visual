@@ -54,11 +54,11 @@
 
     exam: {
       items: [
-        '<b>Stateless</b> (filtro de pacotes): avalia cada pacote sozinho, por IP e porta. <b>Stateful</b>: lembra as conexões e libera as respostas automaticamente.',
-        '<b>NGFW</b>: firewall que enxerga a camada 7 (aplicação, usuário, URL) e pode inspecionar TLS. <b>UTM</b>: vários recursos de segurança num só equipamento. <b>WAF</b>: protege aplicações web.',
-        '<b>IDS</b> detecta e alerta, fora do caminho (via SPAN ou TAP). <b>IPS</b> fica <b>em linha</b> e bloqueia. Ambos usam <b>assinaturas</b> (ataques conhecidos) e <b>anomalia/comportamento</b> (desvios do normal).',
-        '<b>Fail-open</b>: se o equipamento falhar, o tráfego passa (prioriza disponibilidade). <b>Fail-closed</b>: se falhar, tudo para (prioriza segurança).',
-        '<b>Proxy de saída</b> (forward): filtra e registra a navegação dos usuários. <b>Proxy reverso</b>: fica na frente dos servidores, com TLS, WAF e balanceamento de carga.'
+        'O firewall <b>stateless</b> (filtro de pacotes) avalia cada pacote isoladamente, só por IP e porta. O <b>stateful</b> lembra as conexões abertas e libera as respostas automaticamente.',
+        'O <b>NGFW</b> (firewall de próxima geração) enxerga a camada 7, ou seja, aplicação, usuário e URL, e pode inspecionar tráfego TLS. O <b>UTM</b> (gerenciamento unificado de ameaças) junta vários recursos de segurança num só equipamento, e o <b>WAF</b> (firewall de aplicação web) protege aplicações web.',
+        'O <b>IDS</b> (sistema de detecção de intrusão) detecta e alerta, fora do caminho do tráfego, recebendo uma cópia dele por porta SPAN ou TAP. O <b>IPS</b> (sistema de prevenção de intrusão) fica <b>em linha</b> e bloqueia. Os dois detectam por <b>assinaturas</b> (ataques conhecidos) e por <b>anomalia ou comportamento</b> (desvios do normal).',
+        'No modo <b>fail-open</b>, se o equipamento falhar, o tráfego continua passando, o que prioriza a disponibilidade. No <b>fail-closed</b>, se ele falhar, todo o tráfego para, o que prioriza a segurança.',
+        'O <b>proxy de saída</b> (<i>forward proxy</i>) filtra e registra a navegação dos usuários. O <b>proxy reverso</b> fica na frente dos servidores e pode cuidar de TLS, WAF e balanceamento de carga.'
       ],
       terms: ['ACL', 'Negação implícita', 'Stateless', 'Stateful', 'NGFW', 'UTM', 'WAF', 'Inspeção TLS', 'IDS', 'IPS', 'Assinatura', 'Anomalia', 'Falso positivo', 'SPAN / TAP', 'Fail-open / fail-closed', 'Proxy de saída', 'Proxy reverso']
     },

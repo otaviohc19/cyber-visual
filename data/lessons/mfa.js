@@ -53,11 +53,11 @@
 
     exam: {
       items: [
-        '<b>AAA</b>: <b>autenticação</b> (provar quem é), <b>autorização</b> (o que pode fazer) e <b>accounting</b> (registro do que fez). A <b>identificação</b> (dizer quem é) vem antes.',
-        'Fatores: algo que você <b>sabe</b>, <b>tem</b> ou <b>é</b> (biometria), além de <b>onde está</b>. Dois itens do mesmo tipo, como senha + PIN, não formam MFA.',
-        'SMS é o segundo fator mais fraco (SIM swap). TOTP e push não resistem a phishing em tempo real. <b>FIDO2 / passkeys</b> resistem, porque a chave confere o site.',
-        '<b>SSO</b> usa <b>SAML</b> (XML, comum em empresas) ou <b>OpenID Connect</b> (sobre OAuth 2.0). <b>OAuth</b> serve para <b>autorização delegada</b>. <b>Federação</b> é confiar no provedor de identidade de outra organização.',
-        '<b>PAM</b>: acesso de administrador sob demanda (just-in-time), com cofre, aprovação e gravação. <b>Acesso condicional</b> decide pelo contexto: aparelho, local e risco.'
+        'A sigla <b>AAA</b> reúne <b>autenticação</b> (provar quem você é), <b>autorização</b> (definir o que você pode fazer) e <b>accounting</b> (registrar o que você fez). A <b>identificação</b>, que é dizer quem você é, vem antes de tudo.',
+        'Os fatores de autenticação são algo que você <b>sabe</b>, algo que você <b>tem</b> e algo que você <b>é</b> (biometria), além de <b>onde você está</b>. Dois itens do mesmo tipo, como senha e PIN, não formam MFA (autenticação multifator).',
+        'O SMS é o segundo fator mais fraco, por causa da troca fraudulenta de chip (<i>SIM swap</i>). Códigos TOTP (senha temporária baseada em tempo) e notificações push não resistem a phishing em tempo real. Já as chaves <b>FIDO2</b> e as <b>passkeys</b> resistem, porque a chave confere se o site é o verdadeiro.',
+        'O <b>SSO</b> (login único) usa <b>SAML</b>, baseado em XML e comum em empresas, ou <b>OpenID Connect</b>, que funciona sobre o OAuth 2.0. O <b>OAuth</b> serve para <b>autorização delegada</b>, e a <b>federação</b> é confiar no provedor de identidade de outra organização.',
+        'O <b>PAM</b> (gerenciamento de acesso privilegiado) dá acesso de administrador sob demanda (<i>just-in-time</i>), com cofre de senhas, aprovação e gravação da sessão. O <b>acesso condicional</b> decide com base no contexto: aparelho, local e risco.'
       ],
       terms: ['Identificação', 'Autenticação', 'Autorização', 'Accounting', 'Fatores', 'SIM swap', 'TOTP', 'Push', 'AitM', 'FIDO2 / passkey', 'SSO', 'SAML', 'OpenID Connect', 'OAuth 2.0', 'Federação', 'PAM', 'Just-in-time', 'Acesso condicional']
     },

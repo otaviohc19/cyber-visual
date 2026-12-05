@@ -57,11 +57,12 @@
 
     exam: {
       items: [
-        'Rede no Azure: <b>VNets</b> e sub-redes segmentam; <b>NSGs</b> permitem ou negam tráfego por IP, porta e protocolo. <b>Azure DDoS Protection</b> absorve ataques de volume; <b>Azure Firewall</b> filtra de forma central (com inteligência de ameaças); <b>WAF</b> protege aplicações web (camada 7).',
-        '<b>Azure Bastion</b>: RDP e SSH pelo navegador, sem IP público nas VMs. <b>Azure Key Vault</b>: guarda segredos, chaves e certificados.',
-        '<b>Microsoft Defender for Cloud</b>: <b>CSPM</b> (postura, recomendações, pontuação segura, conformidade com padrões) e proteção de cargas de trabalho (servidores, bancos, armazenamento, contêineres).',
-        '<b>Defender XDR</b>: <b>for Office 365</b> (e-mail e colaboração), <b>for Endpoint</b> (dispositivos), <b>for Identity</b> (sinais do AD local), <b>for Cloud Apps</b> (CASB, apps SaaS), <b>Vulnerability Management</b> e <b>Microsoft Threat Intelligence</b>, unidos no <b>portal do Microsoft Defender</b> em incidentes correlacionados.',
-        '<b>Microsoft Sentinel</b> é <b>SIEM</b> (coleta e correlaciona dados de tudo) e <b>SOAR</b> (responde com playbooks automatizados): conectores de dados, regras de análise, incidentes, caça e automação.'
+        'Na rede do Azure, as <b>VNets</b> (redes virtuais) e as sub-redes fazem a segmentação, e os <b>NSGs</b> (grupos de segurança de rede) permitem ou negam tráfego por IP, porta e protocolo.',
+        'O <b>Azure DDoS Protection</b> absorve ataques de negação de serviço por volume. O <b>Azure Firewall</b> filtra o tráfego de forma central, com inteligência de ameaças, e o <b>WAF</b> (firewall de aplicação web) protege aplicações web na camada 7.',
+        'O <b>Azure Bastion</b> dá acesso RDP e SSH pelo navegador, sem precisar de IP público nas máquinas virtuais. O <b>Azure Key Vault</b> guarda segredos, chaves e certificados.',
+        'O <b>Microsoft Defender for Cloud</b> faz <b>CSPM</b> (gerenciamento da postura de segurança na nuvem), com recomendações, pontuação segura e conformidade com padrões. Ele também protege cargas de trabalho, como servidores, bancos de dados, armazenamento e contêineres.',
+        'O <b>Defender XDR</b> reúne o Defender <b>for Office 365</b> (e-mail e colaboração), <b>for Endpoint</b> (dispositivos), <b>for Identity</b> (sinais do Active Directory local) e <b>for Cloud Apps</b> (um CASB, que controla apps SaaS), além do <b>Vulnerability Management</b> e do <b>Microsoft Threat Intelligence</b>. Tudo isso aparece no <b>portal do Microsoft Defender</b> como incidentes correlacionados.',
+        'O <b>Microsoft Sentinel</b> é um <b>SIEM</b>, que coleta e correlaciona dados de todas as fontes, e um <b>SOAR</b>, que responde com playbooks automatizados. Ele trabalha com conectores de dados, regras de análise, incidentes, caça a ameaças e automação.'
       ],
       terms: ['VNet', 'NSG', 'Azure DDoS Protection', 'Azure Firewall', 'Azure WAF', 'Azure Bastion', 'Azure Key Vault', 'Defender for Cloud', 'CSPM', 'Pontuação segura', 'Proteção de cargas de trabalho', 'Defender XDR', 'Defender for Office 365', 'Defender for Endpoint', 'Defender for Identity', 'Defender for Cloud Apps', 'Defender Vulnerability Management', 'Microsoft Threat Intelligence', 'Portal do Microsoft Defender', 'Microsoft Sentinel', 'SIEM', 'SOAR', 'Playbook', 'KQL']
     },

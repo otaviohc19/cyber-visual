@@ -50,11 +50,11 @@
 
     exam: {
       items: [
-        '<b>Ameaça</b> é quem ou o que pode causar dano; <b>vulnerabilidade</b> é a fraqueza; <b>risco</b> é a chance de a ameaça explorar a vulnerabilidade, vezes o impacto no ativo.',
-        'Contas que caem: <b>SLE = AV × EF</b> e <b>ALE = SLE × ARO</b>. Normalmente com números redondos.',
-        'Tratamentos: <b>mitigar</b> (controles), <b>transferir</b> (seguro, terceirização), <b>evitar</b> (parar a atividade) e <b>aceitar</b> (decisão documentada). Ignorar não é tratamento.',
-        '<b>Risco inerente</b> é antes dos controles; <b>residual</b> é o que sobra depois. O dono do risco decide se o residual cabe no <b>apetite de risco</b>.',
-        'Atores de ameaça: crime organizado, hacktivista, estado-nação, ameaça interna, atacante sem habilidade e shadow IT. Mudam a motivação e os recursos.'
+        'A <b>ameaça</b> é quem ou o que pode causar dano, e a <b>vulnerabilidade</b> é a fraqueza. O <b>risco</b> é a chance de a ameaça explorar a vulnerabilidade, multiplicada pelo impacto no ativo.',
+        'As contas que caem são <b>SLE = AV × EF</b> e <b>ALE = SLE × ARO</b>. A SLE é a perda esperada em uma ocorrência, o AV é o valor do ativo e o EF é o fator de exposição, ou seja, a fração do valor que se perde. A ALE é a perda anual esperada, e a ARO é quantas vezes por ano o evento acontece, normalmente com números redondos.',
+        'Há quatro formas de tratar um risco: <b>mitigar</b> (com controles), <b>transferir</b> (com seguro ou terceirização), <b>evitar</b> (parando a atividade) e <b>aceitar</b> (com uma decisão documentada). Ignorar o risco não é tratamento.',
+        'O <b>risco inerente</b> é o risco antes dos controles, e o <b>risco residual</b> é o que sobra depois deles. O dono do risco decide se o residual cabe no <b>apetite de risco</b> da empresa.',
+        'Os atores de ameaça que caem são crime organizado, hacktivista, estado-nação, ameaça interna, atacante sem habilidade e shadow IT (tecnologia usada sem aprovação da empresa). O que muda entre eles é a motivação e os recursos.'
       ],
       terms: ['Ativo', 'Ameaça', 'Vulnerabilidade', 'Exploit', 'Risco', 'Probabilidade × impacto', 'CVSS', 'SLE / ARO / ALE', 'Mitigar', 'Transferir', 'Evitar', 'Aceitar', 'Risco residual', 'Apetite de risco', 'Registro de riscos']
     },

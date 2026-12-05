@@ -56,12 +56,13 @@
 
     exam: {
       items: [
-        'Modelos: <b>IaaS</b> (você cuida do sistema operacional para cima), <b>PaaS</b> (do app e dos dados), <b>SaaS</b> (das contas e dos dados). <b>Dados e acessos são sempre do cliente</b>.',
-        '<b>Responsabilidade compartilhada</b>: o provedor protege <i>a</i> nuvem; o cliente protege o que coloca <i>nela</i>. Erro de configuração é a principal causa de vazamento em nuvem.',
-        '<b>IaC</b> (infraestrutura como código) e <b>CSPM</b> evitam e detectam configurações erradas. <b>CASB</b> dá visibilidade e controle sobre o uso de SaaS.',
-        '<b>Zero trust</b>: verificar sempre, menor privilégio por sessão, assumir que já houve violação. Plano de controle: <b>Policy Engine</b> e <b>Policy Administrator</b>. Plano de dados: <b>Policy Enforcement Point</b>.',
-        '<b>ZTNA</b> libera aplicações específicas, não a rede inteira como a VPN tradicional. <b>SASE</b> entrega rede e segurança (ZTNA, SWG, CASB, firewall) a partir da nuvem.',
-        'Modelos de implantação: nuvem <b>pública</b>, <b>privada</b>, <b>híbrida</b> e <b>comunitária</b>; <b>multicloud</b> usa mais de um provedor. <b>Serverless</b>: funções sem servidor para administrar. <b>Microsserviços</b>: a aplicação dividida em partes pequenas. <b>Soberania de dados</b>: os dados seguem as leis do país onde estão. <b>SSE</b> é a parte de segurança do SASE.'
+        'No <b>IaaS</b> (infraestrutura como serviço), você cuida do sistema operacional para cima. No <b>PaaS</b> (plataforma como serviço), cuida do app e dos dados, e no <b>SaaS</b> (software como serviço), cuida das contas e dos dados. Em todos eles, <b>dados e acessos são sempre responsabilidade do cliente</b>.',
+        'Na <b>responsabilidade compartilhada</b>, o provedor protege <i>a</i> nuvem, e o cliente protege o que coloca <i>nela</i>. Erro de configuração é a principal causa de vazamento em nuvem.',
+        'A <b>IaC</b> (infraestrutura como código) e o <b>CSPM</b> (gerenciamento da postura de segurança na nuvem) evitam e detectam configurações erradas. O <b>CASB</b> (agente de segurança de acesso à nuvem) dá visibilidade e controle sobre o uso de aplicativos SaaS.',
+        'O <b>zero trust</b> segue três ideias: verificar sempre, dar o menor privilégio a cada sessão e assumir que já houve violação. No plano de controle ficam o <b>Policy Engine</b> e o <b>Policy Administrator</b>, e no plano de dados fica o <b>Policy Enforcement Point</b>.',
+        'O <b>ZTNA</b> (acesso à rede com zero trust) libera aplicações específicas, e não a rede inteira como a VPN tradicional. O <b>SASE</b> (borda de serviço de acesso seguro) entrega rede e segurança a partir da nuvem, incluindo ZTNA, SWG (gateway web seguro), CASB e firewall.',
+        'Os modelos de implantação são nuvem <b>pública</b>, <b>privada</b>, <b>híbrida</b> e <b>comunitária</b>, e o <b>multicloud</b> usa mais de um provedor. No <b>serverless</b>, você roda funções sem ter servidor para administrar, e nos <b>microsserviços</b> a aplicação é dividida em partes pequenas.',
+        'A <b>soberania de dados</b> diz que os dados seguem as leis do país onde estão. O <b>SSE</b> (borda de serviço de segurança) é a parte de segurança do SASE.'
       ],
       terms: ['IaaS', 'PaaS', 'SaaS', 'Responsabilidade compartilhada', 'Erro de configuração', 'IaC', 'CSPM', 'CASB', 'Confiança implícita', 'Zero trust', 'Identidade adaptativa', 'Policy Engine', 'Policy Administrator', 'Policy Enforcement Point', 'ZTNA', 'SASE', 'Nuvem pública', 'Nuvem privada', 'Nuvem híbrida', 'Nuvem comunitária', 'Multicloud', 'Serverless', 'Microsserviços', 'Soberania de dados', 'SSE']
     },

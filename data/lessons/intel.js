@@ -58,11 +58,13 @@
 
     exam: {
       items: [
-        'Níveis de inteligência: <b>estratégica</b> (tendências, para a diretoria), <b>operacional</b> (campanhas e grupos), <b>tática</b> (TTPs, para defensores) e <b>técnica</b> (indicadores como IP e hash). Fontes: <b>abertas</b> (OSINT), <b>comerciais</b>, <b>comunidades</b> como os ISACs e governo.',
-        '<b>Pirâmide da Dor</b>: do mais fácil ao mais difícil para o atacante trocar: hash, IP, domínio, artefatos de rede e de host, ferramentas e <b>TTPs</b>. Detectar comportamento (TTP) dói mais no atacante do que bloquear um hash.',
-        'Inteligência boa é <b>oportuna</b>, <b>relevante</b> e <b>precisa</b>, com nível de <b>confiança</b> declarado. <b>STIX</b> é o formato para descrever ameaças; <b>TAXII</b> é o transporte para trocá-las.',
-        '<b>Threat hunting</b>: busca proativa, guiada por <b>hipótese</b> (por exemplo, uma técnica do <b>MITRE ATT&CK</b>), sem esperar alerta. O que a caça encontra vira <b>regra de detecção</b>; regras barulhentas passam por <b>ajuste</b> (tuning).',
-        'Relatórios: <b>executivo</b> (risco, impacto, decisão) × <b>técnico</b> (evidências, passos). Métricas como <b>MTTD</b> e <b>MTTR</b>. <b>Inibidores de correção</b>: sistemas legados, interrupção do negócio, contratos e SLAs, falta de dono ou de orçamento.'
+        'A inteligência de ameaças tem quatro níveis: <b>estratégica</b> (tendências, para a diretoria), <b>operacional</b> (campanhas e grupos), <b>tática</b> (TTPs, ou seja, táticas, técnicas e procedimentos, para os defensores) e <b>técnica</b> (indicadores como IP e hash).',
+        'As fontes de inteligência podem ser <b>abertas</b> (OSINT, inteligência de fontes abertas), <b>comerciais</b>, <b>comunidades</b> como os ISACs (centros de compartilhamento de informações de cada setor) e o governo.',
+        'A <b>Pirâmide da Dor</b> ordena os indicadores do mais fácil ao mais difícil de o atacante trocar: hash, IP, domínio, artefatos de rede e de host, ferramentas e, no topo, <b>TTPs</b> (táticas, técnicas e procedimentos). Por isso, detectar o comportamento do atacante dói mais nele do que bloquear um hash.',
+        'Uma inteligência boa é <b>oportuna</b>, <b>relevante</b> e <b>precisa</b>, e declara o seu nível de <b>confiança</b>. O <b>STIX</b> é o formato usado para descrever ameaças, e o <b>TAXII</b> é o meio de transporte usado para trocá-las.',
+        'O <b>threat hunting</b> (caça a ameaças) é uma busca proativa, guiada por uma <b>hipótese</b>, como uma técnica do <b>MITRE ATT&CK</b>, sem esperar por um alerta. O que a caça encontra vira <b>regra de detecção</b>, e as regras que geram alertas demais passam por <b>ajuste</b> (<i>tuning</i>).',
+        'O relatório <b>executivo</b> fala de risco, impacto e decisão, enquanto o relatório <b>técnico</b> traz evidências e passos. As métricas mais comuns são o <b>MTTD</b> (tempo médio para detectar) e o <b>MTTR</b> (tempo médio para responder).',
+        'Os <b>inibidores de correção</b> são o que atrasa um conserto: sistemas legados, risco de interromper o negócio, contratos e SLAs (acordos de nível de serviço) e falta de dono ou de orçamento.'
       ],
       terms: ['Inteligência estratégica', 'Inteligência operacional', 'Inteligência tática', 'Inteligência técnica', 'OSINT', 'ISAC', 'TTP', 'IoC', 'Pirâmide da Dor', 'STIX', 'TAXII', 'Confiança', 'Threat hunting', 'Hipótese', 'MITRE ATT&CK', 'Ajuste de alertas', 'Linha de base', 'MTTD', 'MTTR', 'Relatório executivo', 'Inibidores de correção']
     },

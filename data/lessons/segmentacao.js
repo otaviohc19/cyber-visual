@@ -64,11 +64,11 @@
 
     exam: {
       items: [
-        '<b>Segmentação</b> divide a rede em zonas com regras entre elas. Reduz a <b>superfície de ataque</b> e o <b>movimento lateral</b>.',
-        '<b>VLAN</b>: segmentação lógica feita no switch. O tráfego entre VLANs passa por um roteador ou firewall com regras.',
-        '<b>DMZ</b>, também chamada de <b>screened subnet</b>: zona para o que fica exposto à internet, separada da rede interna.',
-        '<b>Jump server</b> (bastion): ponto único e controlado para administrar zonas sensíveis. <b>Air gap</b>: isolamento físico total, sem conexão nenhuma.',
-        '<b>Microssegmentação</b>: regras por servidor ou carga de trabalho, controlando o tráfego <b>leste-oeste</b> (entre servidores). Comum com SDN e na nuvem.'
+        'A <b>segmentação</b> divide a rede em zonas, com regras controlando o tráfego entre elas. Ela reduz a <b>superfície de ataque</b> e dificulta o <b>movimento lateral</b> do invasor.',
+        'A <b>VLAN</b> (rede local virtual) é uma segmentação lógica feita no switch. O tráfego entre VLANs passa por um roteador ou firewall com regras.',
+        'A <b>DMZ</b>, também chamada de <b>screened subnet</b>, é a zona onde ficam os serviços expostos à internet, separada da rede interna.',
+        'O <b>jump server</b> (ou bastion) é um ponto único e controlado de onde você administra as zonas sensíveis. O <b>air gap</b> é o isolamento físico total, sem nenhuma conexão.',
+        'A <b>microssegmentação</b> aplica regras por servidor ou por carga de trabalho e controla o tráfego <b>leste-oeste</b>, que é o tráfego entre servidores. Ela é comum com SDN (redes definidas por software) e na nuvem.'
       ],
       terms: ['Rede plana', 'Segmentação', 'VLAN', 'DMZ / screened subnet', 'Zona de confiança', 'Superfície de ataque', 'Movimento lateral', 'Raio de impacto', 'Jump server', 'Air gap', 'Microssegmentação', 'Tráfego leste-oeste', 'SDN', 'IoT', 'OT / ICS']
     },

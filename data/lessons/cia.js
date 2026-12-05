@@ -51,11 +51,12 @@
 
     exam: {
       items: [
-        'Associe controle a pilar: <b>criptografia</b> → confidencialidade; <b>hash</b> → integridade; <b>redundância e backup</b> → disponibilidade; <b>assinatura digital</b> → integridade, autenticidade e não-repúdio.',
-        'Hash não é cifragem: é de <b>mão única</b>. Não existe “decifrar” um hash.',
-        'Assinatura digital: assina com a <b>chave privada</b> do remetente e verifica com a <b>chave pública</b> dele. Para sigilo é o contrário: cifra com a chave pública do destinatário.',
-        '<b>AAA</b> costuma aparecer junto: Authentication, Authorization e Accounting. Logs confiáveis (accounting) também sustentam o não-repúdio.',
-        'Domínio principal: <b>1.0</b>. DDoS e ataques on-path voltam no <b>2.0</b>; alta disponibilidade e redundância, no <b>3.0</b>.'
+        'Saiba qual controle protege qual pilar. A <b>criptografia</b> protege a confidencialidade, o <b>hash</b> protege a integridade, e <b>redundância e backup</b> protegem a disponibilidade.',
+        'A <b>assinatura digital</b> garante três coisas ao mesmo tempo: integridade, autenticidade e não-repúdio.',
+        'Hash não é cifragem: ele é de <b>mão única</b>. Por isso não existe “decifrar” um hash.',
+        'Na assinatura digital, o remetente assina com a própria <b>chave privada</b>, e qualquer pessoa verifica com a <b>chave pública</b> dele. Para garantir sigilo, é o contrário: você cifra com a chave pública do destinatário.',
+        'A sigla <b>AAA</b> costuma aparecer junto com este assunto: autenticação (provar quem você é), autorização (definir o que você pode fazer) e registro (<i>accounting</i>, guardar o que você fez). Logs confiáveis, que são a parte do registro, também sustentam o não-repúdio.',
+        'Este assunto cai principalmente no domínio <b>1.0</b> da prova. Os ataques de negação de serviço distribuída (DDoS) e os ataques no caminho (<i>on-path</i>) voltam no domínio <b>2.0</b>, e alta disponibilidade e redundância voltam no domínio <b>3.0</b>.'
       ],
       terms: ['Tríade CIA', 'Confidencialidade', 'Integridade', 'Disponibilidade', 'Não-repúdio', 'TLS', 'HSTS', 'SHA-256', 'Assinatura digital', 'Chave pública / privada', 'Certificado', 'DDoS', 'Balanceador de carga', 'Alta disponibilidade']
     },

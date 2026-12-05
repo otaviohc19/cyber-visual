@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { generate } from './seo.mjs';
+import { makePcaps } from './pcap.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
@@ -41,7 +42,7 @@ fs.mkdirSync(path.join(OUT, 'c'));
 const chunk = (name, body) => { const f = `c/${name}.${hash(body)}.js`; fs.writeFileSync(path.join(OUT, f), body); return f; };
 const isLes = f => f.startsWith('data/lessons/'), isQuiz = f => f.startsWith('data/quiz/'), isCard = f => f.startsWith('data/cards/');
 /* labs: os terminais simulados e os dados dos labs vão num arquivo só, baixado ao abrir a aba Labs */
-const LAB_ENGINES = ['js/shell.js', 'js/pwsh.js', 'js/kql.js'];
+const LAB_ENGINES = ['js/shell.js', 'js/netcap.js', 'js/pwsh.js', 'js/kql.js'];
 const isLab = f => f.startsWith('data/labs/') || LAB_ENGINES.includes(f);
 const chunks = { les: {} };
 files.filter(isLes).forEach(f => { const id = path.basename(f, '.js'); if (id !== HERO) chunks.les[id] = chunk('l-' + id, read(f)); });
@@ -123,7 +124,14 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
 
 /sw.js
   Cache-Control: no-cache
+
+/pcap/*
+  Content-Type: application/vnd.tcpdump.pcap
+  Content-Disposition: attachment
 `);
+
+/* Arquivos .pcap dos labs de captura de tráfego (dist/pcap/), gerados dos mesmos dados do terminal simulado. */
+const pcaps = makePcaps(path.join(OUT, 'pcap'));
 
 /* Páginas para buscadores: uma por lição e por lab, e o sitemap com todas (scripts/seo.mjs). */
 const seo = generate({ OUT, W, hash });
@@ -135,4 +143,4 @@ const sw = read('scripts/sw.js').replace('__VERSION__', hash(pre.join() + html))
 fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
 
 const count = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);
-console.log(`✓ dist/ pronta: ${count(OUT)} arquivos (${seo.lessons} páginas de lição e ${seo.labs} de lab para buscadores).`);
+console.log(`✓ dist/ pronta: ${count(OUT)} arquivos (${seo.lessons} páginas de lição e ${seo.labs} de lab para buscadores; ${pcaps.length} capturas .pcap).`);

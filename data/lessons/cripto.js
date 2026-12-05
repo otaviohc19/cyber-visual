@@ -46,12 +46,14 @@
 
     exam: {
       items: [
-        '<b>Simétrica</b>: a mesma chave cifra e decifra; é rápida; o problema é entregar a chave. Exemplos: <b>AES</b>, ChaCha20. DES e 3DES são obsoletos.',
-        '<b>Assimétrica</b>: par de chaves pública e privada; é lenta; resolve a distribuição. Exemplos: <b>RSA</b>, <b>ECC</b>; <b>Diffie-Hellman</b> serve para combinar uma chave.',
-        'Para <b>sigilo</b>, cifre com a chave <b>pública do destinatário</b>. Para <b>assinatura</b>, assine com a chave <b>privada do remetente</b>.',
-        '<b>Hash</b> é de mão única e tem tamanho fixo. SHA-256 é seguro; <b>MD5</b> e <b>SHA-1</b> têm colisões conhecidas. Senhas: <b>sal</b> + <b>alongamento</b> (bcrypt, PBKDF2, Argon2).',
-        'Onde guardar chaves: <b>TPM</b> (chip no computador), <b>HSM</b> (equipamento dedicado), <b>KMS</b> (serviço de nuvem) e enclave seguro.',
-        '<b>Criptografia pós-quântica</b> (resistente a computação quântica): um computador quântico grande quebraria RSA e curvas elípticas. O NIST padronizou substitutos em 2024: <b>ML-KEM</b> (troca de chaves), <b>ML-DSA</b> e <b>SLH-DSA</b> (assinaturas). Para a simétrica, basta chave maior (AES-256). O risco já existe hoje: <b>“colete agora, decifre depois”</b>.'
+        'Na criptografia <b>simétrica</b>, a mesma chave cifra e decifra. Ela é rápida, mas o problema é entregar a chave à outra parte com segurança. Os exemplos atuais são <b>AES</b> e ChaCha20, enquanto DES e 3DES já são obsoletos.',
+        'Na criptografia <b>assimétrica</b>, existe um par de chaves, uma pública e uma privada. Ela é lenta, mas resolve o problema de distribuir a chave. Os exemplos são <b>RSA</b> e <b>ECC</b> (criptografia de curvas elípticas), e o <b>Diffie-Hellman</b> serve para duas partes combinarem uma chave em comum.',
+        'Para garantir <b>sigilo</b>, cifre com a chave <b>pública do destinatário</b>. Para <b>assinar</b>, use a chave <b>privada do remetente</b>.',
+        'O <b>hash</b> é de mão única e sempre tem tamanho fixo. O SHA-256 é considerado seguro, enquanto o <b>MD5</b> e o <b>SHA-1</b> têm colisões conhecidas, ou seja, duas entradas diferentes que geram o mesmo hash.',
+        'Para guardar senhas, use hash com <b>sal</b> (um valor aleatório diferente para cada senha) e <b>alongamento</b> (deixar o cálculo propositalmente lento), como fazem o bcrypt, o PBKDF2 e o Argon2.',
+        'As chaves podem ficar guardadas no <b>TPM</b> (módulo de plataforma confiável, um chip no próprio computador), num <b>HSM</b> (módulo de segurança de hardware, um equipamento dedicado), num <b>KMS</b> (serviço de gerenciamento de chaves na nuvem) ou num enclave seguro.',
+        'A <b>criptografia pós-quântica</b> resiste a computadores quânticos, que, se forem grandes o bastante, quebrariam RSA e curvas elípticas. Em 2024, o NIST (instituto de padrões dos Estados Unidos) padronizou os substitutos: <b>ML-KEM</b> para troca de chaves, e <b>ML-DSA</b> e <b>SLH-DSA</b> para assinaturas.',
+        'Na criptografia simétrica, basta usar uma chave maior, como no AES-256. O risco quântico já existe hoje por causa do <b>“colete agora, decifre depois”</b>: o atacante guarda dados cifrados agora para decifrá-los quando tiver um computador quântico.'
       ],
       terms: ['Texto claro', 'Texto cifrado', 'AES', 'RSA', 'ECC', 'Diffie-Hellman', 'ECDHE', 'Chave de sessão', 'Forward secrecy', 'Hash', 'Sal', 'Key stretching', 'Rainbow table', 'FDE', 'TPM', 'HSM', 'Pós-quântica', 'ML-KEM', 'ML-DSA', 'Colete agora, decifre depois']
     },

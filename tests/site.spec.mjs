@@ -190,3 +190,23 @@ test('lição mostra o lab para praticar', async ({ page }) => {
   await page.locator('#exam .exl').first().click();
   await expect(page.locator('#ltIn')).toBeVisible();
 });
+
+test('labs de captura: Tab completa tcpdump e o .pcap para baixar é um pcap válido', async ({ page, request }) => {
+  await page.goto('/#lab-net-sniffing');
+  const inp = page.locator('#ltIn');
+  await inp.fill('tcpd'); await inp.press('Tab');
+  expect(await inp.inputValue()).toBe('tcpdump ');
+  await inp.fill('tcpdump -nn -r ~/capturas/cha'); await inp.press('Tab');
+  expect(await inp.inputValue()).toBe('tcpdump -nn -r ~/capturas/chamados-http.pcap ');
+  await inp.press('Enter');
+  await expect(page.locator('.lt-l').last()).toContainText('Flags [S.]');
+  const links = await page.evaluate(async () => { await CVLoad.labs(); return window.LABS.filter(l => l.mod === 'net').flatMap(l => [...l.end.matchAll(/href="(pcap\/[^"]+)"/g)].map(m => m[1])); });
+  expect(links.length).toBeGreaterThanOrEqual(6);
+  for (const href of links) {
+    const r = await request.get('/' + href);
+    expect(r.ok(), href).toBeTruthy();
+    const b = await r.body();
+    expect(b.readUInt32LE(0), href).toBe(0xa1b2c3d4);
+    expect(b.readUInt32LE(20), href).toBe(1);
+  }
+});

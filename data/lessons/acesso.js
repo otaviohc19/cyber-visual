@@ -52,12 +52,12 @@
 
     exam: {
       items: [
-        '<b>DAC</b> (discricionário): o <b>dono</b> do recurso decide quem acessa, como numa pasta compartilhada. <b>MAC</b> (mandatório): o <b>sistema</b> decide por rótulos e níveis, e ninguém muda sozinho.',
-        '<b>RBAC</b>: permissões por <b>cargo</b>/grupo. <b>ABAC</b>: por <b>atributos</b> (departamento, aparelho, local, horário). <b>Baseado em regras</b>: regras fixas, como restrição de horário ou ACL de firewall.',
-        '<b>Menor privilégio</b>: só o necessário, pelo tempo necessário. <b>Separação de funções</b>: uma tarefa crítica dividida entre pessoas diferentes.',
-        '<b>Acúmulo de privilégios</b> (<i>permission creep</i>): a pessoa muda de função e leva os acessos antigos. Combate: <b>revisão periódica</b> e processo de entrada, mudança e saída.',
-        'Contas de serviço e <b>contas órfãs</b> (de quem saiu) são alvos comuns: desative no desligamento e revise as contas sem dono.',
-        '<b>Acesso de emergência</b> (<i>break glass</i>): conta privilegiada guardada em cofre, usada só se o login normal falhar, com alerta a cada uso e senha trocada depois. <b>Just-in-time</b>: o privilégio é concedido na hora e expira sozinho.'
+        'No <b>DAC</b> (controle de acesso discricionário), quem decide quem acessa é o <b>dono</b> do recurso, como acontece numa pasta compartilhada. No <b>MAC</b> (controle de acesso mandatório), quem decide é o <b>sistema</b>, com base em rótulos e níveis, e nenhum usuário consegue mudar isso sozinho.',
+        'No <b>RBAC</b> (controle de acesso baseado em funções), as permissões vêm do <b>cargo</b> ou do grupo da pessoa. No <b>ABAC</b> (baseado em atributos), a decisão usa <b>atributos</b> como departamento, aparelho, local e horário. O controle <b>baseado em regras</b> aplica regras fixas, como uma restrição de horário ou uma ACL (lista de controle de acesso) de firewall.',
+        'O princípio do <b>menor privilégio</b> diz que cada pessoa recebe só o acesso necessário, pelo tempo necessário. A <b>separação de funções</b> divide uma tarefa crítica entre pessoas diferentes, para que ninguém consiga concluí-la sozinho.',
+        'O <b>acúmulo de privilégios</b> (<i>permission creep</i>) acontece quando a pessoa muda de função e continua com os acessos antigos. Você combate isso com <b>revisão periódica</b> dos acessos e com um processo claro de entrada, mudança de função e saída.',
+        'Contas de serviço e <b>contas órfãs</b> (que pertenciam a quem já saiu da empresa) são alvos comuns de ataque. Desative as contas no desligamento e revise com frequência as que estão sem dono.',
+        'O <b>acesso de emergência</b> (<i>break glass</i>) é uma conta privilegiada guardada em cofre, usada só quando o login normal falha. Cada uso gera um alerta, e a senha é trocada depois. No acesso <b>just-in-time</b>, o privilégio é concedido na hora em que é preciso e expira sozinho.'
       ],
       terms: ['Sujeito', 'Objeto', 'ACL', 'DAC', 'MAC', 'RBAC', 'ABAC', 'Baseado em regras', 'Restrição de horário', 'Menor privilégio', 'Separação de funções', 'Permission creep', 'Revisão de acesso', 'Conta órfã', 'Conta de serviço', 'Acesso de emergência', 'Break glass', 'Just-in-time']
     },

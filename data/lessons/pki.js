@@ -52,11 +52,11 @@
 
     exam: {
       items: [
-        'Certificado (padrão <b>X.509</b>) = chave pública + identidade (CN/SAN) + validade, <b>assinado por uma AC</b>.',
-        'Cadeia de confiança: <b>AC raiz</b> (no repositório do sistema, guardada offline) → <b>AC intermediária</b> → certificado do site.',
-        '<b>CSR</b>: pedido com a chave pública e o nome; a chave privada nunca sai do servidor. <b>Autoassinado</b>: assinado pela própria chave, sem uma AC confiável por trás; o navegador alerta. Serve para testes e laboratório.',
-        'Revogação: <b>CRL</b> (lista publicada de tempos em tempos) e <b>OCSP</b> (consulta na hora). Com <b>OCSP stapling</b>, o próprio servidor anexa a resposta.',
-        '<b>Wildcard</b> (<code>*.dominio</code>) cobre subdomínios de um nível; <b>SAN</b> lista vários nomes. <b>Key escrow</b>: cópia da chave guardada com terceiro confiável.'
+        'Um certificado no padrão <b>X.509</b> junta a chave pública, a identidade do dono (nos campos CN, o nome comum, e SAN, os nomes alternativos) e a validade, tudo <b>assinado por uma AC</b> (autoridade certificadora).',
+        'A cadeia de confiança começa na <b>AC raiz</b>, que fica no repositório do sistema e é guardada offline. A raiz assina a <b>AC intermediária</b>, e a intermediária assina o certificado do site.',
+        'O <b>CSR</b> (pedido de assinatura de certificado) leva a chave pública e o nome, e a chave privada nunca sai do servidor. O certificado <b>autoassinado</b> é assinado pela própria chave, sem uma AC confiável por trás, então o navegador mostra um alerta. Ele serve para testes e laboratório.',
+        'Para revogar certificados, existe a <b>CRL</b> (lista de certificados revogados, publicada de tempos em tempos) e o <b>OCSP</b> (protocolo que consulta o status na hora). Com o <b>OCSP stapling</b>, o próprio servidor anexa a resposta do OCSP à conexão.',
+        'O certificado <b>wildcard</b> (<code>*.dominio</code>) cobre subdomínios de um nível, e o certificado com <b>SAN</b> (nomes alternativos) lista vários nomes. O <b>key escrow</b> é uma cópia da chave guardada com um terceiro confiável.'
       ],
       terms: ['PKI', 'AC / CA', 'X.509', 'CN / SAN', 'AC raiz', 'AC intermediária', 'Cadeia de confiança', 'CSR', 'ACME', 'DV / OV / EV', 'Autoassinado', 'CRL', 'OCSP', 'OCSP stapling', 'Wildcard', 'Key escrow', 'HSM', 'Certificate Transparency']
     },
