@@ -1324,3 +1324,70 @@ a.fm-it:hover, button.fm-it:hover { background: var(--panel2); }
 @media (max-width: 640px) { .tabs button[data-v="home"] { display: none; } }
 @media (max-width: 480px) { .tabs button { padding: 7px 5px; } }
 @media (max-width: 640px) { .fm-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- barra superior: rótulos nas abas e navegação inferior no celular ----------
+   O desfoque vai num pseudo-elemento: backdrop-filter no próprio .bar faria o .tabs (fixo no rodapé
+   do celular) se posicionar em relação à barra, e não à tela. */
+.bar { backdrop-filter: none; background: none; }
+.bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); }
+.tabs { flex: none; }
+.tabs button { white-space: nowrap; }
+@media (min-width: 1024px) {
+  .tabs span { display: inline; }
+  .tabs button[data-v="home"] { display: flex; }
+}
+@media (min-width: 1024px) and (max-width: 1440px) {
+  .logo span { display: none; }
+  .tourb span { display: none; }
+  .xp-lv { display: none; }
+  .tabs { margin-left: 4px; gap: 2px; }
+  .tabs button { padding: 7px 10px; }
+}
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .srch { display: none; }
+  .srchb { display: inline-grid; }
+  body.srching .bar > :not(.srch) { visibility: hidden; }
+  body.srching .srch { display: flex; position: absolute; inset: 10px 12px; max-width: none; z-index: 61; background: var(--bg); }
+  body.srching .srch-x { display: grid; place-items: center; width: 34px; height: 100%; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .sres { position: fixed; top: 62px; left: auto; right: 12px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 76px); }
+}
+/* tablet: ícone com o nome embaixo, cabe sem a busca aberta */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .tabs { margin-left: 6px; gap: 0; }
+  .tabs button { flex-direction: column; gap: 2px; padding: 5px 8px; font-size: 11px; line-height: 1.1; }
+  .tabs button span { display: inline; }
+  .tabs button[data-v="home"] { display: flex; }
+  .tabs button svg { width: 17px; height: 17px; }
+}
+/* celular: abas viram barra inferior fixa, com ícone e nome */
+@media (max-width: 760px) {
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0; gap: 0; display: grid; grid-template-columns: repeat(6, 1fr);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -4px 18px rgba(5, 10, 18, .08); }
+  .tabs button, .tabs button[data-v="home"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px; min-width: 0; font-size: 10.5px; line-height: 1.1; border-radius: 10px; }
+  .tabs button span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tabs button svg { width: 20px; height: 20px; }
+  .tabs button.on { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: transparent; box-shadow: none; }
+  body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .logo span { display: inline; font-size: 17px; }
+  .bar { gap: 8px; }
+}
+@media (max-width: 360px) { .logo span { display: none; } .tabs button { font-size: 9.5px; } }
+/* ajustes finos: busca vira ícone até 1280px; no celular a aba Início sai (o logo leva ao início) */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .srch { display: none; }
+  .srchb { display: inline-grid; }
+  body.srching .bar > :not(.srch) { visibility: hidden; }
+  body.srching .srch { display: flex; position: absolute; inset: 10px 12px; max-width: none; z-index: 61; background: var(--bg); }
+  body.srching .srch-x { display: grid; place-items: center; width: 34px; height: 100%; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .sres { position: fixed; top: 62px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 76px); }
+  .inb { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1120px) { .inb { display: none; } .bar { gap: 10px; } }
+@media (max-width: 760px) {
+  .tabs { grid-template-columns: repeat(5, 1fr); }
+  .tabs button[data-v="home"] { display: none; }
+  .tabs button { font-size: 10.5px; padding: 6px 0; }
+}
+@media (max-width: 360px) { .logo { display: flex; } .tabs button { font-size: 9.6px; } }
+@media (max-width: 340px) { .tabs button { font-size: 9px; letter-spacing: -.02em; } }

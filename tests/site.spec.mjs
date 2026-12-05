@@ -37,7 +37,7 @@ test('endereço de lição abre a lição pedida e navega entre lições', async
 
 test('busca encontra o texto de um passo', async ({ page, isMobile }) => {
   await page.goto('/#cia-1');
-  if (isMobile) await page.locator('#srchB').click(); else await page.locator('#q').click();
+  if (await page.locator('#srchB').isVisible()) await page.locator('#srchB').click(); else await page.locator('#q').click();
   await page.locator('#q').fill('negação implícita');
   await expect(page.locator('#sres')).toContainText('Filtro de pacotes');
   await page.locator('#sres .sr').filter({ hasText: 'Filtro de pacotes' }).first().click();
