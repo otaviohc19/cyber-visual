@@ -1,6 +1,7 @@
 /* Cyber Visual — js/quiz.js
    Aba Simulado: monta provas de múltipla escolha com as questões de data/quiz/<lição>.js.
-   Fontes: uma certificação (sorteio proporcional ao peso de cada domínio), um módulo ou uma lição.
+   Fontes: uma certificação (sorteio proporcional ao peso de cada domínio), um módulo, uma lição ou a
+   avaliação final de uma formação (form:<id>, sorteio pelas lições da formação; o resultado vai para js/formacoes.js).
    Modos: Treino (corrige a cada questão) e Prova (cronômetro, correção no fim).
    O simulado em andamento e o histórico ficam no localStorage (cv-quizRun, cv-quizHist, cv-quizSeen).
    Caderno de erros (cv-review): toda questão errada volta para revisão depois de 1, 3 e 7 dias;
@@ -68,6 +69,14 @@
     if (kind === 'les' && byLesson[id]) {
       const L = API.LES[id];
       return { kind, id, t: L.title, long: 'Lição: ' + L.title, sub: 'Lição', groups: [{ key: id, t: L.title, w: 1, ids: byLesson[id] }], weighted: false, pbq: pbqOf([id]), gkey: () => id };
+    }
+    if (kind === 'form') {
+      const f = window.CVForm && CVForm.get(id);
+      if (!f) return null;
+      const groups = f.modulos.map((m, mi) => ({ key: 'M' + (mi + 1), t: m.t, w: m.lessons.filter(l => byLesson[l]).length, ids: m.lessons.flatMap(l => byLesson[l] || []) })).filter(g => g.ids.length);
+      const ls = f.modulos.flatMap(m => m.lessons);
+      return { kind, id, t: f.short, long: 'Avaliação final: ' + f.t, sub: 'Formação', groups, weighted: true, pbq: pbqOf(ls), form: f,
+        gkey: l => 'M' + (f.modulos.findIndex(m => m.lessons.includes(l)) + 1) };
     }
     if (kind === 'rev') {
       const ids = Object.keys(revAll()), ls = [...new Set(ids.map(x => Q[x].l))];
@@ -228,6 +237,8 @@
     hist.unshift({ t: s ? s.long : run.src, src: run.src, ok, n: run.ids.length, mode: run.mode, sec: elapsed(), at: Date.now() });
     store.set('quizHist', hist.slice(0, 12));
     run.rv = revUpdate();
+    /* avaliação final de formação: só conta a prova completa (refazer os erros é treino) */
+    if (s && s.kind === 'form' && run.mode === 'prova' && window.CVForm) { run.fx = true; CVForm.onExam(s.id, ok, run.ids.length); }
     if (window.CVGame && ok) CVGame.award('quiz:' + run.at, ok * 2 + (run.ids.length >= 10 && ok / run.ids.length >= 0.8 ? 20 : 0), `Simulado: ${ok} de ${run.ids.length}`);
     save();
     render();
@@ -392,10 +403,11 @@
       (run.rv && (run.rv.add || run.rv.out) ? `<p class="qz-rvn">📒 ${[run.rv.add ? `${run.rv.add} ${run.rv.add === 1 ? 'questão entrou' : 'questões entraram'} no caderno de erros (revisão amanhã)` : '', run.rv.out ? `${run.rv.out} ${run.rv.out === 1 ? 'questão dominada saiu' : 'questões dominadas saíram'} do caderno` : ''].filter(Boolean).join(' · ')}.</p>` : '') +
       `<div class="qz-acts">` + (wrongs.length ? `<button type="button" class="hb pri" data-act="redo-wrong">Refazer só os erros (${wrongs.length})</button>` : '') +
       `<button type="button" class="hb${wrongs.length ? '' : ' pri'}" data-act="again">Novo simulado igual</button><button type="button" class="hb ghost" data-act="new">Mudar opções</button></div></div></div>`;
-    h += `<div class="qz-grp"><h2>${s.kind === 'cert' ? 'Por domínio' : 'Por lição'}</h2>` + G.filter(x => x.n).map(x => {
+    if (run.fx && window.CVForm) h += CVForm.banner(s.id, p);
+    h += `<div class="qz-grp"><h2>${s.kind === 'cert' ? 'Por domínio' : s.kind === 'form' ? 'Por módulo' : 'Por lição'}</h2>` + G.filter(x => x.n).map(x => {
       const gp = Math.round(x.ok / x.n * 100);
       const rev = [...x.les].map(l => `<a href="#${l}-1">${esc(API.LES[l].title)}</a>`).join(' · ');
-      return `<div class="qz-g"><div class="qz-gh">${s.kind === 'cert' ? `<span class="code">${esc(x.g.key)}</span>` : ''}<b>${esc(x.g.t)}</b><em class="${gp >= 80 ? 'ok' : gp >= 60 ? 'warn' : 'bad'}">${x.ok}/${x.n}</em></div>` +
+      return `<div class="qz-g"><div class="qz-gh">${s.kind === 'cert' || s.kind === 'form' ? `<span class="code">${esc(x.g.key)}</span>` : ''}<b>${esc(x.g.t)}</b><em class="${gp >= 80 ? 'ok' : gp >= 60 ? 'warn' : 'bad'}">${x.ok}/${x.n}</em></div>` +
         `<div class="pbar"><i style="width:${gp}%"></i></div>${rev ? `<p>Rever: ${rev}</p>` : ''}</div>`;
     }).join('') + `</div>`;
     h += `<div class="qz-revh"><h2>Correção</h2><label><input type="checkbox" id="qzOnlyWrong"${wrongs.length ? ' checked' : ''}> só os erros</label></div><ol class="qz-list${wrongs.length ? ' only-wrong' : ''}" id="qzList">` +
@@ -528,6 +540,18 @@
     count: () => loaded ? Object.keys(Q).length - PB.length : QC().total,
     countPbq: () => loaded ? PB.length : QC().pbqTotal,
     lesson(l) { bank().then(() => { if (byLesson[l]) { cfg.src = 'les:' + l; start(cfg.src, byLesson[l].length, 'treino'); } }); },
+    /* Avaliação final de uma formação: modo prova, questões sorteadas das lições dela. */
+    formacao(id) {
+      const src = 'form:' + id;
+      if (run && !run.done && run.src === src) { API.view('quiz'); return; }
+      const go = () => bank().then(() => {
+        const s = source(src);
+        if (!s) return;
+        start(src, Math.min(s.form.aval.n, poolOf(s).length + s.pbq.length), 'prova');
+      });
+      if (run && !run.done && run.ans.some(x => x != null)) CVDlg.confirm('Há um simulado em andamento. Começar a avaliação final descarta as respostas dele.', { title: 'Começar a avaliação final?', ok: 'Começar a avaliação', cancel: 'Voltar' }).then(y => { if (y) go(); });
+      else go();
+    },
     cert(id) { cfg.src = 'cert:' + id; store.set('quizCfg', cfg); if (run && !run.done) { API.view('quiz'); return; } run = null; save(); API.view('quiz'); }
   };
 })();

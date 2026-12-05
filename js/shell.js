@@ -49,7 +49,7 @@
     chmod: 'muda permissões (755, u+x, o-w)', chown: 'muda o dono (precisa de root)', sudo: 'roda um comando como root (sudo -l mostra o que pode)',
     rm: 'apaga arquivos (-r pastas, -f sem perguntar)', touch: 'cria um arquivo vazio', mkdir: 'cria uma pasta', ps: 'lista processos (ps aux)',
     kill: 'encerra um processo (kill -9 PID)', ss: 'conexões e portas (ss -tulpn)', netstat: 'conexões e portas (netstat -tulpn)', crontab: 'tarefas agendadas do usuário (crontab -l)',
-    last: 'últimos logins', sha256sum: 'calcula o hash SHA-256 de um arquivo', file: 'diz o tipo de um arquivo', strings: 'mostra o texto legível de um arquivo',
+    last: 'últimos logins', sha256sum: 'calcula o hash SHA-256 de um arquivo', base64: 'codifica em Base64 (-d decodifica); Base64 não é criptografia', file: 'diz o tipo de um arquivo', strings: 'mostra o texto legível de um arquivo',
     sed: "troca ou apaga linhas: sed 's/velho/novo/' ou sed '/padrão/d' (-i grava no arquivo)", ufw: 'firewall do Ubuntu (status, insert 1 deny from IP, delete N)',
     passwd: 'senhas (-l trava a conta, -S mostra o estado)', usermod: 'altera um usuário (-L trava a senha, --expiredate 1 expira a conta)', userdel: 'apaga um usuário (-f força)', systemctl: 'serviços (status, stop, disable --now, list-unit-files)', sshd: 'servidor SSH (sshd -t testa a configuração)', su: 'troca de usuário (aqui, use sudo antes de cada comando)', man: 'ajuda de um comando', clear: 'limpa a tela', help: 'lista os comandos'
   };
@@ -713,6 +713,32 @@
   P.c_sha256sum = function (a, stdin) {
     const { list, errs } = this.inputs('sha256sum', a.filter(x => !x.startsWith('-')), stdin);
     return { o: list.map(x => sha256(x.c) + '  ' + (x.name || '-')).join('\n'), e: errs.join('\n'), c: errs.length ? 1 : 0 };
+  };
+  /* base64: codifica ou decodifica (-d), do arquivo ou do pipe. Como o echo deste simulador não põe o \n
+     final no pipe, "echo texto | base64" codifica só o texto. */
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  P.c_base64 = function (a, stdin) {
+    const dec = a.some(x => x === '-d' || x === '--decode' || x === '-D');
+    const bad = a.find(x => x.startsWith('-') && !/^(-d|--decode|-D)$/.test(x));
+    if (bad) return { e: `base64: invalid option -- '${bad.replace(/^-+/, '')}'\nTry 'base64 --help' for more information.`, c: 1 };
+    const { list, errs } = this.inputs('base64', a.filter(x => !x.startsWith('-')), stdin);
+    if (errs.length) return { e: errs.join('\n'), c: 1 };
+    const txt = list.map(x => x.c).join('');
+    if (!dec) {
+      const b = Array.from(new TextEncoder().encode(txt));
+      let o = '';
+      for (let i = 0; i < b.length; i += 3) {
+        const n = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0);
+        o += B64[n >> 18 & 63] + B64[n >> 12 & 63] + (i + 1 < b.length ? B64[n >> 6 & 63] : '=') + (i + 2 < b.length ? B64[n & 63] : '=');
+      }
+      return { o: o.replace(/(.{76})/g, '$1\n').replace(/\n$/, ''), c: 0 };
+    }
+    const clean = txt.replace(/\s+/g, '');
+    if (/[^A-Za-z0-9+/=]/.test(clean)) return { e: 'base64: invalid input', c: 1 };
+    const out = []; let buf = 0, bits = 0;
+    for (const ch of clean.replace(/=+$/, '')) { buf = (buf << 6) | B64.indexOf(ch); bits += 6; if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 255); } }
+    let s; try { s = decodeURIComponent(out.map(x => '%' + x.toString(16).padStart(2, '0')).join('')); } catch (e) { s = String.fromCharCode.apply(null, out); }
+    return { o: s, c: 0 };
   };
   P.c_file = function (a) {
     const out = [], errs = [];

@@ -137,10 +137,30 @@ LABS.forEach(lab => {
   });
 });
 
+/* Formações (data/formacoes.js): lições e labs citados existem; o lab de projeto final pode ainda não ter sido publicado (aviso). */
+const FORMS = ctx.window.FORMACOES || [];
+if (!srcs.includes('data/formacoes.js')) err('data/formacoes.js fora do index.html');
+const certIds = ['secplus'].concat((C && C.certs || []).map(c => c.id));
+FORMS.forEach(f => {
+  const w = `formação ${f.id}`;
+  ['t', 'nivel', 'publico', 'resumo', 'pre', 'prepara'].forEach(k => { if (!f[k]) err(`${w}: falta ${k}`); });
+  if (!Array.isArray(f.objetivos) || f.objetivos.length < 4 || f.objetivos.length > 6) err(`${w}: precisa de 4 a 6 objetivos`);
+  (f.certs || []).forEach(c => { if (!certIds.includes(c)) err(`${w}: certificação "${c}" não existe`); });
+  (f.preLessons || []).forEach(l => { if (!LES[l]) err(`${w}: pré-requisito "${l}" não existe`); });
+  (f.modulos || []).forEach((m, i) => {
+    m.lessons.forEach(l => { if (!LES[l]) err(`${w}, módulo ${i + 1}: lição "${l}" não existe`); });
+    m.labs.forEach(l => { if (!LABS.some(x => x.id === l)) err(`${w}, módulo ${i + 1}: lab "${l}" não existe`); });
+  });
+  if (!f.projeto || !f.projeto.lab) err(`${w}: falta o projeto final`);
+  else if (!LABS.some(x => x.id === f.projeto.lab)) console.warn(`! ${w}: o lab do projeto final (${f.projeto.lab}) ainda não existe`);
+  const pool = f.modulos.flatMap(m => m.lessons).reduce((a, l) => a + ((QUIZ[l] || []).length), 0);
+  if (!f.aval || f.aval.n < 20 || f.aval.n > 30 || f.aval.n > pool) err(`${w}: a avaliação final precisa de 20 a 30 questões (há ${pool} no banco)`);
+});
+
 (C && C.certs || []).forEach(c => c.domains.forEach(d => d.lessons.forEach(l => { if (!LES[l]) err(`${c.short} ${d.code}: lição "${l}" não existe`); })));
 
 if (errs.length) {
   console.error(`✗ ${errs.length} problema(s):\n` + errs.map(e => '  - ' + e).join('\n'));
   process.exit(1);
 }
-console.log(`✓ ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos (${PBQ.length} práticas); ${LABS.length} labs com ${nTasks} missões resolvidos no terminal simulado.`);
+console.log(`✓ ${FORMS.length} formações; ${ids.length} lições, ${nSteps} passos e ${nQ} questões conferidos (${PBQ.length} práticas); ${LABS.length} labs com ${nTasks} missões resolvidos no terminal simulado.`);

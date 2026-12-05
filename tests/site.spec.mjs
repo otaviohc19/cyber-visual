@@ -152,7 +152,7 @@ test('XP, nível e conquistas aparecem no painel', async ({ page }) => {
   await expect(page.locator('.toast').first()).toContainText('+10 XP');
   await page.locator('#xpB').click();
   await expect(page.locator('.xpdlg')).toContainText('XP');
-  await expect(page.locator('.xp-bd li')).toHaveCount(20);
+  await expect(page.locator('.xp-bd li')).toHaveCount(24);
   await page.keyboard.press('Escape');
   const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cv-game')).xp);
   expect(xp).toBe(15);
@@ -209,4 +209,111 @@ test('labs de captura: Tab completa tcpdump e o .pcap para baixar é um pcap vá
     expect(b.readUInt32LE(0), href).toBe(0xa1b2c3d4);
     expect(b.readUInt32LE(20), href).toBe(1);
   }
+});
+
+/* ---------- formações ---------- */
+test('formações: lista, página da formação e continuar de onde parei', async ({ page }) => {
+  await page.goto('/#formacoes');
+  await expect(page.locator('.fm-card')).toHaveCount(4);
+  await page.locator('.fm-card').filter({ hasText: 'Analista de SOC' }).click();
+  await expect(page).toHaveURL(/#formacao-soc$/);
+  await expect(page.locator('.fm-hero h1')).toHaveText(/Analista de SOC/);
+  await expect(page.locator('.fm-ementa .fm-mod')).toHaveCount(6);
+  await expect(page.locator('.fm-carga')).toContainText('Carga horária estimada');
+  await expect(page.locator('.fm-obj li')).toHaveCount(6);
+  await page.locator('.fm-cont').first().click();
+  await expect(page.locator('#title')).toHaveText(/Logs, SIEM/);
+});
+
+test('formações: avaliação final aprovando registra a nota', async ({ page }) => {
+  await page.goto('/#formacao-pentest');
+  await page.locator('.fm-it[data-fa="aval"]').click();
+  await expect(page.locator('.qz-top')).toContainText('Avaliação final');
+  for (let i = 0; i < 40; i++) {
+    if (await page.locator('.qz-pbq').count()) {
+      const sels = page.locator('.qz-pbq select');
+      for (let j = 0; j < await sels.count(); j++) await sels.nth(j).selectOption({ index: 1 });
+      await page.locator('[data-act="pbq-ok"]').click();
+    } else {
+      const j = await page.evaluate(async () => {
+        await CVLoad.quiz();
+        const r = JSON.parse(localStorage.getItem('cv-quizRun')), [l, n] = r.ids[r.i].split(':');
+        return r.ord[r.i].indexOf(window.QUIZ[l][+n].a);
+      });
+      await page.locator(`.qz-o[data-o="${j}"]`).click();
+    }
+    if (await page.locator('[data-act="next"]').count()) await page.locator('[data-act="next"]').click();
+    else { await page.locator('.qz-nav .pri[data-act="end"]').click(); break; }
+  }
+  if (await page.locator('.cvdlg[open]').count()) await page.locator('.cvdlg [data-r="1"]').click();
+  await expect(page.locator('.fm-qb.ok')).toContainText('Aprovado');
+  const ex = await page.evaluate(() => JSON.parse(localStorage.getItem('cv-forms')).exams.pentest);
+  expect(ex.length).toBe(1);
+  expect(ex[0].pct).toBeGreaterThanOrEqual(70);
+  await page.goto('/#formacao-pentest');
+  await expect(page.locator('.fm-it[data-fa="aval"]')).toHaveClass(/ok/);
+});
+
+test('formações: certificado liberado com o progresso completo', async ({ page }) => {
+  await page.goto('/#formacoes');
+  await page.evaluate(() => {
+    const f = CVForm.get('fundamentos'), done = {}, labs = {}, fc = {};
+    f.modulos.forEach((m, i) => { m.lessons.forEach(l => { done[l] = true; }); m.labs.forEach(l => { labs[l] = { k: 9, done: true, hist: [] }; }); fc[i] = Date.now(); });
+    labs[f.projeto.lab] = { k: 9, done: true, hist: [] };
+    localStorage.setItem('cv-done', JSON.stringify(done));
+    localStorage.setItem('cv-labs', JSON.stringify(labs));
+    localStorage.setItem('cv-forms', JSON.stringify({ fc: { fundamentos: fc }, exams: { fundamentos: [{ ok: 27, n: 30, pct: 90, at: Date.now() }] }, done: {}, cert: {} }));
+  });
+  await page.goto('/#formacao-fundamentos');
+  await page.reload();
+  await expect(page.locator('.fm-certbox.ok')).toBeVisible();
+  await page.locator('.fm-certbox.ok a').click();
+  const dlg = page.locator('.cvdlg');
+  await expect(dlg.locator('#cvdlgIn')).toBeVisible();
+  await dlg.locator('#cvdlgIn').fill('Maria da Silva');
+  await dlg.locator('[data-r="1"]').click();
+  await expect(page).toHaveURL(/#certificado-fundamentos$/);
+  const cert = page.locator('.fcert');
+  await expect(cert).toContainText('Maria da Silva');
+  await expect(cert).toContainText('Fundamentos de Cibersegurança');
+  await expect(cert).toContainText(/autodeclarado/i);
+  await expect(cert.locator('.fcert-f2 b')).toHaveText(/^CV-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  const st = await page.evaluate(() => ({ g: JSON.parse(localStorage.getItem('cv-game')).badges, f: JSON.parse(localStorage.getItem('cv-forms')) }));
+  expect(st.g['form-fundamentos']).toBeTruthy();
+  expect(st.f.done.fundamentos).toBeTruthy();
+  /* o código confere no quadro de verificação */
+  await page.goto('/#formacoes');
+  await page.locator('.fm-verify summary').click();
+  await page.locator('.fm-vf [name="n"]').fill('Maria da Silva');
+  await page.locator('.fm-vf [name="f"]').selectOption('fundamentos');
+  await page.locator('.fm-vf [name="d"]').fill(st.f.cert.fundamentos.date);
+  await page.locator('.fm-vf [name="c"]').fill(st.f.cert.fundamentos.code);
+  await page.locator('.fm-vf button').click();
+  await expect(page.locator('.fm-vr')).toHaveClass(/ok/);
+});
+
+test('página de certificação indica a formação recomendada', async ({ page }) => {
+  await page.goto('/#cert-cysa');
+  await expect(page.locator('.fm-rec')).toContainText('Analista de SOC');
+});
+
+test('páginas estáticas: formações, parceiros, PDF e sitemap', async ({ request }) => {
+  const idx = await request.get('/formacoes/');
+  expect(idx.ok()).toBeTruthy();
+  expect(await idx.text()).toContain('/formacao/pentest/');
+  const f = await (await request.get('/formacao/soc/')).text();
+  expect(f).toContain('<link rel="canonical" href="https://cyber-visual.pages.dev/formacao/soc/">');
+  expect(f).toContain('Carga horária estimada');
+  const p = await request.get('/parceiros/');
+  expect(p.ok()).toBeTruthy();
+  const ph = await p.text();
+  expect(ph).toContain('linkedin.com');
+  expect(ph).not.toContain('mailto:');
+  expect(ph).toContain('/assets/cyber-visual-parceiros.pdf');
+  const pdf = await request.get('/assets/cyber-visual-parceiros.pdf');
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
+  const sm = await (await request.get('/sitemap.xml')).text();
+  expect(sm).toContain('/formacao/fundamentos/');
+  expect(sm).toContain('/parceiros/');
 });

@@ -789,7 +789,12 @@
       add(1, h.first + '\\r\\n');
       if (h.req) { add(2, `Request Method: ${h.method}`); add(2, `Request URI: ${h.uri}`); add(2, `Request Version: ${h.ver}`); }
       else { add(2, `Response Version: ${h.ver}`); add(2, `Status Code: ${h.code}`); add(2, `[Status Code Description: ${h.phrase}]`); add(2, `Response Phrase: ${h.phrase}`); }
-      h.hd.forEach(x => add(1, x[2] + '\\r\\n'));
+      h.hd.forEach(x => {
+        add(1, x[2] + '\\r\\n');
+        /* como o Wireshark: em Authorization: Basic, mostra as credenciais decodificadas (Base64 não cifra nada) */
+        const b = /^basic\s+(\S+)/i.exec(x[0].toLowerCase() === 'authorization' ? x[1] : '');
+        if (b) add(2, 'Credentials: ' + String.fromCharCode.apply(null, unb64(b[1])));
+      });
       add(1, '\\r\\n');
       if (h.req) add(1, `[Full request URI: http://${h.get('host') || I.dst}${h.uri}]`);
       if (h.body) add(1, `File Data: ${utf8(h.body).length} bytes`);

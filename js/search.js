@@ -1,5 +1,5 @@
 /* Cyber Visual — js/search.js
-   Busca no topo: certificações, domínios das provas, módulos, lições, passos e termos-chave.
+   Busca no topo: formações, certificações, domínios das provas, módulos, lições, passos e termos-chave.
    Tudo roda no navegador, sobre os dados já carregados (window.CV, montado em js/app.js).
    Atalhos: "/" ou Ctrl+K abre; ↑ ↓ escolhem; Enter abre; Esc fecha. */
 (function () {
@@ -13,6 +13,7 @@
   const norm = s => { let o = ''; for (const ch of String(s)) { const n = ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); o += n.length === ch.length ? n : ch; } return o; };
 
   const KIND = {
+    form: { g: 'Formações', l: 'Formação', w: 9 },
     cert: { g: 'Certificações', l: 'Certificação', w: 9 },
     quiz: { g: 'Simulado', l: 'Simulado', w: 8 },
     lab: { g: 'Laboratórios', l: 'Lab', w: 7 },
@@ -22,8 +23,8 @@
     term: { g: 'Termos-chave', l: 'Termo', w: 6 },
     step: { g: 'Passos das lições', l: 'Passo', w: 2 }
   };
-  const ORDER = ['cert', 'quiz', 'les', 'lab', 'term', 'mod', 'dom', 'step'];
-  const MAX = { cert: 4, quiz: 4, les: 5, lab: 4, term: 4, mod: 3, dom: 4, step: 6 };
+  const ORDER = ['form', 'cert', 'quiz', 'les', 'lab', 'term', 'mod', 'dom', 'step'];
+  const MAX = { form: 4, cert: 4, quiz: 4, les: 5, lab: 4, term: 4, mod: 3, dom: 4, step: 6 };
 
   /* ---------- índice ---------- */
   const IDX = [];
@@ -33,6 +34,9 @@
   function build() {
     if (built) return;
     built = true;
+    if (window.CVForm) CVForm.list().forEach(f => {
+      add('form', f.t, 'Formação · ' + f.nivel + ' · ' + CVForm.carga(f).horas + ' h · ' + f.prepara, ['formação curso certificado ementa', f.short, f.resumo, f.objetivos, f.modulos.map(m => m.t)], () => { location.hash = '#formacao-' + f.id; });
+    });
     CV.CERTS.forEach(c => {
       add('cert', c.name, c.code + ' · ' + c.org + ' · ' + c.level, [c.short, c.code, c.intro].join(' '), () => CV.cert(c.id));
       if (window.CVQuiz) add('quiz', 'Simulado ' + c.short, 'Questões no estilo da prova ' + c.code, 'simulado prova questões teste ' + c.short, () => CVQuiz.cert(c.id));
@@ -107,6 +111,7 @@
   }
 
   const ICO = {
+    form: '<path d="M2 9 12 4l10 5-10 5Z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/>',
     cert: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
     quiz: '<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>',
     dom: '<path d="M4 6h16M4 12h10M4 18h7"/>',
@@ -137,7 +142,8 @@
     };
     if (!r) {
       /* Campo vazio: atalhos para as certificações e os módulos. */
-      h = `<div class="sr-g">Certificações</div>` + IDX.filter(e => e.k === 'cert').map(e => row(e)).join('') +
+      h = (IDX.some(e => e.k === 'form') ? `<div class="sr-g">Formações</div>` + IDX.filter(e => e.k === 'form').map(e => row(e)).join('') : '') +
+        `<div class="sr-g">Certificações</div>` + IDX.filter(e => e.k === 'cert').map(e => row(e)).join('') +
         `<div class="sr-g">Módulos</div>` + IDX.filter(e => e.k === 'mod').map(e => row(e)).join('') +
         `<div class="sr-tip">Experimente: <button type="button" data-q="phishing">phishing</button><button type="button" data-q="mfa">MFA</button><button type="button" data-q="lgpd">LGPD</button><button type="button" data-q="siem">SIEM</button><button type="button" data-q="zero trust">zero trust</button></div>`;
     } else if (!r.groups.length) {

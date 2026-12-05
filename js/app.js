@@ -1,6 +1,7 @@
 /* Cyber Visual — js/app.js
    Interface: trilha lateral, passo atual, navegação por teclado, progresso e página Security+.
-   Endereço: sem hash ou #inicio (página inicial), #<lição>-<passo> (ex.: #ransomware-3) ou #security-plus. */
+   Endereço: sem hash ou #inicio (página inicial), #<lição>-<passo> (ex.: #ransomware-3), #security-plus,
+   #formacoes, #formacao-<id> ou #certificado-<id> (formações, js/formacoes.js). */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -232,7 +233,7 @@
       }).join('') + `</div>`;
     h += `<div class="cdet"><div class="cd-head"><h2>${esc(cur.name)} <span>${esc(cur.code)}</span></h2><p>${esc(cur.intro)}</p></div>` +
       `<div class="facts">${cur.facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` +
-      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
+      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + (window.CVForm ? CVForm.forCert(cur.id) : '') + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
     const wmax = Math.max(...cur.domains.map(d => d.w));
     cur.domains.forEach(d => {
       const ls = d.lessons.map(info).filter(Boolean);
@@ -273,11 +274,18 @@
     $('#home').hidden = v !== 'home';
     $('#quiz').hidden = v !== 'quiz';
     $('#labs').hidden = v !== 'labs';
+    $('#formsv').hidden = v !== 'forms';
+    if (v !== 'forms') document.body.classList.remove('fcert-on');
     if (v !== 'quiz' && window.CVQuiz) CVQuiz.hide();
     heroRun(v === 'home');
     if (v === 'home') { home(); history.replaceState(null, '', location.pathname + location.search); document.title = 'Cyber Visual · aprenda cibersegurança vendo'; }
     else if (v === 'quiz') { CVQuiz.show(); document.title = 'Simulado · Cyber Visual'; history.replaceState(null, '', '#simulado'); }
     else if (v === 'labs') { CVLabs.show(labSel); document.title = (labSel ? CVLabs.title(labSel) + ' · Labs' : 'Labs') + ' · Cyber Visual'; history.replaceState(null, '', labSel ? '#lab-' + labSel : '#labs'); }
+    else if (v === 'forms') {
+      CVForm.show(formSel); document.title = CVForm.title(formSel) + ' · Cyber Visual';
+      const [k, id] = (formSel || '').split(':');
+      history.replaceState(null, '', !formSel ? '#formacoes' : (k === 'c' ? '#certificado-' : '#formacao-') + id);
+    }
     else if (v === 'secplus') { certs(); document.title = 'Certificações · Cyber Visual'; history.replaceState(null, '', certSel === 'secplus' ? '#security-plus' : '#cert-' + certSel); }
     else {
       if (!S.les && !want) resume();
@@ -294,8 +302,8 @@
     const l = store.get('last', null);
     if (l && LES[l.id]) go(l.id, l.i); else go(ready[0].id, 0);
   }
-  let labSel = null;
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; if (b.dataset.v === 'labs') labSel = null; view(b.dataset.v); });
+  let labSel = null, formSel = null;
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; if (b.dataset.v === 'labs') labSel = null; if (b.dataset.v === 'forms') formSel = null; view(b.dataset.v); });
 
   $('#themeB').onclick = () => {
     const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -362,6 +370,10 @@
       h += `<section class="h-sec h-labs"><div class="h-lab"><div><small>Laboratórios</small><h2>Mão no terminal</h2><p>${nLabs} labs com terminal simulado: Linux, PowerShell, consultas de SIEM, resposta a incidentes (Blue team) e pentest ético (Red team), além de um desafio novo toda semana. Leia logs, cace um webshell e a persistência do invasor, confirme o malware pelo hash, faça a contenção e escreva o relatório de um teste de invasão. Cada missão vale XP, e o 🔥 conta seus dias seguidos de estudo.</p>` +
         `<a class="hb pri" href="#labs">Abrir os labs →</a></div><pre class="h-labt" aria-hidden="true"><span class="lt-p">ana@srv-web:~$</span> grep "Failed" /var/log/auth.log | wc -l\n22\n<span class="lt-p">ana@srv-web:~$</span> sudo ss -tunap | grep 4444\ntcp ESTAB 10.0.20.5:51514 198.51.100.23:4444 <span class="t-r">kworkerd</span>\n<span class="lt-p">ana@srv-web:~$</span> submit CV{...}\n<span class="t-g">✓ Lab concluído! +50 XP</span></pre></div></section>`;
     }
+    if (window.CVForm) {
+      h += `<section class="h-sec"><header class="h-hd"><small>Formações</small><h2>Cursos completos, com certificado de conclusão</h2><p>Quatro formações organizam as lições, os labs e os flashcards numa ementa com objetivos, carga horária, projeto final e avaliação. Escolha pelo seu objetivo de carreira.</p></header>` +
+        `<div class="fm-grid">${CVForm.homeCards()}</div><div class="h-tourcall"><a class="hb ghost sm" href="#formacoes">Ver todas as formações ${ico('arrow', 'hi sm')}</a></div></section>`;
+    }
     h += `<section class="h-sec"><header class="h-hd"><small>A trilha</small><h2>Do primeiro conceito à certificação</h2><p>Seis módulos na ordem dos domínios do Security+ e um dedicado à Microsoft (SC-900). Comece do início ou pule direto para o tema que você precisa.</p></header><div class="h-mods">` +
       C.modules.map((m, mi) => {
         const ls = all.filter(l => l.mi === mi);
@@ -386,7 +398,8 @@
       `</div><button type="button" class="hb ghost sm" data-act="secplus">Ver todas as certificações ${ico('arrow', 'hi sm')}</button></article></section>`;
 
     h += `<section class="h-end"><div><h2>Pronto para o primeiro passo?</h2><p>A primeira lição, <b>${esc(first.t)}</b>, leva cerca de ${LES[first.id].min} minutos.</p></div><div class="h-cta">${startBtn}<button type="button" class="hb ghost" data-act="tour">${ico('play', 'hi sm')} Ver como funciona</button></div></section>` +
-      `<footer class="h-foot">` + (C.author ? `<a class="h-by" href="${esc(C.author.linkedin)}" target="_blank" rel="noopener noreferrer"><span class="h-by-ic">in</span><span><small>Criado por</small><b>${esc(C.author.name)}</b></span><em>Ver no LinkedIn ↗</em></a>` : '') + `<p>Conteúdo educativo e independente, sem vínculo com a CompTIA. Empresas, pessoas, endereços e incidentes dos cenários são fictícios. Seu progresso fica salvo só neste navegador. As visitas são contadas de forma anônima, sem cookies (Cloudflare Web Analytics). Achou um erro? Use “Reportar problema” nas questões ou abra uma issue no <a href="${esc(C.repo || '#')}" target="_blank" rel="noopener">GitHub</a>.</p></footer>`;
+      `<footer class="h-foot">` + (C.author ? `<a class="h-by" href="${esc(C.author.linkedin)}" target="_blank" rel="noopener noreferrer"><span class="h-by-ic">in</span><span><small>Criado por</small><b>${esc(C.author.name)}</b></span><em>Ver no LinkedIn ↗</em></a>` : '') + `<p>Conteúdo educativo e independente, sem vínculo com a CompTIA. Empresas, pessoas, endereços e incidentes dos cenários são fictícios. Seu progresso fica salvo só neste navegador. As visitas são contadas de forma anônima, sem cookies (Cloudflare Web Analytics). Achou um erro? Use “Reportar problema” nas questões ou abra uma issue no <a href="${esc(C.repo || '#')}" target="_blank" rel="noopener">GitHub</a>.</p>` +
+      `<p class="h-partner">Escolas, empresas e projetos sociais: <a href="/parceiros/">conheça a proposta para parceiros</a> ou <a href="/assets/cyber-visual-parceiros.pdf" target="_blank" rel="noopener">baixe a apresentação em PDF</a>.</p></footer>`;
 
     /* O diagrama da capa é criado uma vez só; nas visitas seguintes o resto da página é refeito em volta dele. */
     const fig = homeBuilt ? $('#home .h-vis') : null;
@@ -445,6 +458,7 @@
     { el: () => $('.trk'), t: 'Todos os passos', d: 'A linha do tempo da lição. Clique em qualquer passo para pular direto para ele.' },
     { el: () => $('#exam'), t: 'Na prova', d: 'O que deste assunto cai no Security+, com os <b>termos-chave</b> para revisar.' },
     { el: () => $('#tabs [data-v="secplus"]'), t: 'Certificações', d: 'Security+, ISC2 CC, SC-900 e CySA+: os domínios de cada prova, o peso de cada um e as lições que servem para cada parte.' },
+    { el: () => $('#tabs [data-v="forms"]'), t: 'Formações', d: () => 'Cursos completos montados com as lições, os labs e os flashcards: <b>' + (window.FORMACOES || []).map(f => f.short).join(', ') + '</b>. Cada formação tem ementa, carga horária, projeto final, avaliação e certificado de conclusão. Nada fica bloqueado.' },
     { el: () => (getComputedStyle($('#srch')).display === 'none' ? $('#srchB') : $('#srch')), t: 'Busca', d: 'Procure qualquer assunto: lições, passos, termos-chave e certificações. Atalho: <kbd>/</kbd> ou <kbd>Ctrl</kbd>+<kbd>K</kbd>.' },
     { el: () => $('#tabs [data-v="labs"]'), t: 'Labs', d: 'Missões práticas com <b>comandos de verdade num terminal simulado, direto no navegador, sem instalar nada</b> (Linux, PowerShell, KQL e captura de tráfego). Não há repositório para clonar: é só abrir o lab e digitar. Cada missão resolvida rende flags e XP.' },
     { el: () => $('#xpB'), t: 'XP, nível e sequência', d: 'Lições, simulados, labs, flashcards e revisões dão <b>XP</b>. O 🔥 conta os dias seguidos de estudo. Clique para ver seu nível e as conquistas.' },
@@ -472,6 +486,9 @@
     if (h === 'labs') { labSel = null; return view('labs'); }
     const lb = /^lab-([a-z0-9-]+)$/.exec(h);
     if (lb && CVLabs.has(lb[1])) { labSel = lb[1]; S.view = null; return view('labs'); }
+    if (h === 'formacoes') { formSel = null; S.view = null; return view('forms'); }
+    const fm = /^(formacao|certificado)-([a-z0-9]+)$/.exec(h);
+    if (fm && window.CVForm && CVForm.has(fm[2])) { formSel = (fm[1] === 'certificado' ? 'c:' : 'f:') + fm[2]; S.view = null; return view('forms'); }
     if (h === 'security-plus' || h === 'certificacoes') { certSel = 'secplus'; return view('secplus'); }
     const c = /^cert-([a-z0-9]+)$/.exec(h);
     if (c && CERTS.some(x => x.id === c[1])) { certSel = c[1]; return view('secplus'); }
@@ -500,6 +517,7 @@
       else window.scrollTo(0, 0);
     },
     home() { view('home'); window.scrollTo(0, 0); },
+    forms(id) { formSel = id ? 'f:' + id : null; S.view = null; view('forms'); },
     view,
     tour: tourStart
   };
@@ -510,5 +528,6 @@
   if (window.CVLabs) CVLabs.init(window.CV);
   if (window.CVGame) CVGame.init(Object.assign({ done }, window.CV));
   if (window.CVCert) CVCert.init(Object.assign({ done }, window.CV));
+  if (window.CVForm) CVForm.init(Object.assign({ done }, window.CV));
   route();
 })();

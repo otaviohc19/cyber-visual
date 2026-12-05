@@ -1,6 +1,7 @@
 /* Cyber Visual — js/cards.js
    Flashcards dos termos-chave: na frente o termo, no verso a definição (data/cards/<lição>.js).
-   CVCards.open(lições, título, termoInicial) abre o baralho numa janela.
+   CVCards.open(lições, título, termoInicial, aoTerminar) abre o baralho numa janela; aoTerminar()
+   é chamada quando a pessoa termina a primeira rodada (usada pelas formações para marcar a revisão).
    "Sabia" tira o cartão da rodada; "Não sabia" manda para o fim, até a pessoa acertar todos.
    Teclado: Espaço ou Enter vira o cartão; 1 ou ← = não sabia; 2 ou → = sabia; Esc fecha. */
 (function () {
@@ -73,6 +74,7 @@
         CVGame.award('fc:' + D.title + ':' + CVGame.today(), 15, 'Rodada de flashcards');
         if (first && D.n >= 10) CVGame.bump('fcPerfect');
       }
+      if (D.onDone) { const f = D.onDone; D.onDone = null; try { f(); } catch (e) { /* ignora */ } }
       d.innerHTML = head + `<div class="fc-end"><b>${first ? 'Você sabia todos!' : 'Rodada concluída'}</b>` +
         `<p>${D.n} ${D.n === 1 ? 'termo' : 'termos'} revisados${D.miss.length ? `. ${D.miss.length} precisaram de mais de uma tentativa.` : '.'}</p>` +
         `<div class="fc-act">${D.miss.length ? `<button type="button" class="hb sm pri" data-fc="again">Repetir os ${D.miss.length} difíceis</button>` : ''}` +
@@ -100,9 +102,9 @@
     init(api) { API = api; },
     /* quantos termos têm cartão (antes de baixar os cartões, conta os termos das lições) */
     count: ids => ids.reduce((n, l) => n + ((API.LES[l] && API.LES[l].exam.terms.length) || 0), 0),
-    open(ids, title, first) {
+    open(ids, title, first, onDone) {
       const d = el();
-      D = { title, q: [], all: [], miss: [], n: 0, ok: 0, back: false };
+      D = { title, q: [], all: [], miss: [], n: 0, ok: 0, back: false, onDone: onDone || null };
       d.innerHTML = `<p class="fc-load">Carregando os cartões…</p>`;
       if (!d.open) d.showModal();
       CVLoad.cards().then(() => {

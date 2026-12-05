@@ -39,6 +39,7 @@
   <nav class="tabs" id="tabs" aria-label="Seções">
     <button type="button" data-v="home" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button>
     <button type="button" data-v="learn" aria-label="Aprender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2ZM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/></svg><span>Aprender</span></button>
+    <button type="button" data-v="forms" aria-label="Formações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9 12 4l10 5-10 5Z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></svg><span>Formações</span></button>
     <button type="button" data-v="secplus" aria-label="Certificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>Certificações</span></button>
     <button type="button" data-v="quiz" aria-label="Simulado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg><span>Simulado</span></button>
     <button type="button" data-v="labs" aria-label="Labs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg><span>Labs</span></button>
@@ -105,6 +106,7 @@
 <section class="page" id="secplus" hidden></section>
 <section class="page quiz" id="quiz" hidden></section>
 <section class="page labs" id="labs" hidden></section>
+<section class="page forms" id="formsv" hidden></section>
 <main class="home" id="home" hidden></main>
 <dialog class="certdlg" id="certDlg" aria-labelledby="certDlgT">
   <form method="dialog">
@@ -121,6 +123,7 @@
 
 <!-- dados -->
 <script src="data/course.js"></script>
+<script src="data/formacoes.js"></script>
 <script src="data/lessons/cia.js"></script>
 <script src="data/lessons/risco.js"></script>
 <script src="data/lessons/controles.js"></script>
@@ -235,6 +238,10 @@
 <script src="data/labs/net-handshakes.js"></script>
 <script src="data/labs/net-filtros.js"></script>
 <script src="data/labs/net-interfaces.js"></script>
+<script src="data/labs/proj-fundamentos.js"></script>
+<script src="data/labs/proj-soc.js"></script>
+<script src="data/labs/proj-arquitetura.js"></script>
+<script src="data/labs/proj-pentest.js"></script>
 <script src="data/labs/desafios.js"></script>
 <script src="js/load.js"></script>
 <script src="js/shell.js"></script>
@@ -250,6 +257,7 @@
 <script src="js/cert.js"></script>
 <script src="js/game.js"></script>
 <script src="js/labs.js"></script>
+<script src="js/formacoes.js"></script>
 <script src="js/app.js"></script>
 <script src="js/search.js"></script>
 </body>

@@ -47,7 +47,9 @@
     const labs = (() => { try { return JSON.parse(localStorage.getItem('cv-labs')) || {}; } catch (e) { return {}; } })();
     const L = window.LABS || [];
     const st = streak();
+    const forms = (() => { try { return (JSON.parse(localStorage.getItem('cv-forms')) || {}).done || {}; } catch (e) { return {}; } })();
     return {
+      forms,
       les: ready.filter(l => done[l.id]).length, total: ready.length,
       mod: API ? API.C.modules.some(m => { const ls = m.lessons.filter(l => API.LES[l.id]); return ls.length && ls.every(l => done[l.id]); }) : false,
       quiz: hist.length + (G.c.quiz || 0) > 0,
@@ -85,6 +87,11 @@
     ['caderno', '📒', 'Erro corrigido', 'Tire uma questão do caderno de erros acertando as revisões.', s => s.revOut >= 1],
     ['memoria', '🧠', 'Memória afiada', 'Termine uma rodada de 10+ flashcards sem errar nenhum.', s => s.fcPerfect >= 1],
     ['certificado', '🎓', 'Certificado', 'Gere um certificado de conclusão.', s => s.certs >= 1],
+    /* uma conquista por formação concluída (todos os itens, projeto final e avaliação; js/formacoes.js) */
+    ['form-fundamentos', '🧱', 'Base sólida', 'Conclua a formação Fundamentos de Cibersegurança.', s => !!s.forms.fundamentos],
+    ['form-soc', '🛰️', 'Analista de SOC', 'Conclua a formação Analista de SOC (Blue team).', s => !!s.forms.soc],
+    ['form-arquitetura', '🏛️', 'Arquiteto(a) de segurança', 'Conclua a formação Arquitetura e Governança.', s => !!s.forms.arquitetura],
+    ['form-pentest', '🗝️', 'Pentest ético', 'Conclua a formação Pentest Ético.', s => !!s.forms.pentest],
     ['nivel-5', '⭐', 'Analista de verdade', 'Chegue ao nível 5.', s => s.lvl >= 5]
   ];
   function checkBadges(silent) {
@@ -158,7 +165,7 @@
       `<div class="xp-days" aria-label="Últimos 14 dias">${week.map(([s, on, d]) => `<i class="${on ? 'on' : ''}" title="${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${on ? ': estudou' : ''}"></i>`).join('')}</div>` +
       `<p class="xp-hint">${st.today ? 'Você já estudou hoje. Volte amanhã para manter a sequência.' : 'Estude hoje para ' + (st.cur ? 'manter a sequência.' : 'começar uma sequência.')} A revisão do caderno de erros e os flashcards contam.</p>` +
       `<h3>Conquistas</h3><ul class="xp-bd">${BADGES.map(([id, ic, t, d]) => `<li class="${G.badges[id] ? 'on' : ''}"><span aria-hidden="true">${G.badges[id] ? ic : '🔒'}</span><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join('')}</ul>` +
-      `<h3>Como ganhar XP</h3><ul class="xp-how"><li>Concluir uma lição <b>+50</b></li><li>Questão certa no simulado <b>+2</b> (e <b>+20</b> com 80% ou mais)</li><li>Missão de laboratório <b>+10</b>, flag <b>+50</b></li><li>Questão que sai do caderno de erros <b>+15</b></li><li>Rodada de flashcards <b>+15</b> (uma por baralho por dia)</li><li>Primeira atividade do dia <b>+5</b> · certificado <b>+100</b></li></ul>` +
+      `<h3>Como ganhar XP</h3><ul class="xp-how"><li>Concluir uma lição <b>+50</b></li><li>Questão certa no simulado <b>+2</b> (e <b>+20</b> com 80% ou mais)</li><li>Missão de laboratório <b>+10</b>, flag <b>+50</b></li><li>Questão que sai do caderno de erros <b>+15</b></li><li>Rodada de flashcards <b>+15</b> (uma por baralho por dia)</li><li>Primeira atividade do dia <b>+5</b> · certificado <b>+100</b></li><li>Avaliação final de formação aprovada <b>+50</b> · formação concluída <b>+200</b></li></ul>` +
       `<p class="xp-note">Fica salvo só neste navegador. Para levar para outro aparelho, use Exportar progresso na trilha (☰).</p>`;
     if (!dlg.open) dlg.showModal();
     dlg.querySelector('[data-xpx]').focus();

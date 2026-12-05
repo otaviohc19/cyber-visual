@@ -17,6 +17,8 @@ const PUBLIC = ['index.html', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xm
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 PUBLIC.forEach(p => fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true }));
+/* assets/: arquivos publicados como estão (ex.: o PDF da apresentação para parceiros, gerado por scripts/pdf.mjs) */
+if (fs.existsSync(path.join(ROOT, 'assets'))) fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 
 
 /* Monta o JavaScript do site publicado:
@@ -136,11 +138,11 @@ const pcaps = makePcaps(path.join(OUT, 'pcap'));
 /* Páginas para buscadores: uma por lição e por lab, e o sitemap com todas (scripts/seo.mjs). */
 const seo = generate({ OUT, W, hash });
 
-/* Service worker (site offline): guarda tudo menos a imagem de compartilhamento. */
+/* Service worker (site offline): guarda tudo menos a imagem de compartilhamento e os PDFs (grandes, só para baixar). */
 const list = d => fs.readdirSync(path.join(OUT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(path.join(d, e.name)) : [path.join(d, e.name)]);
-const pre = ['/'].concat(list('').filter(f => !/^(_headers|og\.png|robots\.txt|sitemap\.xml|seo\..*\.css)$/.test(f) && !/(^|\/)index\.html$/.test(f)).map(f => '/' + f.split(path.sep).join('/'))).sort();
+const pre = ['/'].concat(list('').filter(f => !/^(_headers|og\.png|robots\.txt|sitemap\.xml|seo\..*\.css)$/.test(f) && !/\.pdf$/.test(f) && !/(^|\/)index\.html$/.test(f)).map(f => '/' + f.split(path.sep).join('/'))).sort();
 const sw = read('scripts/sw.js').replace('__VERSION__', hash(pre.join() + html)).replace('__PRECACHE__', JSON.stringify(pre));
 fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
 
 const count = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);
-console.log(`✓ dist/ pronta: ${count(OUT)} arquivos (${seo.lessons} páginas de lição e ${seo.labs} de lab para buscadores; ${pcaps.length} capturas .pcap).`);
+console.log(`✓ dist/ pronta: ${count(OUT)} arquivos (${seo.lessons} páginas de lição, ${seo.labs} de lab e ${seo.forms} de formação para buscadores, mais /formacoes/ e /parceiros/; ${pcaps.length} capturas .pcap).`);
