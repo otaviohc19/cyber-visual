@@ -211,8 +211,8 @@
       return;
     }
     const c = carga(f), best = s.aval.best;
-    root.innerHTML = `<div class="fm-tools"><a class="fm-back" href="#formacao-${f.id}">← ${esc(f.t)}</a><div class="fm-tact"><button type="button" class="hb pri sm" data-fa="print">${ico('print', 'fm-i sm')} Imprimir ou salvar em PDF</button><button type="button" class="hb sm" data-fa="rename">Corrigir o nome</button></div>` +
-      `<p class="fm-small">Na janela de impressão, escolha “Salvar como PDF”, papel A4 e orientação paisagem. O certificado é de conclusão e autodeclarado: o progresso fica no seu navegador, sem validação externa.</p></div>` +
+    root.innerHTML = `<div class="fm-tools"><a class="fm-back" href="#formacao-${f.id}">← ${esc(f.t)}</a><div class="fm-tact"><button type="button" class="hb pri sm" data-fa="print">${ico('print', 'fm-i sm')} Imprimir ou salvar em PDF</button><a class="hb sm fm-li" href="${esc(liAdd(f, cert))}" target="_blank" rel="noopener noreferrer">${LI_ICO} Adicionar ao perfil do LinkedIn</a><a class="hb sm fm-li" href="${esc(liShare(f))}" target="_blank" rel="noopener noreferrer">${LI_ICO} Compartilhar</a><button type="button" class="hb sm" data-fa="rename">Corrigir o nome</button></div>` +
+      `<p class="fm-small">No LinkedIn, o certificado entra em “Licenças e certificados”, com a Cyber Visual como emissora e o código de verificação; confira os campos antes de salvar. Na janela de impressão, escolha “Salvar como PDF”, papel A4 e orientação paisagem. O certificado é de conclusão e autodeclarado: o progresso fica no seu navegador, sem validação externa.</p></div>` +
       `<article class="fcert" aria-label="Certificado de conclusão"><div class="fcert-in">` +
       `<header class="fcert-h"><span class="fcert-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 6.5v8.6C4 22.4 9.1 28 16 30c6.9-2 12-7.6 12-14.9V6.5Z" fill="#0b111b"/><path d="m16 9 6 3.4v6.8L16 22.6l-6-3.4v-6.8Z" fill="#2fd189"/><path d="m16 9 6 3.4-6 3.4-6-3.4Z" fill="#8ff0c2"/><path d="M16 15.8v6.8l-6-3.4v-6.8Z" fill="#1f9d66"/></svg>Cyber<b>Visual</b></span><span class="fcert-k">Certificado de conclusão autodeclarado</span></header>` +
       `<div class="fcert-body"><p class="fcert-l">Certificamos que</p><p class="fcert-name">${esc(cert.name)}</p>` +
@@ -223,6 +223,16 @@
       `<p>Certificado de conclusão autodeclarado, emitido pelo navegador de quem estudou: o progresso fica salvo no próprio navegador e não passa por validação externa. O código apenas confirma que nome, formação e data não foram alterados. Não substitui certificações oficiais${f.certs.length ? ' (' + f.certs.map(id => (API.CERTS.find(x => x.id === id) || {}).short).filter(Boolean).join(', ') + ')' : ''}. Curso gratuito Cyber Visual, criado por ${esc((API.C.author || {}).name || '')}.</p></footer>` +
       `</div></article>`;
   }
+  /* LinkedIn: formulário "Adicionar licença ou certificado" já preenchido, e o compartilhamento da página pública da formação */
+  const LI_ICO = '<svg class="fm-i sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></svg>';
+  const pubUrl = f => (API.C.site || 'https://cyber-visual.pages.dev').replace(/\/$/, '') + '/formacao/' + f.id + '/';
+  function liAdd(f, cert) {
+    const d = String(cert.date || '').split('-');
+    const q = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', name: `Formação ${f.t} (certificado de conclusão)`, organizationName: 'Cyber Visual', issueYear: d[0] || '', issueMonth: String(+d[1] || ''), certUrl: pubUrl(f), certId: cert.code });
+    return 'https://www.linkedin.com/profile/add?' + q.toString();
+  }
+  const liShare = f => 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(pubUrl(f));
+
   async function issue(f, rename) {
     const st = load(), old = st.cert[f.id];
     if (!rename && old) return;

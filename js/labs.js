@@ -71,7 +71,7 @@
     redes: ['terminal', 'net-sniffing', 'net-interfaces'], rede: ['net-sniffing', 'net-filtros'], pki: ['net-handshakes'], controles: ['permissoes', 'proj-fundamentos'], cripto: ['iocs', 'net-handshakes'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada'],
     acesso: ['permissoes', 'win-contas', 'configuracao'], malware: ['processos', 'win-persistencia'], ransomware: ['processos'],
     web: ['webshell', 'net-sniffing'], firewall: ['contencao', 'net-filtros'], segmentacao: ['recon', 'net-interfaces'], dados: ['configuracao'],
-    siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'iocs', 'win-contas'], ir: ['iocs', 'contencao', 'kql-incidente', 'proj-soc'],
+    siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'email-cabecalhos', 'iocs', 'win-contas'], email: ['email-cabecalhos'], engsocial: ['email-cabecalhos'], ir: ['iocs', 'contencao', 'kql-incidente', 'proj-soc'],
     vuln: ['recon', 'relatorio', 'proj-pentest'], intel: ['iocs'], grc: ['escopo', 'relatorio', 'proj-arquitetura'], lgpd: ['escopo'], entra: ['kql-cacada'], msseg: ['kql-basico', 'kql-incidente']
   };
   const labsFor = lid => (LES_LABS[lid] || []).map(id => LABS().find(l => l.id === id)).filter(Boolean);
@@ -147,10 +147,10 @@
       `<div class="lab-grid"><aside class="lab-side" id="labSide"></aside>` +
       `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${lab.shell === 'kql' ? 'Microsoft Sentinel · ' + esc(lab.cfg.host || 'workspace') : lab.shell === 'pwsh' ? 'Windows PowerShell · ' + esc(lab.cfg.host || '') : esc(lab.cfg.user) + '@' + esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
       `<button type="button" class="lt-b" data-lab="reset" title="Recomeçar o lab do zero">↺ recomeçar</button><button type="button" class="lt-b" data-lab="clear">limpar</button></div>` +
-      `<div class="lt-out" id="ltOut" role="log" aria-live="polite"></div>` +
+      `<div class="lt-out" id="ltOut" role="log" aria-live="polite" aria-label="Saída do terminal" tabindex="0"></div>` +
       `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando"></label>` +
       /* teclas que faltam no teclado do celular */
-      `<div class="lt-keys" aria-label="Teclas extras">${[['Tab', 'tab'], ['↑', 'up'], ['↓', 'down'], ['|', '|'], ['/', '/'], ['~', '~'], ['-', '-'], ['.', '.'], ["'", "'"], ['"', '"'], ['*', '*'], ['$', '$'], ['⌫ linha', 'kill']].map(([t, k]) => `<button type="button" data-key="${esc(k)}" aria-label="${t === 'Tab' ? 'Completar (Tab)' : t === '↑' ? 'Comando anterior' : t === '↓' ? 'Próximo comando' : t === '⌫ linha' ? 'Apagar a linha' : 'Digitar ' + t}">${esc(t)}</button>`).join('')}</div></section></div>` +
+      `<div class="lt-keys" aria-label="Teclas extras">${[['Tab', 'tab'], ['↑', 'up'], ['↓', 'down'], ['|', '|'], ['/', '/'], ['~', '~'], ['-', '-'], ['.', '.'], ["'", "'"], ['"', '"'], ['*', '*'], ['$', '$'], ['⌫ linha', 'kill']].map(([t, k]) => `<button type="button" data-key="${esc(k)}" aria-label="${t === 'Tab' ? 'Tab: completar o comando' : t === '↑' ? 'Comando anterior' : t === '↓' ? 'Próximo comando' : t === '⌫ linha' ? 'Apagar a linha' : 'Digitar ' + t}">${esc(t)}</button>`).join('')}</div></section></div>` +
       (nx ? `<p class="lab-next">Próximo: <a href="#lab-${nx.id}">Lab ${nx.n}: ${esc(nx.title)} →</a></p>` : '');
     const inp = $('#ltIn');
     inp.addEventListener('keydown', onKey);
@@ -202,7 +202,10 @@
       hi = hi == null ? H.length : hi;
       hi = Math.max(0, Math.min(H.length, hi + (e.key === 'ArrowUp' ? -1 : 1)));
       inp.value = H[hi] || ''; e.preventDefault();
-    } else if (e.key === 'Tab') { complete(inp); e.preventDefault(); e.stopPropagation(); return; }
+    } else if (e.key === 'Tab' && !e.shiftKey && inp.value.trim()) { complete(inp); e.preventDefault(); e.stopPropagation(); return; }
+    /* acessibilidade: com a linha vazia (ou Shift+Tab) o Tab sai do terminal; Esc apaga a linha para poder sair */
+    else if (e.key === 'Tab') return;
+    else if (e.key === 'Escape' && inp.value) { inp.value = ''; hi = null; e.preventDefault(); }
     else if (e.key === 'l' && e.ctrlKey) { $('#ltOut').innerHTML = ''; e.preventDefault(); }
     e.stopPropagation();
   }

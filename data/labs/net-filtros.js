@@ -97,7 +97,7 @@ Trate como dado sensível: apague depois da investigação.
       { t: 'Sintaxe errada no lugar errado', sol: "tcpdump -nn -r ~/capturas/escritorio.pcap 'ip.addr == 10.20.0.66'",
         d: 'Erro clássico: usar no tcpdump a sintaxe do Wireshark. Tente: <code>tcpdump -nn -r ~/capturas/escritorio.pcap \'ip.addr == 10.20.0.66\'</code> e veja o erro. O <b>filtro de captura</b> (BPF) roda no kernel, enquanto os pacotes chegam, e decide o que é <b>gravado</b>: é simples e rápido (<code>host 10.20.0.66</code>). O <b>filtro de exibição</b> do Wireshark/tshark roda depois, sobre pacotes já interpretados, e decide o que é <b>mostrado</b>: entende campos de cada protocolo (<code>ip.addr == 10.20.0.66</code>, <code>http.request</code>). No Wireshark, o de captura fica na tela inicial; o de exibição, na barra verde acima dos pacotes.',
         hint: "tcpdump -nn -r ~/capturas/escritorio.pcap 'ip.addr == 10.20.0.66'",
-        ok: c => /^tcpdump\b/.test(c.line) && /ip\.addr/.test(c.line) && /syntax error/.test(c.err) },
+        ok: c => /^tcpdump\b/.test(c.line) && /ip\.(addr|src|dst)/.test(c.line) && /syntax error/.test(c.err) },
       { t: 'Filtro de exibição: as portas testadas', sol: "tshark -r ~/capturas/escritorio.pcap -Y 'ip.src == 10.20.0.66 && ip.dst == 10.20.0.10 && tcp.flags.syn == 1 && tcp.flags.ack == 0' -T fields -e tcp.dstport",
         d: 'Agora no tshark, que usa o filtro de exibição com <code>-Y</code>: campos com ponto, comparação com <code>==</code> e lógica com <code>&amp;&amp;</code>, <code>||</code> e <code>!</code>. Com <code>-T fields -e campo</code>, ele imprime só os campos pedidos, um pacote por linha. Liste a porta de destino de cada SYN do scanner: <code>tshark -r ~/capturas/escritorio.pcap -Y \'ip.src == 10.20.0.66 &amp;&amp; ip.dst == 10.20.0.10 &amp;&amp; tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0\' -T fields -e tcp.dstport</code>.',
         hint: "tshark -r ~/capturas/escritorio.pcap -Y 'ip.src == 10.20.0.66 && ip.dst == 10.20.0.10 && tcp.flags.syn == 1 && tcp.flags.ack == 0' -T fields -e tcp.dstport",
@@ -115,7 +115,7 @@ Trate como dado sensível: apague depois da investigação.
         hint: 'O SNI que não termina em aurora-tech.com.',
         ok: c => norm(c.flag) === 'files.example.net' },
       { t: 'Enviar a flag', sol: 'submit CV{filtro-certo-na-hora-certa}', flag: true,
-        d: 'Por último, um pedido HTTP comum: a Carla baixou um aviso do sistema de chamados. Mostre só o corpo das respostas HTTP: <code>tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data</code>, e envie a flag que estiver no aviso com <code>submit CV{...}</code>.',
+        d: 'Por último, um pedido HTTP comum: a Carla baixou um aviso do sistema de chamados. Mostre só o corpo das respostas HTTP: <code>tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data</code> (ou leia o texto dos pacotes com <code>tcpdump -nn -A -r ~/capturas/escritorio.pcap \'port 80\'</code>), e envie a flag que estiver no aviso com <code>submit CV{...}</code>.',
         hint: 'tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data',
         ok: c => c.flag === 'CV{filtro-certo-na-hora-certa}' }
     ],

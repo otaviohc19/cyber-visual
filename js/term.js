@@ -13,7 +13,7 @@
     root.innerHTML =
       '<div class="th"><span class="dots3"><i></i><i></i><i></i></span><b>Console do analista</b><span class="sim">simulado</span><button type="button" class="tclr">limpar</button></div>' +
       '<div class="tnote">Exemplo para estudo: as respostas vêm do cenário da lição, não de um sistema real.</div>' +
-      '<div class="tch"></div><div class="tout" role="log" aria-live="polite"></div>' +
+      '<div class="tch"></div><div class="tout" role="log" aria-live="polite" aria-label="Saída do console" tabindex="0"></div>' +
       `<label class="tin"><span class="tp">${PROMPT}</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Digite um comando"></label>`;
     this.out = root.querySelector('.tout');
     this.ch = root.querySelector('.tch');

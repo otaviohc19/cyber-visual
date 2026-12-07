@@ -331,13 +331,13 @@
     return s;
   }
   /* tcpdump -X: hexadecimal + ASCII, 16 bytes por linha */
-  function hexDump(b) {
+  function hexDump(b, ascii) {
     let s = '';
     for (let o = 0; o < b.length; o += 16) {
       const row = b.slice(o, o + 16);
       let hexs = '';
       for (let k = 0; k < row.length; k += 2) hexs += ' ' + h2(row[k]) + (k + 1 < row.length ? h2(row[k + 1]) : '');
-      s += `\n\t0x${o.toString(16).padStart(4, '0')}: ${pad(hexs, 40)}  ${row.map(c => isGraph(c) ? String.fromCharCode(c) : '.').join('')}`;
+      s += `\n\t0x${o.toString(16).padStart(4, '0')}: ` + (ascii ? `${pad(hexs, 40)}  ${row.map(c => isGraph(c) ? String.fromCharCode(c) : '.').join('')}` : hexs);
     }
     return s;
   }
@@ -492,7 +492,11 @@
     const flagStr = f => ['F', 'S', 'R', 'P', '.', 'U'].filter((c, k) => f & (1 << k)).join('') || 'none';
     const ip = a => (o.n ? a : nm.host(a) || a);
     const port = p => (o.n ? String(p) : SERV[p] || String(p)); /* no tcpdump 4.99, -n já deixa as portas como número */
-    let ts = o.t === 1 ? '' : o.t >= 4 ? tm(pk.us, 4) + ' ' : tm(pk.us) + ' ';
+    /* -t sem hora; -tt segundos desde 1970; -ttt diferença para o pacote anterior; -tttt data e hora; -ttttt diferença para o primeiro */
+    const dt = us => ' ' + tm(us - TZ * 1e6);
+    let ts = o.t === 1 ? '' : o.t === 2 ? sec(pk.us) + ' ' : o.t === 3 ? dt(pk.us - (o.prevUs != null ? o.prevUs : pk.us)) + ' ' : o.t === 4 ? tm(pk.us, 4) + ' ' : o.t >= 5 ? dt(pk.us - (o.firstUs != null ? o.firstUs : pk.us)) + ' ' : tm(pk.us) + ' ';
+    if (o.firstUs == null) o.firstUs = pk.us;
+    o.prevUs = pk.us;
     let s = ts;
     const len = pk.b.length;
     if (pk.arp) {
@@ -550,7 +554,8 @@
   const fmtTtl = v => { const m = Math.floor(v / 60), s = v % 60; return (m ? m + 'm' : '') + (s || !m ? s + 's' : ''); };
   function extra(pk, o) {
     const l3 = pk.b.slice(14);
-    if (o.X) return hexDump(o.X > 1 ? pk.b : l3);
+    if (o.X) return hexDump(o.X > 1 ? pk.b : l3, true);
+    if (o.x) return hexDump(o.x > 1 ? pk.b : l3, false);
     if (o.A) return asciiDump(o.A > 1 ? pk.b : l3);
     return '';
   }
@@ -933,7 +938,7 @@
   NETHELP.tcpdump = 'captura e lê pacotes (-r arquivo, -i interface, -n/-nn, -A texto, -X hex, -e MACs, -v, -c N, filtro BPF no fim)';
   P.c_tcpdump = function (a, stdin, tty) {
     if (!this.net) return noNet('tcpdump');
-    const o = { n: 0, v: 0, t: 0, A: 0, X: 0 }, rest = [];
+    const o = { n: 0, v: 0, t: 0, A: 0, X: 0, x: 0 }, rest = [];
     for (let i = 0; i < a.length; i++) {
       const x = a[i];
       if (x === '--help' || x === '-h') return { o: 'tcpdump version 4.99.4\nlibpcap version 1.10.4 (with TPACKET_V3)\nUsage: tcpdump [-AbdDefhHIJKlLnNOpqStuUvxX#] [ -B size ] [ -c count ]\n\t\t[ -i interface ] [ -r file ] [ -s snaplen ] [ -w file ] [ expression ]', c: 0 };
@@ -941,14 +946,13 @@
         for (let j = 1; j < x.length; j++) {
           const ch = x[j];
           if ('crwis'.includes(ch)) { const v = x.slice(j + 1) || a[++i]; if (v == null) return { e: `tcpdump: option requires an argument -- '${ch}'`, c: 1 }; o[ch] = v; break; }
-          if ('nvtAX'.includes(ch)) o[ch]++;
-          else if ('eSDpIlqx'.includes(ch)) o[ch] = true;
+          if ('nvtAXx'.includes(ch)) o[ch]++;
+          else if ('eSDpIlq'.includes(ch)) o[ch] = true;
           else if (ch === '#') o.num = true;
           else return { e: `tcpdump: invalid option -- '${ch}'\nUsage: tcpdump [-AbdDefhHIJKlLnNOpqStuUvxX#] [ -c count ] [ -i interface ] [ -r file ] [ -w file ] [ expression ]`, c: 1 };
         }
       } else rest.push(x);
     }
-    if (o.x) o.X = Math.max(o.X, 1);
     if (o.D) return { o: Object.keys(this.net.ifs).filter(k => !this.net.ifs[k].lo).concat(['any', 'lo']).map((k, i) => `${i + 1}.${k} ${k === 'any' ? '(Pseudo-device that captures on all interfaces) [Up, Running]' : k === 'lo' ? '[Up, Running, Loopback]' : this.net.ifs[k].wifi ? '[Up, Running, Wireless, Associated]' : '[Up, Running, Connected]'}`).join('\n'), c: 0 };
     const count = o.c != null ? parseInt(o.c, 10) : Infinity;
     if (o.c != null && !(count > 0)) return { e: `tcpdump: invalid packet count ${o.c}`, c: 1 };

@@ -70,6 +70,14 @@
       this.i < this.steps.length - 1 ? this.show(this.i + 1) : this.end();
     }
     else if (e.key === 'ArrowLeft') { if (this.i > 0) this.show(this.i - 1); }
+    else if (e.key === 'Tab') {
+      /* janela modal: o Tab circula só entre os botões do balão */
+      const f = [...this.pop.querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent !== null);
+      if (!f.length) return;
+      const k = f.indexOf(document.activeElement);
+      const to = e.shiftKey ? (k <= 0 ? f.length - 1 : k - 1) : (k < 0 || k === f.length - 1 ? 0 : k + 1);
+      f[to].focus();
+    }
     else return;
     e.preventDefault();
     e.stopPropagation();

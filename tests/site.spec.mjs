@@ -66,11 +66,16 @@ test('simulado da lição: responde, vê o resultado e alimenta o caderno de err
 test('questão prática de firewall corrige campo a campo', async ({ page }) => {
   await page.goto('/#firewall-1');
   await page.locator('#exq').click();
-  for (let i = 0; i < 6 && !(await page.locator('.pb-fw').count()); i++) {
+  /* a ordem das questões é sorteada: responde o que vier (alternativa ou prática) até chegar à de firewall */
+  for (let i = 0; i < 40 && !(await page.locator('.pb-fw').count()); i++) {
+    const opt = page.locator('.qz-o').first();
+    if (await opt.count()) await opt.click();
     const sels = page.locator('.qz-pbq select');
     for (let j = 0; j < await sels.count(); j++) await sels.nth(j).selectOption({ index: 1 });
     if (await page.locator('[data-act="pbq-ok"]').count()) await page.locator('[data-act="pbq-ok"]').click();
-    await page.locator('[data-act="next"]').click();
+    const next = page.locator('[data-act="next"]');
+    if (!(await next.count()) || await next.isDisabled()) break;
+    await next.click();
   }
   const sels = page.locator('[data-fw]');
   await expect(sels.first()).toBeVisible();
@@ -278,6 +283,15 @@ test('formações: certificado liberado com o progresso completo', async ({ page
   await expect(cert).toContainText('Fundamentos de Cibersegurança');
   await expect(cert).toContainText(/autodeclarado/i);
   await expect(cert.locator('.fcert-f2 b')).toHaveText(/^CV-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  /* LinkedIn: formulário de certificação preenchido com nome da formação, emissora, data e código */
+  const li = new URL(await page.locator('a.fm-li[href*="profile/add"]').getAttribute('href'));
+  expect(li.searchParams.get('startTask')).toBe('CERTIFICATION_NAME');
+  expect(li.searchParams.get('name')).toContain('Fundamentos de Cibersegurança');
+  expect(li.searchParams.get('organizationName')).toBe('Cyber Visual');
+  expect(li.searchParams.get('certId')).toMatch(/^CV-/);
+  expect(li.searchParams.get('certUrl')).toMatch(/\/formacao\/fundamentos\/$/);
+  expect(Number(li.searchParams.get('issueYear'))).toBeGreaterThan(2025);
+  await expect(page.locator('a.fm-li[href*="share-offsite"]')).toBeVisible();
   const st = await page.evaluate(() => ({ g: JSON.parse(localStorage.getItem('cv-game')).badges, f: JSON.parse(localStorage.getItem('cv-forms')) }));
   expect(st.g['form-fundamentos']).toBeTruthy();
   expect(st.f.done.fundamentos).toBeTruthy();

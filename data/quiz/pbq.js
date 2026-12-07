@@ -107,5 +107,18 @@ window.PBQ = [
   { l: 'analise', s: 2, t: 'cat', mono: true, q: 'Eventos do Windows coletados pelo SIEM. Associe cada um ao que ele registra.',
     cats: ['Falha de logon', 'Logon com sucesso', 'Processo criado', 'Serviço instalado', 'Conta bloqueada'],
     items: [['08:22  EventID=4625  Conta=ana.souza  Origem=PC-RH-04', 0], ['08:31  EventID=4624  Conta=adm.rh  Origem=PC-RH-04', 1], ['08:33  EventID=4688  WINWORD.EXE → powershell.exe -nop -w hidden -enc JABj…', 2], ['08:34  EventID=7045  Serviço “UpdSvc” instalado', 3], ['08:40  EventID=4740  Conta=bruno.lima', 4]],
-    e: '4625 é falha de logon e 4624, sucesso; 4688 registra a criação de processo (aqui, o Word abrindo um PowerShell escondido e codificado); 7045 é serviço novo instalado, um jeito comum de persistência; 4740 é conta bloqueada por excesso de tentativas. Lidos em sequência, contam o ataque inteiro.' }
+    e: '4625 é falha de logon e 4624, sucesso; 4688 registra a criação de processo (aqui, o Word abrindo um PowerShell escondido e codificado); 7045 é serviço novo instalado, um jeito comum de persistência; 4740 é conta bloqueada por excesso de tentativas. Lidos em sequência, contam o ataque inteiro.' },
+
+  /* Nuvem, e-mail e continuidade */
+  { l: 'nuvem', s: 1, t: 'cat', q: 'A loja roda numa VM em IaaS. Classifique cada tarefa pelo responsável, segundo o modelo de responsabilidade compartilhada.',
+    cats: ['Provedor de nuvem', 'Cliente (Aurora Tech)'],
+    items: [['Segurança física do datacenter', 0], ['Atualizar o hipervisor que roda as VMs', 0], ['Aplicar patches no sistema operacional da VM', 1], ['Decidir se o bucket de arquivos é público', 1], ['Trocar o hardware de um servidor com defeito', 0], ['Definir as permissões de IAM de cada pessoa', 1], ['Ligar a trilha de auditoria e guardar os logs', 1]],
+    e: 'O provedor protege a nuvem: prédios, hardware, rede dele e virtualização. Tudo o que o cliente configura e coloca nela é dele: sistema operacional da VM (no IaaS), exposição do armazenamento, permissões, logs e dados.' },
+  { l: 'email', s: 5, t: 'cat', mono: true, q: 'Registros do DNS e linhas de cabeçalho de e-mail. Classifique cada um pelo mecanismo a que pertence.',
+    cats: ['SPF', 'DKIM', 'DMARC'],
+    items: [['transvale.example TXT "v=spf1 ip4:203.0.113.25 include:_spf.provedor-email.example -all"', 0], ['fat2026._domainkey.transvale.example TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkq…"', 1], ['_dmarc.transvale.example TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@transvale.example"', 2], ['DKIM-Signature: v=1; a=rsa-sha256; d=transvale.example; s=fat2026; bh=…; b=…', 1], ['Received-SPF: fail (198.51.100.77 is not a permitted sender for transvale.example)', 0], ['Authentication-Results: mx1.aurora-tech.com; dmarc=fail (p=reject) header.from=transvale.example', 2]],
+    e: 'v=spf1 e Received-SPF são do SPF, que lista e confere os IPs autorizados. v=DKIM1 (a chave pública, no seletor._domainkey) e DKIM-Signature (d= e s=) são do DKIM. v=DMARC1, em _dmarc, traz a política (p=) e o endereço dos relatórios (rua=), e o resultado dmarc= mostra a decisão final, ligada ao From.' },
+  { l: 'continuidade', s: 8, t: 'ord', q: 'Ordene os testes do plano de recuperação, do MENOS para o MAIS disruptivo para a operação.',
+    items: ['Revisão do plano (checklist)', 'Tabletop', 'Simulação', 'Teste paralelo', 'Interrupção completa'],
+    e: 'A revisão e o tabletop não executam nada. A simulação executa passos num ambiente de teste; o teste paralelo põe o site de recuperação para processar junto com o principal; e a interrupção completa desliga o principal de verdade, por isso é a mais realista e a mais arriscada.' }
 ];

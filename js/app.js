@@ -55,8 +55,8 @@
       const open = S.open.has(mi);
       const n = m.lessons.filter(l => done[l.id]).length;
       h += `<div class="mod${open ? ' open' : ''}"><button class="mh" type="button" data-m="${mi}" aria-expanded="${open}">` +
-        `<svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>` +
-        `<i class="sq q-${m.c}"></i><span>${m.n}. ${esc(m.t)}</span><em>${n}/${m.lessons.length}</em></button><ul>` +
+        `<svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>` +
+        `<i class="sq q-${m.c}" aria-hidden="true"></i><span>${m.n}. ${esc(m.t)}</span><em>${n}/${m.lessons.length}</em></button><ul>` +
         m.lessons.map(l => {
           const r = !!LES[l.id];
           return `<li><button type="button" class="ls${l.id === cur ? ' cur' : ''}${done[l.id] ? ' done' : ''}${r ? '' : ' soon'}" ${r ? `data-l="${l.id}"` : 'disabled'}>` +
@@ -75,7 +75,7 @@
     const pg = e.target.closest('[data-prog]');
     if (pg) { pg.dataset.prog === 'out' ? CVCert.exportProgress() : CVCert.importProgress(); return; }
     const m = e.target.closest('[data-m]');
-    if (m) { const i = +m.dataset.m; S.open.has(i) ? S.open.delete(i) : S.open.add(i); side(); return; }
+    if (m) { const i = +m.dataset.m; S.open.has(i) ? S.open.delete(i) : S.open.add(i); side(); const f = $(`#side [data-m="${i}"]`); if (f) f.focus(); return; }
     const l = e.target.closest('[data-l]');
     if (l) { drawer(false); view('learn'); go(l.dataset.l, 0); }
   });
@@ -138,6 +138,8 @@
     term.step(L, i, s);
     if (i === N - 1 && !done[L.id]) { done[L.id] = true; store.set('done', done); side(); if (window.CVGame) CVGame.award('les:' + L.id, 50, 'Lição concluída'); }
     document.title = `${s.t} · ${L.title} · Cyber Visual`;
+    /* nome do diagrama para leitores de tela; a descrição completa vem de "Neste passo" (#cap) */
+    $('#sv').setAttribute('aria-label', `Diagrama do passo ${i + 1} de ${N}: ${s.t}`);
   }
 
   $('#step').addEventListener('click', e => {
@@ -213,6 +215,8 @@
   document.addEventListener('keydown', e => {
     if (S.view !== 'learn' || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('touring')) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    /* com o foco no diagrama que rola para os lados (celular), as setas rolam o diagrama */
+    if (e.target.id === 'svw' && e.target.scrollWidth > e.target.clientWidth + 2 && /^Arrow(Left|Right)$/.test(e.key)) return;
     if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
     else if (e.key === 'r' || e.key === 'R') scene.replay();
@@ -226,12 +230,12 @@
     const cur = CERTS.find(c => c.id === certSel) || CERTS[0];
     let h = `<div class="sph-head"><small>Certificações</small><h1>Para onde este curso leva</h1>` +
       `<p>Quatro certificações reconhecidas pelo mercado, da entrada ao nível de analista. Escolha uma para ver os domínios da prova, o peso de cada um e as lições que cobrem cada parte.</p></div>` +
-      `<div class="cpick" role="tablist">` + CERTS.map(c => {
+      `<div class="cpick" role="tablist" aria-label="Certificações">` + CERTS.map(c => {
         const nl = new Set(c.domains.flatMap(d => d.lessons)).size;
-        return `<button type="button" role="tab" class="cpk${c.id === cur.id ? ' on' : ''}" data-c="${c.id}" aria-selected="${c.id === cur.id}">` +
+        return `<button type="button" role="tab" class="cpk${c.id === cur.id ? ' on' : ''}" id="cpk-${c.id}" data-c="${c.id}" aria-selected="${c.id === cur.id}" aria-controls="cdet" tabindex="${c.id === cur.id ? 0 : -1}">` +
           `<small>${esc(c.org)} · ${esc(c.level)}</small><b>${esc(c.short)}</b><span>${esc(c.code)} · ${nl} lições</span></button>`;
       }).join('') + `</div>`;
-    h += `<div class="cdet"><div class="cd-head"><h2>${esc(cur.name)} <span>${esc(cur.code)}</span></h2><p>${esc(cur.intro)}</p></div>` +
+    h += `<div class="cdet" id="cdet" role="tabpanel" aria-labelledby="cpk-${cur.id}"><div class="cd-head"><h2>${esc(cur.name)} <span>${esc(cur.code)}</span></h2><p>${esc(cur.intro)}</p></div>` +
       `<div class="facts">${cur.facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` +
       `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + (window.CVForm ? CVForm.forCert(cur.id) : '') + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
     const wmax = Math.max(...cur.domains.map(d => d.w));
@@ -252,16 +256,30 @@
     if (cq) { CVQuiz.cert(cq.dataset.cq); return; }
     const b = e.target.closest('[data-c]');
     if (!b) return;
-    certSel = b.dataset.c;
+    pickCert(b.dataset.c);
+  });
+  function pickCert(id, focus) {
+    certSel = id;
     certs();
     history.replaceState(null, '', certSel === 'secplus' ? '#security-plus' : '#cert-' + certSel);
+    if (focus) { const t = $('#cpk-' + id); if (t) t.focus(); }
+  }
+  /* abas das certificações: setas, Home e End trocam de aba (padrão ARIA de abas) */
+  $('#secplus').addEventListener('keydown', e => {
+    const t = e.target.closest('[role="tab"]');
+    if (!t) return;
+    const ids = CERTS.map(c => c.id), k = ids.indexOf(t.dataset.c);
+    const to = { ArrowRight: k + 1, ArrowDown: k + 1, ArrowLeft: k - 1, ArrowUp: k - 1, Home: 0, End: ids.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault(); e.stopPropagation();
+    pickCert(ids[(to + ids.length) % ids.length], true);
   });
 
   /* ---------- abas, tema e menu ---------- */
   function view(v) {
     const was = S.view;
     S.view = v;
-    document.querySelectorAll('#tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.querySelectorAll('#tabs [data-v]').forEach(b => { b.classList.toggle('on', b.dataset.v === v); if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     document.body.classList.toggle('at-home', v === 'home');
     /* Fora da aula, a trilha sai do layout (que fica escondido) e vira uma gaveta aberta pelo ☰. */
     const sd = $('#side'), float = v !== 'learn';
@@ -305,13 +323,31 @@
   let labSel = null, formSel = null;
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; if (b.dataset.v === 'labs') labSel = null; if (b.dataset.v === 'forms') formSel = null; view(b.dataset.v); });
 
+  const themeState = () => $('#themeB').setAttribute('aria-pressed', document.documentElement.getAttribute('data-theme') === 'dark');
   $('#themeB').onclick = () => {
     const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem('cv-theme', t); } catch (e) { /* ignora */ }
+    themeState();
+  };
+  themeState();
+
+  /* "Pular para o conteúdo": leva o foco para a área principal visível */
+  $('#skipL').onclick = e => {
+    e.preventDefault();
+    const m = ['#app .main', '#home', '#secplus', '#quiz', '#labs', '#formsv'].map(s => $(s)).find(x => x && x.offsetParent !== null);
+    if (m) m.focus();
   };
 
-  function drawer(v) { document.body.classList.toggle('drawer', v); $('#menuB').setAttribute('aria-expanded', v); }
+  function drawer(v) {
+    const was = document.body.classList.contains('drawer');
+    document.body.classList.toggle('drawer', v);
+    $('#menuB').setAttribute('aria-expanded', v);
+    /* gaveta aberta: o foco entra na trilha; fechada: volta ao botão ☰ */
+    if (v && !was) { const f = $('#side button'); if (f) f.focus(); }
+    else if (!v && was && $('#side').contains(document.activeElement)) $('#menuB').focus();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('drawer')) { drawer(false); $('#menuB').focus(); } });
   /* Tela larga: o botão recolhe/mostra a trilha. Tela menor: abre a trilha como gaveta. */
   if (store.get('sidecol', false)) document.body.classList.add('sidecol');
   $('#menuB').onclick = () => {
@@ -421,6 +457,7 @@
     hero.i = (hero.i + 1) % HERO_STEPS.length;
     const k = HERO_STEPS[hero.i], s = L.steps[k];
     hero.scene.render(s.scene);
+    $('#heroSv').setAttribute('aria-label', `Exemplo de diagrama animado: passo ${k + 1}, ${s.t}`);
     $('#heroC').innerHTML = `<span class="tag tag-${s.k}">${TAG[s.k]}</span><b>Passo ${k + 1} de ${L.steps.length}</b> · ${esc(s.t)}`;
   }
   function heroRun(on) {

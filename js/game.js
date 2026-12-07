@@ -154,7 +154,10 @@
       dlg.setAttribute('aria-labelledby', 'xpT');
       document.body.appendChild(dlg);
       dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-xpx]')) dlg.close(); });
+      /* devolve o foco a quem abriu o painel */
+      dlg.addEventListener('close', () => { if (dlg._back && dlg._back.isConnected) dlg._back.focus(); dlg._back = null; });
     }
+    if (!dlg.open) dlg._back = document.activeElement;
     const lv = level(G.xp), st = streak();
     const week = [...Array(14)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - 13 + k); const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [s, G.days.includes(s), d]; });
     const got = BADGES.filter(b => G.badges[b[0]]).length;
@@ -164,7 +167,7 @@
       `<div class="xp-st"><div><b>🔥 ${st.cur}</b><small>${st.cur === 1 ? 'dia seguido' : 'dias seguidos'}</small></div><div><b>${st.best}</b><small>melhor sequência</small></div><div><b>${got}/${BADGES.length}</b><small>conquistas</small></div></div>` +
       `<div class="xp-days" aria-label="Últimos 14 dias">${week.map(([s, on, d]) => `<i class="${on ? 'on' : ''}" title="${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${on ? ': estudou' : ''}"></i>`).join('')}</div>` +
       `<p class="xp-hint">${st.today ? 'Você já estudou hoje. Volte amanhã para manter a sequência.' : 'Estude hoje para ' + (st.cur ? 'manter a sequência.' : 'começar uma sequência.')} A revisão do caderno de erros e os flashcards contam.</p>` +
-      `<h3>Conquistas</h3><ul class="xp-bd">${BADGES.map(([id, ic, t, d]) => `<li class="${G.badges[id] ? 'on' : ''}"><span aria-hidden="true">${G.badges[id] ? ic : '🔒'}</span><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join('')}</ul>` +
+      `<h3>Conquistas</h3><ul class="xp-bd">${BADGES.map(([id, ic, t, d]) => `<li class="${G.badges[id] ? 'on' : ''}"><span aria-hidden="true">${G.badges[id] ? ic : '🔒'}</span><b>${esc(t)}<span class="sr-only">${G.badges[id] ? ' (conquistada)' : ' (bloqueada)'}</span></b><small>${esc(d)}</small></li>`).join('')}</ul>` +
       `<h3>Como ganhar XP</h3><ul class="xp-how"><li>Concluir uma lição <b>+50</b></li><li>Questão certa no simulado <b>+2</b> (e <b>+20</b> com 80% ou mais)</li><li>Missão de laboratório <b>+10</b>, flag <b>+50</b></li><li>Questão que sai do caderno de erros <b>+15</b></li><li>Rodada de flashcards <b>+15</b> (uma por baralho por dia)</li><li>Primeira atividade do dia <b>+5</b> · certificado <b>+100</b></li><li>Avaliação final de formação aprovada <b>+50</b> · formação concluída <b>+200</b></li></ul>` +
       `<p class="xp-note">Fica salvo só neste navegador. Para levar para outro aparelho, use Exportar progresso na trilha (☰).</p>`;
     if (!dlg.open) dlg.showModal();

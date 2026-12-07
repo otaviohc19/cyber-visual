@@ -121,10 +121,12 @@
     step: '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3Z"/>',
     lab: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>'
   };
-  const ico = k => `<span class="sr-ic k-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
+  const ico = k => `<span class="sr-ic k-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
 
   /* ---------- interface ---------- */
-  const box = $('#srch'), q = $('#q'), res = $('#sres');
+  const box = $('#srch'), q = $('#q'), res = $('#sres'), stat = $('#srchSt');
+  let sayT = null;
+  const say = t => { clearTimeout(sayT); sayT = setTimeout(() => { if (stat) stat.textContent = t; }, 350); };
   let list = [], cur = -1;
 
   function render() {
@@ -136,22 +138,25 @@
     const r = find(q.value);
     let h = '';
     list = [];
+    const grp = (t, rows) => `<div role="group" aria-label="${esc(t)}"><div class="sr-g" aria-hidden="true">${esc(t)}</div>${rows}</div>`;
     const row = (e, toks) => {
       const k = list.push(e) - 1, sn = toks ? snip(e, toks) : '';
-      return `<a class="sr" role="option" id="sr-${k}" data-k="${k}" href="#" aria-selected="false">${ico(e.k)}<span class="sr-tx"><b>${toks ? mark(e.title, toks) : esc(e.title)}</b><small>${esc(e.sub)}</small>${sn ? `<span class="sr-sn">${sn}</span>` : ''}</span><span class="sr-k">${KIND[e.k].l}</span></a>`;
+      return `<div class="sr" role="option" id="sr-${k}" data-k="${k}" aria-selected="false">${ico(e.k)}<span class="sr-tx"><b>${toks ? mark(e.title, toks) : esc(e.title)}</b><small>${esc(e.sub)}</small>${sn ? `<span class="sr-sn">${sn}</span>` : ''}</span><span class="sr-k">${KIND[e.k].l}</span></div>`;
     };
     if (!r) {
       /* Campo vazio: atalhos para as certificações e os módulos. */
-      h = (IDX.some(e => e.k === 'form') ? `<div class="sr-g">Formações</div>` + IDX.filter(e => e.k === 'form').map(e => row(e)).join('') : '') +
-        `<div class="sr-g">Certificações</div>` + IDX.filter(e => e.k === 'cert').map(e => row(e)).join('') +
-        `<div class="sr-g">Módulos</div>` + IDX.filter(e => e.k === 'mod').map(e => row(e)).join('') +
+      h = `<div role="listbox" id="sresL" aria-label="Atalhos da busca">` + (IDX.some(e => e.k === 'form') ? grp('Formações', IDX.filter(e => e.k === 'form').map(e => row(e)).join('')) : '') +
+        grp('Certificações', IDX.filter(e => e.k === 'cert').map(e => row(e)).join('')) +
+        grp('Módulos', IDX.filter(e => e.k === 'mod').map(e => row(e)).join('')) + `</div>` +
         `<div class="sr-tip">Experimente: <button type="button" data-q="phishing">phishing</button><button type="button" data-q="mfa">MFA</button><button type="button" data-q="lgpd">LGPD</button><button type="button" data-q="siem">SIEM</button><button type="button" data-q="zero trust">zero trust</button></div>`;
     } else if (!r.groups.length) {
+      say('Nada encontrado.');
       h = `<div class="sr-none"><b>Nada encontrado para “${esc(q.value.trim())}”.</b><span>Tente outra palavra, por exemplo um ataque (phishing, ransomware), um controle (MFA, firewall) ou uma prova (Security+, CySA+).</span></div>`;
     } else {
       const n = r.groups.reduce((a, g) => a + g.items.length, 0);
-      h = r.groups.map(g => `<div class="sr-g">${KIND[g.k].g}</div>` + g.items.map(e => row(e, r.toks)).join('')).join('') +
-        `<div class="sr-foot" aria-live="polite">${n} resultado${n > 1 ? 's' : ''} · <kbd>↑</kbd><kbd>↓</kbd> escolher · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> fechar</div>`;
+      h = `<div role="listbox" id="sresL" aria-label="Resultados da busca">` + r.groups.map(g => grp(KIND[g.k].g, g.items.map(e => row(e, r.toks)).join(''))).join('') + `</div>` +
+        `<div class="sr-foot" aria-hidden="true">${n} resultado${n > 1 ? 's' : ''} · <kbd>↑</kbd><kbd>↓</kbd> escolher · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> fechar</div>`;
+      say(`${n} resultado${n > 1 ? 's' : ''}. Use as setas para escolher e Enter para abrir.`);
     }
     res.innerHTML = h;
     sel(r && r.groups.length ? 0 : -1);
@@ -183,6 +188,8 @@
     q.setAttribute('aria-expanded', 'false');
     box.classList.remove('open');
     document.body.classList.remove('srching');
+    if (stat) stat.textContent = '';
+    q.removeAttribute('aria-activedescendant');
     if (blur) q.blur();
   }
   function pick(k) {

@@ -63,6 +63,11 @@
       users: {
         ana: { uid: 1000, groups: ['ana', 'adm', 'sudo'], home: '/home/ana' },
         'svc-backup': { uid: 1005, groups: ['svc-backup'], home: '/home/svc-backup' },
+        /* as contas atacadas existem no servidor; se não existissem, o sshd registraria "Failed password for invalid user ..." */
+        maria: { uid: 1001, groups: ['maria'], home: '/home/maria' },
+        joao: { uid: 1002, groups: ['joao'], home: '/home/joao' },
+        deploy: { uid: 1003, groups: ['deploy'], home: '/home/deploy' },
+        bruno: { uid: 1004, groups: ['bruno', 'sudo'], home: '/home/bruno' },
         'www-data': { uid: 33, groups: ['www-data'], home: '/var/www' }
       },
       dirs: { '/home/ana/incidente': { owner: 'ana' }, '/home/ana/intel': { owner: 'ana' }, '/tmp/.cache': { owner: 'svc-backup', mode: '755', mt: 'Dec  3 02:49' }, '/srv/dados/clientes': { owner: 'www-data', mode: '750' } },
@@ -136,11 +141,13 @@ Linha do tempo (horário de Brasília, 03/12/2026)
 03:16          fim da sessão SSH da svc-backup
 
 Mapeamento no MITRE ATT&CK (tática: técnica)
-Acesso inicial:  T1110.003  Força bruta: password spraying
-                 T1078      Contas válidas
+Acesso a credenciais: T1110.003  Força bruta: password spraying
+Acesso inicial:  T1078      Contas válidas (a senha descoberta da svc-backup)
 Execução:        T1059.004  Interpretador de comandos: Unix shell
 Persistência:    T????????  Tarefa agendada: cron
-Comando e controle: T1071.001  Protocolo de aplicação: protocolos web
+Coleta:          T1560.001  Arquivar dados coletados: por utilitário (tar)
+Comando e controle: T1105  Transferência de ferramentas (download do implante)
+                 T1071.001  Protocolo de aplicação: protocolos web
 Exfiltração:     T1048.003  Exfiltração por protocolo sem criptografia, fora do canal de C2
 
 Referência rápida de técnicas do ATT&CK
@@ -216,7 +223,7 @@ T1098.004  Account Manipulation: SSH Authorized Keys
         hint: 'É a palavra que aparece depois do hash na linha encontrada.',
         ok: c => norm(c.flag) === 'sliver' },
       { t: 'Cortar o canal de C2', sol: 'sudo ufw insert 1 deny out to 198.51.100.66',
-        d: 'Com o verdadeiro positivo confirmado, começa a <b>contenção</b>. Primeiro, corte a conversa com o C2 bloqueando a <b>saída</b> para o IP: <code>sudo ufw insert 1 deny out to 198.51.100.66</code>. O <code>insert 1</code> põe a regra no topo, porque o firewall para na primeira regra que casa. Antes de apagar ou desligar qualquer coisa, o ideal é preservar evidências: a memória do processo, uma cópia do binário e os logs.',
+        d: 'Com o verdadeiro positivo confirmado, começa a <b>contenção</b>. Primeiro, corte a conversa com o C2 bloqueando a <b>saída</b> para o IP: <code>sudo ufw insert 1 deny out to 198.51.100.66</code>. O <code>insert 1</code> põe a regra no topo, porque o firewall para na primeira regra que casa. A regra barra as conexões novas, como cada beacon; uma conexão que já estava aberta só cai quando o processo for encerrado, que é o próximo passo. Antes de apagar ou desligar qualquer coisa, o ideal é preservar evidências: a memória do processo, uma cópia do binário e os logs.',
         hint: 'sudo ufw insert 1 deny out to 198.51.100.66',
         ok: c => (c.sh.cfg.ufw.rules || []).some(r => r.act === 'DENY' && r.dir === 'out' && r.to === '198.51.100.66') },
       { t: 'Encerrar o implante', sol: 'sudo kill -9 3141',
@@ -224,7 +231,7 @@ T1098.004  Account Manipulation: SSH Authorized Keys
         hint: 'ps aux | grep updater e depois sudo kill -9 3141',
         ok: c => !c.sh.procs.some(p => p.pid === 3141) },
       { t: 'Travar a conta e tirar a persistência', sol: ['sudo usermod -L svc-backup', 'sudo crontab -r -u svc-backup'],
-        d: 'Duas coisas trariam o invasor de volta. A senha da conta continua valendo, então trave a conta: <code>sudo usermod -L svc-backup</code>. E o cron rodaria o implante de novo em 5 minutos; veja com <code>sudo crontab -l -u svc-backup</code> e apague com <code>sudo crontab -r -u svc-backup</code>. A missão termina quando as duas coisas estiverem feitas, em qualquer ordem.',
+        d: 'Duas coisas trariam o invasor de volta. A senha da conta continua valendo, então trave a conta: <code>sudo usermod -L svc-backup</code>. O <code>-L</code> trava o login por senha, que foi o caminho do invasor; se ele tivesse deixado uma chave em <code>~/.ssh/authorized_keys</code>, ela também teria de sair. E o cron rodaria o implante de novo em 5 minutos; veja com <code>sudo crontab -l -u svc-backup</code> e apague com <code>sudo crontab -r -u svc-backup</code>. A missão termina quando as duas coisas estiverem feitas, em qualquer ordem.',
         hint: 'sudo usermod -L svc-backup e depois sudo crontab -r -u svc-backup',
         ok: c => !!c.sh.users['svc-backup'] && !!c.sh.users['svc-backup'].locked && !(c.sh.cfg.crontabs || {})['svc-backup'] },
       { t: 'O rascunho do relatório', sol: 'cat ~/incidente/relatorio-rascunho.txt',

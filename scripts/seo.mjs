@@ -14,7 +14,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const rich = s => String(s || '').replace(/<(?!\/?(b|i|em|strong|code|br)\b)[^>]*>/g, '');
 const plain = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
-const CSS = `:root{--bg:#f6f8fb;--panel:#fff;--ink:#0f1b2d;--ink2:#2c3a50;--muted:#5d6c83;--line:#dbe2ec;--ok:#08754a;--okbg:#e1f5eb;--code:#eef2f7}
+const CSS = `:root{--bg:#f6f8fb;--panel:#fff;--ink:#0f1b2d;--ink2:#2c3a50;--muted:#56657b;--line:#dbe2ec;--ok:#08754a;--okbg:#e1f5eb;--code:#eef2f7}
 @media (prefers-color-scheme:dark){:root{--bg:#0b111b;--panel:#111a27;--ink:#e8eef7;--ink2:#c3cede;--muted:#8b9ab0;--line:#223047;--ok:#2fd189;--okbg:#0f2e22;--code:#1a2638}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Space Grotesk",system-ui,sans-serif}
 a{color:var(--ok)}header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -28,7 +28,7 @@ code{font:14px "IBM Plex Mono",monospace;background:var(--code);padding:1px 5px;
 ul.terms li{font:13px "IBM Plex Mono",monospace;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
 .card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 20px 14px;margin:18px 0}
 footer{border-top:1px solid var(--line);padding:24px 20px;font-size:14px;color:var(--muted)}footer .wrap{max-width:820px;margin:0 auto}
-footer ul{columns:2;padding-left:18px}@media (max-width:600px){h1{font-size:27px}footer ul{columns:1}header nav{display:none}}`;
+footer ul{columns:2;padding-left:18px}footer li a,header nav a{display:inline-block;padding:3px 0;min-height:24px}a:focus-visible{outline:2px solid var(--ok);outline-offset:2px;border-radius:3px}@media (max-width:600px){h1{font-size:27px}footer ul{columns:1}header nav{display:none}}`;
 
 export function generate({ OUT, W, cssName, hash }) {
   const C = W.COURSE, LES = W.LESSONS, LABS = (W.LABS || []).filter(l => l.mod !== 'desafio');
@@ -146,7 +146,7 @@ export function numbers(W) {
    do disco, que é como scripts/pdf.mjs gera o PDF) e pensada para imprimir em A4. */
 function partners({ W, FORMS }) {
   const C = W.COURSE, N = numbers(W), A = C.author || {};
-  const css = `:root{--ink:#0f1b2d;--ink2:#2c3a50;--muted:#5d6c83;--line:#dbe2ec;--ok:#08754a;--ok2:#2fd189;--bg:#f6f8fb;--panel:#fff;--vio:#6446d8}
+  const css = `:root{--ink:#0f1b2d;--ink2:#2c3a50;--muted:#56657b;--line:#dbe2ec;--ok:#08754a;--ok2:#2fd189;--bg:#f6f8fb;--panel:#fff;--vio:#6446d8}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--ok)}.wrap{max-width:980px;margin:0 auto;padding:0 22px}
 .top{background:#0b111b;color:#e6edf7;padding:46px 0 40px;position:relative;overflow:hidden}

@@ -38,7 +38,8 @@
     });
     return dlg;
   }
-  function close() { if (dlg && dlg.open) dlg.close(); D = null; }
+  let back = null; /* quem abriu os cartões: recebe o foco de volta ao fechar */
+  function close() { if (dlg && dlg.open) dlg.close(); D = null; if (back && back.isConnected) back.focus(); back = null; }
 
   function deck(ids, first) {
     const C = window.CARDS || {}, out = [];
@@ -86,7 +87,7 @@
     d.innerHTML = head +
       `<div class="fc-bar" aria-hidden="true"><i style="width:${D.ok / D.n * 100}%"></i></div>` +
       `<p class="fc-st">${D.ok} de ${D.n} ${D.ok === 1 ? 'dominado' : 'dominados'} · faltam ${left}</p>` +
-      `<button type="button" class="fc-card${D.back ? ' back' : ''}" data-fc="flip" aria-label="${D.back ? 'Mostrar o termo' : 'Virar o cartão e ver a definição'}">` +
+      `<button type="button" class="fc-card${D.back ? ' back' : ''}" data-fc="flip" aria-pressed="${D.back}">` +
       `<span class="fc-les">${esc(c.lt)}</span>` +
       (D.back ? `<span class="fc-term sm">${esc(c.t)}</span><span class="fc-def" aria-live="polite">${esc(c.d)}</span>`
               : `<span class="fc-term">${esc(c.t)}</span><span class="fc-hint">Pense na definição e clique para virar</span>`) +
@@ -106,7 +107,7 @@
       const d = el();
       D = { title, q: [], all: [], miss: [], n: 0, ok: 0, back: false, onDone: onDone || null };
       d.innerHTML = `<p class="fc-load">Carregando os cartões…</p>`;
-      if (!d.open) d.showModal();
+      if (!d.open) { back = document.activeElement; d.showModal(); }
       CVLoad.cards().then(() => {
         if (!D) return;
         D.all = deck(ids, first);
