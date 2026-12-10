@@ -175,6 +175,25 @@ test('Tab no terminal dos labs completa como no bash', async ({ page }) => {
   expect(await tab('c')).toBe('c');
   await tab('c', 2);
   await expect(page.locator('.lt-l').last()).toContainText('chmod');
+  expect(await tab('cd ~/pro')).toBe('cd ~/projetos/');
+  expect(await tab('ls /et')).toBe('ls /etc/');
+  /* linha vazia: o Tab não sai do terminal e o 2º Tab lista os comandos */
+  await tab('', 2);
+  await expect(inp).toBeFocused();
+  await expect(page.locator('.lt-l').last()).toContainText('pwd');
+  /* completa a palavra onde está o cursor, mesmo no meio da linha */
+  await inp.fill('ca .anotacoes'); await inp.evaluate(e => e.setSelectionRange(2, 2)); await inp.press('Tab');
+  expect(await inp.inputValue()).toBe('cat .anotacoes');
+});
+
+test('Tab no console da lição completa os comandos do passo', async ({ page }) => {
+  await page.goto('/#cia-1');
+  const inp = page.locator('#term input');
+  await inp.fill('wh'); await inp.press('Tab');
+  await expect(inp).toHaveValue('whoami ');
+  await expect(inp).toBeFocused();
+  await inp.fill(''); await inp.press('Tab'); await inp.press('Tab');
+  await expect(page.locator('#term .tout')).toContainText('help');
 });
 
 test('desafio da semana aparece e pode ser concluído', async ({ page }) => {

@@ -148,7 +148,7 @@
       `<section class="lab-term" aria-label="Terminal simulado"><div class="lt-h"><span class="dots3"><i></i><i></i><i></i></span><b>${lab.shell === 'kql' ? 'Microsoft Sentinel · ' + esc(lab.cfg.host || 'workspace') : lab.shell === 'pwsh' ? 'Windows PowerShell · ' + esc(lab.cfg.host || '') : esc(lab.cfg.user) + '@' + esc(lab.cfg.host)}</b><span class="sim">simulado</span>` +
       `<button type="button" class="lt-b" data-lab="reset" title="Recomeçar o lab do zero">↺ recomeçar</button><button type="button" class="lt-b" data-lab="clear">limpar</button></div>` +
       `<div class="lt-out" id="ltOut" role="log" aria-live="polite" aria-label="Saída do terminal" tabindex="0"></div>` +
-      `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando"></label>` +
+      `<label class="lt-in"><span class="lt-p" id="ltP"></span><input id="ltIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Digite um comando" aria-describedby="ltTabHint"></label><span id="ltTabHint" class="sr-only">Tab completa comandos e arquivos. Para sair do terminal com o teclado, use Shift+Tab, ou Esc e depois Tab.</span>` +
       /* teclas que faltam no teclado do celular */
       `<div class="lt-keys" aria-label="Teclas extras">${[['Tab', 'tab'], ['↑', 'up'], ['↓', 'down'], ['|', '|'], ['/', '/'], ['~', '~'], ['-', '-'], ['.', '.'], ["'", "'"], ['"', '"'], ['*', '*'], ['$', '$'], ['⌫ linha', 'kill']].map(([t, k]) => `<button type="button" data-key="${esc(k)}" aria-label="${t === 'Tab' ? 'Tab: completar o comando' : t === '↑' ? 'Comando anterior' : t === '↓' ? 'Próximo comando' : t === '⌫ linha' ? 'Apagar a linha' : 'Digitar ' + t}">${esc(t)}</button>`).join('')}</div></section></div>` +
       (nx ? `<p class="lab-next">Próximo: <a href="#lab-${nx.id}">Lab ${nx.n}: ${esc(nx.title)} →</a></p>` : '');
@@ -193,7 +193,7 @@
   }
   const fmt = s => esc(s).replace(/\u0001([\s\S]*?)\u0002/g, '<span class="t-dir">$1</span>');
   function prompt() { $('#ltP').textContent = cur.sh.prompt(); }
-  let hi = null;
+  let hi = null, tabOut = false;
   function onKey(e) {
     const inp = e.target;
     if (e.key === 'Enter') { const v = inp.value; inp.value = ''; hi = null; run(v); e.preventDefault(); }
@@ -202,46 +202,57 @@
       hi = hi == null ? H.length : hi;
       hi = Math.max(0, Math.min(H.length, hi + (e.key === 'ArrowUp' ? -1 : 1)));
       inp.value = H[hi] || ''; e.preventDefault();
-    } else if (e.key === 'Tab' && !e.shiftKey && inp.value.trim()) { complete(inp); e.preventDefault(); e.stopPropagation(); return; }
-    /* acessibilidade: com a linha vazia (ou Shift+Tab) o Tab sai do terminal; Esc apaga a linha para poder sair */
-    else if (e.key === 'Tab') return;
+    /* acessibilidade: o Tab completa, como num terminal de verdade; para sair com o teclado,
+       Shift+Tab ou Esc (com a linha vazia) e depois Tab */
+    } else if (e.key === 'Tab' && !e.shiftKey && !tabOut) { complete(inp); e.preventDefault(); e.stopPropagation(); return; }
+    else if (e.key === 'Tab') { tabOut = false; return; }
     else if (e.key === 'Escape' && inp.value) { inp.value = ''; hi = null; e.preventDefault(); }
+    else if (e.key === 'Escape') { tabOut = true; e.preventDefault(); }
+    if (e.key !== 'Escape') tabOut = false;
+    if (e.key === 'Tab') return;
     else if (e.key === 'l' && e.ctrlKey) { $('#ltOut').innerHTML = ''; e.preventDefault(); }
     e.stopPropagation();
   }
   /* Tab, como no bash:
-     - completa o nome do comando (1ª palavra, ou logo depois de sudo, |, ; e &&) ou de arquivo/pasta;
+     - completa a palavra onde está o cursor: nome do comando (1ª palavra, ou logo depois de sudo, |, ;, && e ||)
+       ou arquivo/pasta (com ~, caminhos absolutos e relativos; depois de cd, só pastas);
      - com uma opção só, completa inteiro (pasta ganha "/", o resto ganha espaço);
      - com várias, completa até onde todas concordam; se não der para avançar, o 2º Tab seguido lista as opções;
-     - linha vazia: nada. */
+     - linha vazia: o 2º Tab lista todos os comandos. */
   let lastTab = null;
   function complete(inp) {
-    const v = inp.value;
-    if (!v.trim()) return;
-    const w = /(\S*)$/.exec(v)[1], before = v.slice(0, v.length - w.length);
-    const cmdPos = !before.trim() || /(\||;|&&)\s*$/.test(before) || /(^|\s)sudo\s+$/.test(before);
+    const v = inp.value, pos = inp.selectionStart == null ? v.length : inp.selectionStart;
+    const left = v.slice(0, pos), right = v.slice(pos);
+    const w = /(\S*)$/.exec(left)[1], before = left.slice(0, left.length - w.length);
+    const cmdPos = !before.trim() || /(\||;|&&|\|\|)\s*$/.test(before) || /(^|\s)sudo\s+$/.test(before);
     let opts;
     const Eng = engine(cur.lab), ci = cur.lab.shell === 'pwsh';
     if (typeof cur.sh.complete === 'function') opts = cur.sh.complete(w, before, cmdPos) || [];
-    else if (cmdPos) opts = Object.keys(Object.assign({}, Eng.HELP, cur.sh.cmds)).concat(['submit']).filter(c => ci ? c.toLowerCase().startsWith(w.toLowerCase()) : c.startsWith(w)).sort().map(c => c + ' ');
+    else if (cmdPos) opts = [...new Set(Object.keys(Object.assign({}, Eng.HELP, cur.sh.cmds)).concat(['submit']))].filter(c => ci ? c.toLowerCase().startsWith(w.toLowerCase()) : c.startsWith(w)).sort().map(c => c + ' ');
     else if (typeof cur.sh.node !== 'function') opts = [];
     else {
-      const sl = w.lastIndexOf('/'), dir = sl >= 0 ? w.slice(0, sl + 1) : '', pre = w.slice(sl + 1);
-      const n = cur.sh.node(dir || '.');
-      if (!n || n.t !== 'd') return;
+      const q = /^['"]/.test(w) ? w[0] : '', ww = w.slice(q.length);
+      const sl = ww.lastIndexOf('/'), dir = sl >= 0 ? ww.slice(0, sl + 1) : '', pre = ww.slice(sl + 1);
+      const onlyDirs = /(^|[|;&]\s*|sudo\s+)(cd|rmdir|pushd)\s+$/.test(before);
+      let n = null;
+      try { n = cur.sh.node(dir || '.'); } catch (e) { n = null; }
       cur.sh.euid = cur.sh.user;
-      if (!cur.sh.can(n, 4)) return;
-      opts = Object.keys(n.ch).filter(x => x.startsWith(pre) && (pre.startsWith('.') || !x.startsWith('.'))).sort().map(x => dir + x + (n.ch[x].t === 'd' ? '/' : ' '));
+      if (n && n.t === 'd' && cur.sh.can(n, 4)) {
+        opts = Object.keys(n.ch).filter(x => x.startsWith(pre) && (pre.startsWith('.') || !x.startsWith('.')))
+          .filter(x => !onlyDirs || n.ch[x].t === 'd').sort()
+          .map(x => q + dir + x + (n.ch[x].t === 'd' ? '/' : (q || '') + ' '));
+      } else opts = [];
     }
+    const put = s => { if (/^\s/.test(right)) s = s.replace(/ $/, ''); inp.value = before + s + right; const c = (before + s).length; try { inp.setSelectionRange(c, c); } catch (e) {} };
     if (!opts.length) { lastTab = null; return; }
-    if (opts.length === 1) { inp.value = before + opts[0]; lastTab = null; return; }
+    if (opts.length === 1) { put(opts[0]); lastTab = null; return; }
     let c = opts[0];
-    opts.forEach(o => { let i = 0; while (i < c.length && c[i] === o[i]) i++; c = c.slice(0, i); });
-    if (c.length > w.length) { inp.value = before + c; lastTab = inp.value; return; }
+    opts.forEach(o => { let i = 0; while (i < c.length && (ci ? c[i].toLowerCase() === (o[i] || '').toLowerCase() : c[i] === o[i])) i++; c = c.slice(0, i); });
+    if (c.length > w.length) { put(c); lastTab = inp.value; return; }
     /* sem como avançar: o 2º Tab seguido mostra as opções (como no bash) */
     if (lastTab === v) {
       print(`<span class="lt-p">${esc(cur.sh.prompt())}</span> ${esc(v)}`, 'lt-cmd');
-      print(opts.map(o => { const t = o.trim(), b = t.endsWith('/') ? t.slice(0, -1).split('/').pop() + '/' : t.split('/').pop(); return esc(b); }).join('   '), 't-d');
+      print(opts.map(o => { const t = o.trim().replace(/^['"]|['"]$/g, ''), b = t.endsWith('/') ? t.slice(0, -1).split('/').pop() + '/' : t.split('/').pop(); return esc(b); }).join('   '), 't-d');
       lastTab = null;
     } else lastTab = v;
   }

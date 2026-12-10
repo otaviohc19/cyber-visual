@@ -14,7 +14,7 @@
       '<div class="th"><span class="dots3"><i></i><i></i><i></i></span><b>Console do analista</b><span class="sim">simulado</span><button type="button" class="tclr">limpar</button></div>' +
       '<div class="tnote">Exemplo para estudo: as respostas vêm do cenário da lição, não de um sistema real.</div>' +
       '<div class="tch"></div><div class="tout" role="log" aria-live="polite" aria-label="Saída do console" tabindex="0"></div>' +
-      `<label class="tin"><span class="tp">${PROMPT}</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Digite um comando"></label>`;
+      `<label class="tin"><span class="tp">${PROMPT}</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Digite um comando" aria-describedby="termTabHint"></label><span id="termTabHint" class="sr-only">Tab completa o comando. Para sair do console com o teclado, use Shift+Tab, ou Esc e depois Tab.</span>`;
     this.out = root.querySelector('.tout');
     this.ch = root.querySelector('.tch');
     this.inp = root.querySelector('input');
@@ -24,10 +24,45 @@
       if (e.key === 'Enter') { const v = this.inp.value; this.inp.value = ''; this.run(v); }
       else if (e.key === 'ArrowUp' && this.hist.length) { this.hi = Math.max(0, this.hi - 1); this.inp.value = this.hist[this.hi]; e.preventDefault(); }
       else if (e.key === 'ArrowDown' && this.hist.length) { this.hi = Math.min(this.hist.length, this.hi + 1); this.inp.value = this.hist[this.hi] || ''; e.preventDefault(); }
+      /* Tab completa como num terminal; Shift+Tab sai do console (acessibilidade) */
+      else if (e.key === 'Tab' && !e.shiftKey && !this.tabOut) { this.complete(); e.preventDefault(); }
+      else if (e.key === 'Escape' && this.inp.value) { this.inp.value = ''; e.preventDefault(); }
+      else if (e.key === 'Escape') { this.tabOut = true; e.preventDefault(); }
+      if (e.key !== 'Escape') this.tabOut = false;
+      if (e.key !== 'Tab') this.lastTab = null;
       e.stopPropagation();
     });
     this.ch.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.type(b.dataset.c); });
   }
+
+  /* Comandos conhecidos neste passo: as sugestões, os comandos aceitos escritos por extenso e os gerais. */
+  Term.prototype.known = function () {
+    const st = (this.s && this.s.term) || {};
+    const strs = l => (l || []).map(x => x[0]).filter(p => typeof p === 'string');
+    const all = (st.chips || []).concat(strs(st.cmds), strs(this.les && this.les.termAll), ['help', 'clear', 'whoami', 'date']);
+    const seen = {}, out = [];
+    all.forEach(c => { c = c.trim().replace(/\s+/g, ' '); const k = c.toLowerCase(); if (c && !seen[k]) { seen[k] = 1; out.push(c); } });
+    return out.sort();
+  };
+
+  /* Tab: completa o comando digitado até onde as opções concordam; sem como avançar, o 2º Tab lista as opções. */
+  Term.prototype.complete = function () {
+    const v = this.inp.value, lv = v.toLowerCase().replace(/\s+/g, ' ');
+    const opts = this.known().filter(c => c.toLowerCase().startsWith(lv.replace(/^\s+/, '')));
+    if (!opts.length) { this.lastTab = null; return; }
+    if (opts.length === 1) { this.inp.value = opts[0] + (/\s$/.test(opts[0]) ? '' : ' '); this.lastTab = null; return; }
+    let c = opts[0];
+    opts.forEach(o => { let i = 0; while (i < c.length && c[i].toLowerCase() === (o[i] || '').toLowerCase()) i++; c = c.slice(0, i); });
+    if (c.length > lv.trim().length) { this.inp.value = c; this.lastTab = c; return; }
+    if (this.lastTab === v) {
+      const echo = document.createElement('div');
+      echo.className = 'tl';
+      echo.innerHTML = `<span class="tp">${PROMPT}</span> ${esc(v)}`;
+      this.out.appendChild(echo);
+      this.print('[d]' + opts.join('\n') + '[/]');
+      this.lastTab = null;
+    } else this.lastTab = v;
+  };
 
   Term.prototype.print = function (s, cls) {
     const d = document.createElement('div');

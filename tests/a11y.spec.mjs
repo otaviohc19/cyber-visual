@@ -98,6 +98,8 @@ async function tabWalk(page, key = 'Tab', max = 260) {
   const stops = [];
   let same = 0;
   for (let i = 0; i < max; i++) {
+    /* nos terminais o Tab completa; Esc com a linha vazia libera o próximo Tab para sair */
+    if (key === 'Tab' && await page.evaluate(() => !!document.activeElement && document.activeElement.matches('#ltIn, #term input'))) await page.keyboard.press('Escape');
     await page.keyboard.press(key);
     const s = await page.evaluate(() => {
       const e = document.activeElement;
@@ -167,7 +169,12 @@ test.describe('teclado', () => {
     await page.keyboard.type('help');
     await page.keyboard.press('Enter');
     await expect(out).toContainText('Comandos que funcionam');
-    await page.keyboard.press('Tab'); /* o Tab sai do campo normalmente */
+    await page.keyboard.type('he');
+    await page.keyboard.press('Tab'); /* Tab completa o comando */
+    await expect(inp).toHaveValue('help ');
+    await page.keyboard.press('Escape'); /* Esc apaga a linha; Esc de novo e Tab saem do console */
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
     await expect(inp).not.toBeFocused();
     /* flashcards: abre com Enter, o foco fica preso na janela e volta ao botão com Esc */
     await page.locator('#exf').focus();
@@ -264,7 +271,10 @@ test.describe('teclado', () => {
     await page.keyboard.type('ls');
     await page.keyboard.press('Escape'); /* Esc apaga a linha */
     await expect(inp).toHaveValue('');
-    await page.keyboard.press('Tab'); /* linha vazia: Tab sai do terminal */
+    await page.keyboard.press('Tab'); /* linha vazia: o Tab fica no terminal (2º Tab lista os comandos) */
+    await expect(inp).toBeFocused();
+    await page.keyboard.press('Escape'); /* Esc com a linha vazia e depois Tab: sai do terminal */
+    await page.keyboard.press('Tab');
     await expect(inp).not.toBeFocused();
     await inp.focus();
     await page.keyboard.press('Shift+Tab');
