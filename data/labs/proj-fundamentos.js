@@ -6,9 +6,9 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim().replace(/[\s_]+/g, '-');
   const H = {
-    intranet: ['10.20.0.80', '02:16:3e:a0:00:80', 'intranet.aurora-tech.com'],
-    gw: ['10.20.0.1', '02:16:3e:a0:00:01', 'gw.aurora-tech.com'],
-    fora: ['203.0.113.77', '02:16:3e:a0:00:01', null, 49]
+    intranet: ['10.20.0.80', '0a:16:3e:a0:00:80', 'intranet.aurora-tech.com'],
+    gw: ['10.20.0.1', '0a:16:3e:a0:00:01', 'gw.aurora-tech.com'],
+    fora: ['203.0.113.77', '0a:16:3e:a0:00:01', null, 49]
   };
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
   const form = 'usuario=rh.paula&senha=Paula2026';

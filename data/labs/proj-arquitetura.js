@@ -9,10 +9,10 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim().replace(/[\s_]+/g, '-');
   const C = '/home/ana/revisao/certs/';
   const H = {
-    ana: ['10.30.10.15', '02:16:3e:a0:0a:15', 'nb-ana.aurora-tech.com'],
-    gw: ['10.30.10.1', '02:16:3e:a0:0a:01', 'gw.aurora-tech.com'],
-    loja: ['10.30.1.10', '02:16:3e:a0:0a:01', 'loja.aurora-tech.com', 63],
-    legado: ['10.30.2.40', '02:16:3e:a0:0a:01', 'legado.aurora-tech.com', 63]
+    ana: ['10.30.10.15', '0a:16:3e:a0:0a:15', 'nb-ana.aurora-tech.com'],
+    gw: ['10.30.10.1', '0a:16:3e:a0:0a:01', 'gw.aurora-tech.com'],
+    loja: ['10.30.1.10', '0a:16:3e:a0:0a:01', 'loja.aurora-tech.com', 63],
+    legado: ['10.30.2.40', '0a:16:3e:a0:0a:01', 'legado.aurora-tech.com', 63]
   };
   const A = 'ana:53120', L = 'loja:443', B = 'ana:53188', G = 'legado:443';
   window.LABS = window.LABS || [];
@@ -433,7 +433,7 @@ Certificate:
         hint: 'É o certificado que deu “certificate has expired”; o nome está na linha acima do erro.',
         ok: c => norm(c.flag) === 'api-interna.aurora-tech.com' },
       { t: 'TLS 1.2 ou TLS 1.3?', sol: "tshark -r ~/revisao/capturas/tls-servicos.pcap -Y 'tls.handshake.type == 2'",
-        d: 'Numa captura feita no seu computador, você acessou a loja e o sistema legado de RH. A versão do TLS é escolhida pelo servidor no <b>Server Hello</b> (tipo 2 do handshake). Mostre só esses pacotes: <code>tshark -r ~/revisao/capturas/tls-servicos.pcap -Y \'tls.handshake.type == 2\'</code>. A coluna do protocolo diz a versão. Repare também no que vem junto: no TLS 1.2 o <b>Certificate</b> passa às claras; no 1.3, depois do Server Hello, todo o resto já vai cifrado.',
+        d: 'Numa captura feita no seu computador, você acessou a loja e o sistema legado de RH. A versão do TLS é escolhida pelo servidor no <b>Server Hello</b> (tipo 2 do handshake). Mostre só esses pacotes: <code>tshark -r ~/revisao/capturas/tls-servicos.pcap -Y \'tls.handshake.type == 2\'</code>. A coluna do protocolo diz a versão (é a do Server Hello que vale: o Client Hello sempre aparece como <code>TLSv1</code>, a versão de compatibilidade da camada de registro). Repare também no que vem junto: no TLS 1.2 o <b>Certificate</b> passa às claras; no 1.3, depois do Server Hello, todo o resto já vai cifrado.',
         hint: "tshark -r ~/revisao/capturas/tls-servicos.pcap -Y 'tls.handshake.type == 2'",
         ok: c => c.ok && /^tshark\b/.test(c.line) && /tls-servicos\.pcap/.test(c.line) && /TLSv1\.2/.test(c.out) && /TLSv1\.3/.test(c.out) },
       { t: 'Quem ainda usa TLS 1.2', sol: 'submit CV{10.30.2.40}', flag: true, ans: true,

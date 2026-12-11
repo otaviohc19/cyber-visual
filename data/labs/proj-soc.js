@@ -7,10 +7,10 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim().replace(/[\s_]+/g, '-');
   const H = {
-    app: ['10.20.10.15', '02:16:3e:a0:10:15', 'srv-app.aurora-tech.com'],
-    gw: ['10.20.10.1', '02:16:3e:a0:10:01', 'gw.aurora-tech.com'],
-    dns: ['10.20.0.53', '02:16:3e:a0:10:01', 'dns.aurora-tech.com', 63],
-    c2: ['198.51.100.66', '02:16:3e:a0:10:01', 'cdn-update.example.net', 49]
+    app: ['10.20.10.15', '0a:16:3e:a0:10:15', 'srv-app.aurora-tech.com'],
+    gw: ['10.20.10.1', '0a:16:3e:a0:10:01', 'gw.aurora-tech.com'],
+    dns: ['10.20.0.53', '0a:16:3e:a0:10:01', 'dns.aurora-tech.com', 63],
+    c2: ['198.51.100.66', '0a:16:3e:a0:10:01', 'cdn-update.example.net', 49]
   };
   /* beacon: a cada 60 segundos, uma conexão TLS 1.3 curta com o mesmo servidor (SNI cdn-update.example.net) */
   const P = [

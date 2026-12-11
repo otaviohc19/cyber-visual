@@ -7,10 +7,10 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim();
   const H = {
-    ana: ['10.20.0.15', '02:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
-    gw: ['10.20.0.1', '02:16:3e:a0:00:01', 'gw.aurora-tech.com'],
-    erp: ['198.51.100.20', '02:16:3e:a0:00:01', 'erp.aurora-tech.com', 55],
-    portal: ['203.0.113.10', '02:16:3e:a0:00:01', 'portal.aurora-tech.com', 54]
+    ana: ['10.20.0.15', '0a:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
+    gw: ['10.20.0.1', '0a:16:3e:a0:00:01', 'gw.aurora-tech.com'],
+    erp: ['198.51.100.20', '0a:16:3e:a0:00:01', 'erp.aurora-tech.com', 55],
+    portal: ['203.0.113.10', '0a:16:3e:a0:00:01', 'portal.aurora-tech.com', 54]
   };
   const D = '/home/ana/certs/';
   const C = 'ana:52914', S = 'erp:443', T = 'ana:52950', W = 'portal:443';
@@ -306,7 +306,7 @@ Certificate:
         hint: 'É o número depois de "ack" na linha com Flags [S.].',
         ok: c => norm(c.flag) === '3250109125' },
       { t: 'O handshake do TLS 1.2', sol: 'tshark -r ~/capturas/erp-tls12.pcap -Y tls.handshake',
-        d: 'Com a conexão TCP aberta, começa o aperto de mão do <b>TLS</b>, que combina chaves e prova a identidade do servidor. O tcpdump não interpreta TLS, mas o <code>tshark</code> sim. Mostre só os pacotes de handshake: <code>tshark -r ~/capturas/erp-tls12.pcap -Y tls.handshake</code>. Em TLS 1.2: <b>Client Hello</b> (com o SNI) → <b>Server Hello, Certificate, Server Key Exchange, Server Hello Done</b> → o cliente manda a sua parte da troca de chaves e, a partir do <b>Change Cipher Spec</b>, tudo vai cifrado.',
+        d: 'Com a conexão TCP aberta, começa o aperto de mão do <b>TLS</b>, que combina chaves e prova a identidade do servidor. O tcpdump não interpreta TLS, mas o <code>tshark</code> sim. Mostre só os pacotes de handshake: <code>tshark -r ~/capturas/erp-tls12.pcap -Y tls.handshake</code>. Em TLS 1.2: <b>Client Hello</b> (com o SNI) → <b>Server Hello, Certificate, Server Key Exchange, Server Hello Done</b> → o cliente manda a sua parte da troca de chaves e, a partir do <b>Change Cipher Spec</b>, tudo vai cifrado. Repare na coluna do protocolo: o Client Hello aparece como <code>TLSv1</code>. Não é TLS 1.0 de verdade: por compatibilidade com equipamentos antigos, ele viaja numa camada de registro marcada como 1.0 (<code>0x0301</code>), e as versões que o cliente aceita vão na extensão <code>supported_versions</code>. A versão combinada só aparece a partir do Server Hello.',
         hint: 'tshark -r ~/capturas/erp-tls12.pcap -Y tls.handshake',
         ok: c => c.ok && /^tshark\b/.test(c.line) && /erp-tls12\.pcap/.test(c.line) && /Certificate/.test(c.out) && !/\s-V\b/.test(c.line) },
       { t: 'O handshake do TLS 1.3', sol: 'tshark -r ~/capturas/portal-tls13.pcap -Y tls.handshake',

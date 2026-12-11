@@ -6,16 +6,16 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim();
   const H = {
-    ana: ['10.20.0.15', '02:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
-    gw: ['10.20.0.1', '02:16:3e:a0:00:01', 'gw.aurora-tech.com'],
-    dns: ['10.20.0.53', '02:16:3e:a0:00:53', 'dns.aurora-tech.com'],
-    chamados: ['10.20.0.80', '02:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
-    impressora: ['10.20.0.90', '02:16:3e:a0:00:90', 'impressora-2andar.aurora-tech.com'],
-    bruno: ['10.20.0.31', '02:16:3e:a0:00:31', 'nb-bruno.aurora-tech.com'],
-    carla: ['10.20.0.42', '02:16:3e:a0:00:42', 'nb-carla.aurora-tech.com'],
-    portal: ['203.0.113.10', '02:16:3e:a0:00:01', 'portal.aurora-tech.com', 54],
-    anaw: ['10.30.0.15', '02:16:3e:a0:02:15', ''],
-    wgw: ['10.30.0.1', '02:16:3e:a0:02:01', '']
+    ana: ['10.20.0.15', '0a:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
+    gw: ['10.20.0.1', '0a:16:3e:a0:00:01', 'gw.aurora-tech.com'],
+    dns: ['10.20.0.53', '0a:16:3e:a0:00:53', 'dns.aurora-tech.com'],
+    chamados: ['10.20.0.80', '0a:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
+    impressora: ['10.20.0.90', '0a:16:3e:a0:00:90', 'impressora-2andar.aurora-tech.com'],
+    bruno: ['10.20.0.31', '0a:16:3e:a0:00:31', 'nb-bruno.aurora-tech.com'],
+    carla: ['10.20.0.42', '0a:16:3e:a0:00:42', 'nb-carla.aurora-tech.com'],
+    portal: ['203.0.113.10', '0a:16:3e:a0:00:01', 'portal.aurora-tech.com', 54],
+    anaw: ['10.30.0.15', '0a:16:3e:a0:02:15', ''],
+    wgw: ['10.30.0.1', '0a:16:3e:a0:02:01', '']
   };
   const A = 'ana:52310', P = 'portal:443';
   const job = '\u001b%-12345X@PJL JOB NAME="relatorio-vendas.pdf"\r\n@PJL ENTER LANGUAGE=PDF\r\n';
@@ -50,13 +50,13 @@ sw01# show mac address-table dynamic
 -------------------------------------------
 Vlan    Mac Address       Type        Ports
 ----    -----------       --------    -----
-  20    0216.3ea0.0001    DYNAMIC     Gi1/0/1
-  20    0216.3ea0.0015    DYNAMIC     Gi1/0/5
-  20    0216.3ea0.0031    DYNAMIC     Gi1/0/7
-  20    0216.3ea0.0042    DYNAMIC     Gi1/0/9
-  20    0216.3ea0.0053    DYNAMIC     Gi1/0/2
-  20    0216.3ea0.0080    DYNAMIC     Gi1/0/3
-  20    0216.3ea0.0090    DYNAMIC     Gi1/0/12
+  20    0a16.3ea0.0001    DYNAMIC     Gi1/0/1
+  20    0a16.3ea0.0015    DYNAMIC     Gi1/0/5
+  20    0a16.3ea0.0031    DYNAMIC     Gi1/0/7
+  20    0a16.3ea0.0042    DYNAMIC     Gi1/0/9
+  20    0a16.3ea0.0053    DYNAMIC     Gi1/0/2
+  20    0a16.3ea0.0080    DYNAMIC     Gi1/0/3
+  20    0a16.3ea0.0090    DYNAMIC     Gi1/0/12
 Total Mac Addresses for this criterion: 7
 
 sw01# show monitor session 1
@@ -69,10 +69,10 @@ Destination Ports      : Gi1/0/24
 `
       },
       ifaces: {
-        eth0: { mac: '02:16:3e:a0:00:15', ip: '10.20.0.15/24', live: '@eth0' },
-        eth1: { mac: '02:16:3e:a0:01:15', live: '@eth1' },
+        eth0: { mac: '0a:16:3e:a0:00:15', ip: '10.20.0.15/24', live: '@eth0' },
+        eth1: { mac: '0a:16:3e:a0:01:15', live: '@eth1' },
         wlan0: {
-          mac: '02:16:3e:a0:02:15', ip: '10.30.0.15/24', dhcp: true, live: '@wlan0', wifi: { ssid: 'Aurora-Corp', ch: 6, freq: 2437 },
+          mac: '0a:16:3e:a0:02:15', ip: '10.30.0.15/24', dhcp: true, live: '@wlan0', wifi: { ssid: 'Aurora-Corp', ch: 6, freq: 2437 },
           mon: [
             `10:33:40.102400 1.0 Mb/s 2437 MHz 11g -41dBm signal antenna 1 Beacon (Aurora-Corp) ${B} ESS CH: 6, PRIVACY`,
             `10:33:40.104981 1.0 Mb/s 2437 MHz 11g -58dBm signal antenna 1 Beacon (Aurora-Visitantes) ${B} ESS CH: 6, PRIVACY`,
@@ -80,7 +80,7 @@ Destination Ports      : Gi1/0/24
             `10:33:40.188902 1.0 Mb/s 2437 MHz 11g -41dBm signal antenna 1 Probe Response (Aurora-Corp) ${B} CH: 6, PRIVACY`,
             `10:33:40.204400 1.0 Mb/s 2437 MHz 11g -47dBm signal antenna 1 Beacon (CV{modo-monitor}) ${B} ESS CH: 6, PRIVACY`,
             '10:33:40.231775 24.0 Mb/s 2437 MHz 11g -52dBm signal antenna 1 Data IV:3a1 Pad 20 KeyID 0',
-            '10:33:40.231801 24.0 Mb/s 2437 MHz 11g -41dBm signal antenna 1 Acknowledgment RA:02:16:3e:a0:02:44',
+            '10:33:40.231801 24.0 Mb/s 2437 MHz 11g -41dBm signal antenna 1 Acknowledgment RA:0a:16:3e:a0:02:44',
             `10:33:40.297120 1.0 Mb/s 2437 MHz 11g -74dBm signal antenna 1 Beacon (Vizinho-5G-2.4) ${B} ESS CH: 6, PRIVACY`
           ]
         }

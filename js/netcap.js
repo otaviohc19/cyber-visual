@@ -120,12 +120,13 @@
 
   /* ---------- TLS ---------- */
   const CS = { 0x1301: 'TLS_AES_128_GCM_SHA256', 0x1302: 'TLS_AES_256_GCM_SHA384', 0x1303: 'TLS_CHACHA20_POLY1305_SHA256', 0xc02b: 'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256', 0xc02f: 'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256', 0xc02c: 'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384', 0xc030: 'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384' };
+  const TLSN = { 0x0301: 'TLSv1', 0x0302: 'TLSv1.1', 0x0303: 'TLSv1.2', 0x0304: 'TLSv1.3' };
   const TLSV = { 0x0301: 'TLS 1.0', 0x0302: 'TLS 1.1', 0x0303: 'TLS 1.2', 0x0304: 'TLS 1.3' };
   const HST = { 1: 'Client Hello', 2: 'Server Hello', 11: 'Certificate', 12: 'Server Key Exchange', 14: 'Server Hello Done', 16: 'Client Key Exchange' };
   const CT = { 20: 'Change Cipher Spec', 21: 'Alert', 22: 'Handshake', 23: 'Application Data' };
   function tlsBuild(recs, rnd, ctx, getCert) {
     const out = [], info = [];
-    const rec = (ct, ver, body, i) => { info.push(Object.assign({ ct, ver, len: body.length }, i)); out.push(ct, ...be16(ver), ...be16(body.length)); body.forEach(x => out.push(x)); };
+    const rec = (ct, ver, body, i) => { info.push(Object.assign({ ct, ver, lv: ctx.v || ver, len: body.length }, i)); out.push(ct, ...be16(ver), ...be16(body.length)); body.forEach(x => out.push(x)); };
     const hs = (type, body) => cat([[type], be24(body.length), body]);
     const ext = (type, body) => cat([be16(type), be16(body.length), body]);
     recs.forEach(r => {
@@ -152,8 +153,8 @@
           : [['renegotiation_info', 0xff01, [0]], ['ec_point_formats', 11, [1, 0]], ['extended_master_secret', 23, []]];
         const extB = cat(exts.map(e => ext(e[1], e[2])));
         const body = cat([[3, 3], rand, [32], ctx.sid || rbytes(rnd, 32), be16(cs), [0], be16(extB.length), extB]);
-        ctx.v = v13 ? 0x0304 : 0x0303; ctx.cs = cs;
         rec(22, 0x0303, hs(2, body), { hs: { t: 2, len: body.length, cs, rand, sid: ctx.sid, sv: v13 ? 0x0304 : 0, exts: exts.map(e => [e[0], e[1], e[2].length]), extLen: extB.length } });
+        ctx.v = v13 ? 0x0304 : 0x0303; ctx.cs = cs;
       } else if (r.cert) {
         const certs = r.cert.map(getCert);
         const list = cat(certs.map(c => cat([be24(c.der.length), c.der])));
@@ -183,7 +184,7 @@
     const get = k => (hd.find(x => x[0].toLowerCase() === k) || [])[1];
     const rest = end < 0 ? [] : pl.slice(end + 4);
     let body; try { body = decodeURIComponent(rest.map(x => '%' + h2(x)).join('')); } catch (e) { body = String.fromCharCode.apply(null, rest); }
-    const o = { first: head[0], hd, body, get, ctype: (get('content-type') || '').split(';')[0] };
+    const o = { first: head[0], hd, body, raw: rest, get, ctype: (get('content-type') || '').split(';')[0] };
     if (m) Object.assign(o, { req: true, method: m[1], uri: m[2], ver: m[3] });
     else Object.assign(o, { resp: true, ver: r[1], code: +r[2], phrase: r[3] });
     return o;
@@ -291,7 +292,7 @@
       t.rack = (t.fl & FL.A) ? (t.ack - F.base[you]) >>> 0 : 0;
       t.wsKnown = F.ws[me] != null && F.ws[you] != null;
       t.stream = F.stream;
-      if (pk.tls) pk.tlsV = F.tls.v || 0x0303;
+      if (pk.tls) pk.tlsV = pk.tls[pk.tls.length - 1].lv;
     });
     /* ping: liga pedido e resposta */
     out.forEach(pk => { if (pk.icmp && pk.icmp.type === 0) { const rq = out.find(x => x.icmp && x.icmp.type === 8 && x.icmp.id === pk.icmp.id && x.icmp.seq === pk.icmp.seq && x.ip.src === pk.ip.dst); if (rq) { rq.icmp.pair = pk.no; pk.icmp.pair = rq.no; } } });
@@ -314,11 +315,23 @@
     if (mode === 4) return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')} ${hms}.${u}`;
     return `${hms}.${u}`;
   };
+  /* fuso de São Paulo de verdade (o tshark mostra -02 nas datas com horário de verão, ex.: o "GMT Unix Time" do TLS) */
+  let TZF = null;
+  const tzOff = sec => {
+    try {
+      TZF = TZF || new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      const p = {}; TZF.formatToParts(new Date(sec * 1000)).forEach(x => { p[x.type] = x.value; });
+      return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000 - sec;
+    } catch (e) { return TZ; }
+  };
   const wsTime = (us, utc) => {
-    const d = new Date(Math.floor(us / 1e6) * 1000 + (utc ? 0 : TZ * 1000));
-    return `${MONS.substr(d.getUTCMonth() * 3, 3)} ${pad(d.getUTCDate(), 2, true)}, ${d.getUTCFullYear()} ${[d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join(':')}.${String(us % 1e6).padStart(6, '0')}000 ${utc ? 'UTC' : '-03'}`;
+    const sec = Math.floor(us / 1e6), off = utc ? 0 : tzOff(sec), d = new Date((sec + off) * 1000);
+    const z = utc ? 'UTC' : (off < 0 ? '-' : '+') + String(Math.floor(Math.abs(off) / 3600)).padStart(2, '0') + (Math.abs(off) % 3600 ? String(Math.abs(off) % 3600 / 60).padStart(2, '0') : '');
+    return `${MONS.substr(d.getUTCMonth() * 3, 3)} ${pad(d.getUTCDate(), 2, true)}, ${d.getUTCFullYear()} ${[d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join(':')}.${String(us % 1e6).padStart(6, '0')}000 ${z}`;
   };
   const sec = us => (us / 1e6).toFixed(6);
+  /* segundos com 9 casas, sem erro de ponto flutuante (us é inteiro) */
+  const s9 = us => (us < 0 ? '-' : '') + Math.floor(Math.abs(us) / 1e6) + '.' + String(Math.abs(us) % 1e6).padStart(6, '0') + '000';
   const isGraph = c => c > 32 && c < 127;
   /* tcpdump -A: o pacote a partir do IP, com o que não é texto virando ponto */
   function asciiDump(b) {
@@ -346,8 +359,7 @@
     const L = [];
     for (let o = 0; o < b.length; o += 16) {
       const row = b.slice(o, o + 16);
-      const hexs = row.map(h2).map((x, k) => (k === 8 ? ' ' : '') + x).join(' ');
-      L.push(`${o.toString(16).padStart(4, '0')}  ${pad(hexs, 48)}  ${row.map(c => (c >= 32 && c < 127) ? String.fromCharCode(c) : '·').join('')}`);
+      L.push(`${o.toString(16).padStart(4, '0')}  ${pad(row.map(h2).join(' '), 47)}   ${row.map(c => (c >= 32 && c < 127) ? String.fromCharCode(c) : '.').join('')}`);
     }
     return L.join('\n');
   }
@@ -543,10 +555,12 @@
     s += `, length ${t.len}`;
     if (t.len && pk.http && (t.sp === 80 || t.dp === 80 || t.sp === 8080 || t.dp === 8080)) {
       if (o.v) {
-        /* como o txtproto_print do tcpdump: uma linha por linha do texto; a última sem fim de linha leva " [|http]" */
-        const txt = String.fromCharCode.apply(null, pk.pl).replace(/[^\t\n\r\x20-\x7e]/g, '.');
-        const L = txt.split(/\r?\n/), partial = L.pop();
-        s += `: HTTP, length: ${t.len}` + L.map(l => '\n\t' + l).join('') + (partial ? '\n\t' + partial + ' [|http]' : '');
+        /* como o txtproto_print do tcpdump: uma linha por linha do texto; a última sem fim de linha leva " [|http]";
+           ao achar um byte que não é ASCII imprimível (um "ç", por exemplo), trata o resto como binário e para ali */
+        const txt = String.fromCharCode.apply(null, pk.pl);
+        const L = txt.split(/\r?\n/), partial = L.pop(), ok = l => !/[^\t\x20-\x7e]/.test(l);
+        const k = L.findIndex(l => !ok(l)), shown = k < 0 ? L : L.slice(0, k);
+        s += `: HTTP, length: ${t.len}` + shown.map(l => '\n\t' + l).join('') + (k < 0 && partial && ok(partial) ? '\n\t' + partial + ' [|http]' : '');
       } else s += `: HTTP: ${pk.http.first}`;
     }
     return s + extra(pk, o);
@@ -566,43 +580,47 @@
     if (pk.arp) return 'ARP';
     if (pk.icmp) return 'ICMP';
     if (pk.dns) return 'DNS';
-    if (pk.http) return 'HTTP';
-    if (pk.tls) return pk.tlsV === 0x0304 ? 'TLSv1.3' : 'TLSv1.2';
+    if (pk.http) return pk.http.raw.length && pk.http.ctype === 'application/json' ? 'HTTP/JSON' : 'HTTP';
+    if (pk.tls) return TLSN[pk.tlsV];
     return pk.tcp ? 'TCP' : 'UDP';
   }
   function info(pk) {
     if (pk.arp) return pk.arp.op === 1 ? `Who has ${pk.arp.tpa}? Tell ${pk.arp.spa}` : `${pk.arp.spa} is at ${pk.arp.sha}`;
-    if (pk.icmp) { const c = pk.icmp; return `Echo (ping) ${c.type === 8 ? 'request ' : 'reply   '} id=${hx(c.id, 4)}, seq=${c.seq}/${((c.seq & 255) << 8) | (c.seq >> 8)}, ttl=${pk.ip.ttl}` + (c.pair ? ` (${c.type === 8 ? 'reply' : 'request'} in ${c.pair})` : ' (no response found!)'); }
+    if (pk.icmp) { const c = pk.icmp; return `Echo (ping) ${c.type === 8 ? 'request ' : 'reply   '} id=${hx(c.id, 4)}, seq=${c.seq}/${((c.seq & 255) << 8) | (c.seq >> 8)}, ttl=${pk.ip.ttl}`; }
     if (pk.dns) { const d = pk.dns; return d.resp ? `Standard query response ${hx(d.id, 4)} A ${d.q}${d.a.map(x => ' A ' + x).join('')}` : `Standard query ${hx(d.id, 4)} A ${d.q}`; }
-    if (pk.http) { const h = pk.http; return h.req ? `${h.method} ${h.uri} ${h.ver} ${h.ctype ? ' (' + h.ctype + ')' : ''}` : `${h.ver} ${h.code} ${h.phrase} ${h.ctype ? ' (' + h.ctype + ')' : ''}`; }
+    if (pk.http) { const h = pk.http, j = h.raw.length && h.ctype === 'application/json' ? ', JSON' : '', ct = h.ctype ? ' (' + h.ctype + ')' : ''; return (h.req ? `${h.method} ${h.uri} ${h.ver} ` : `${h.ver} ${h.code} ${h.phrase} `) + j + ct; }
     if (pk.tls) return pk.tls.map(tlsLabel).join(', ');
     const t = pk.tcp;
-    let s = `${t.sp} → ${t.dp} [${tcpFlagNames(t.fl)}] Seq=${t.rseq}` + ((t.fl & FL.A) ? ` Ack=${t.rack}` : '') + ` Win=${winCalc(t)} Len=${t.len}`;
+    let s = `${t.sp} → ${t.dp} [${tcpFlagNames(t.fl)}] Seq=${t.rseq}` + ((t.fl & FL.A) ? ` Ack=${t.rack}` : '') + ` Win=${winCalc(pk)} Len=${t.len}`;
     t.opts.forEach(x => { if (x[0] === 'mss') s += ' MSS=' + x[1]; if (x[0] === 'sackOK') s += ' SACK_PERM'; if (x[0] === 'TS') s += ` TSval=${x[1]} TSecr=${x[2]}`; if (x[0] === 'wscale') s += ' WS=' + (1 << x[1]); });
     return s;
   }
-  const winCalc = t => (t.fl & FL.S) || !t.wsKnown ? t.win : t.win * 128;
+  /* análise da captura em uso pelo tshark (anaOf), por pacote */
+  let CUR = null;
+  const curA = p => (CUR && CUR.get(p)) || {};
+  const winCalc = p => { const a = curA(p); return a.wsf > 0 ? p.tcp.win * a.wsf : p.tcp.win; };
   const addrs = pk => pk.arp ? [pk.eth.src, pk.eth.dst === 'ff:ff:ff:ff:ff:ff' ? 'Broadcast' : pk.eth.dst] : [pk.ip.src, pk.ip.dst];
-  const protos = pk => ['eth', 'ethertype'].concat(pk.arp ? ['arp'] : ['ip', pk.icmp ? 'icmp' : pk.tcp ? 'tcp' : 'udp']).concat(pk.dns ? ['dns'] : pk.http ? ['http'].concat(pk.http.ctype === 'application/x-www-form-urlencoded' && pk.http.body ? ['urlencoded-form'] : pk.http.body && /^text\//.test(pk.http.ctype) ? ['data-text-lines'] : []) : pk.tls ? ['tls'].concat(pk.tls.some(r => r.hs && r.hs.t === 11) ? ['x509sat', 'x509ce'] : []) : pk.icmp ? ['data'] : []);
+  const httpSub = h => !h.raw.length ? [] : h.ctype === 'application/x-www-form-urlencoded' ? ['urlencoded-form'] : h.ctype === 'application/json' ? ['json'] : /^text\//.test(h.ctype) ? ['data-text-lines'] : ['media'];
+  const protos = pk => ['eth', 'ethertype'].concat(pk.arp ? ['arp'] : ['ip', pk.icmp ? 'icmp' : pk.tcp ? 'tcp' : 'udp']).concat(pk.dns ? ['dns'] : pk.http ? ['http'].concat(httpSub(pk.http)) : pk.tls ? ['tls'].concat(certProtos(pk)) : pk.icmp || (pk.tcp && pk.tcp.len) ? ['data'] : []);
   const formItems = h => h && h.ctype === 'application/x-www-form-urlencoded' && h.body ? h.body.split('&').map(kv => { const i = kv.indexOf('='); const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, ' ')); } catch (e) { return x; } }; return [dec(i < 0 ? kv : kv.slice(0, i)), dec(i < 0 ? '' : kv.slice(i + 1))]; }) : [];
   const hsAll = pk => (pk.tls || []).filter(r => r.hs).map(r => r.hs);
   const certsOf = pk => hsAll(pk).filter(h => h.t === 11).flatMap(h => h.certs);
   const rdnVals = (c, s) => c.rdn(s).map(x => x[1]);
   /* campos do Wireshark (subconjunto): tipo + leitura a partir do pacote */
   const FIELDS = {
-    'frame.number': ['n', p => p.no], 'frame.len': ['n', p => p.b.length], 'frame.time_relative': ['t', p => (p.rel / 1e6).toFixed(9)],
-    'frame.time': ['s', p => wsTime(p.us)], 'frame.time_epoch': ['t', p => (p.us / 1e6).toFixed(9)], 'frame.protocols': ['s', p => protos(p).join(':')],
+    'frame.number': ['n', p => p.no], 'frame.len': ['n', p => p.b.length], 'frame.time_relative': ['t', p => s9(p.rel)],
+    'frame.time': ['s', p => wsTime(p.us)], 'frame.time_epoch': ['t', p => s9(p.us)], 'frame.protocols': ['s', p => protos(p).join(':')],
     'eth.src': ['m', p => p.eth.src], 'eth.dst': ['m', p => p.eth.dst], 'eth.addr': ['m', p => [p.eth.dst, p.eth.src]], 'eth.type': ['h4', p => p.eth.type],
     'arp.opcode': ['n', p => p.arp && p.arp.op], 'arp.src.proto_ipv4': ['i', p => p.arp && p.arp.spa], 'arp.dst.proto_ipv4': ['i', p => p.arp && p.arp.tpa], 'arp.src.hw_mac': ['m', p => p.arp && p.arp.sha],
     'ip.src': ['i', p => p.ip && p.ip.src], 'ip.dst': ['i', p => p.ip && p.ip.dst], 'ip.addr': ['i', p => p.ip && [p.ip.src, p.ip.dst]], 'ip.ttl': ['n', p => p.ip && p.ip.ttl],
     'ip.id': ['h4', p => p.ip && p.ip.id], 'ip.proto': ['n', p => p.ip && p.ip.proto], 'ip.len': ['n', p => p.ip && p.ip.len], 'ip.flags.df': ['b', p => p.ip && (p.ip.df ? 1 : 0)],
     'tcp.srcport': ['n', p => p.tcp && p.tcp.sp], 'tcp.dstport': ['n', p => p.tcp && p.tcp.dp], 'tcp.port': ['n', p => p.tcp && [p.tcp.sp, p.tcp.dp]],
-    'tcp.stream': ['n', p => p.tcp && p.tcp.stream], 'tcp.seq': ['n', p => p.tcp && p.tcp.rseq], 'tcp.ack': ['n', p => p.tcp && (p.tcp.fl & FL.A) ? p.tcp.rack : undefined],
+    'tcp.stream': ['n', p => p.tcp && curA(p).stream], 'tcp.seq': ['n', p => p.tcp && p.tcp.rseq], 'tcp.ack': ['n', p => p.tcp && ((p.tcp.fl & FL.A) ? p.tcp.rack : 0)],
     'tcp.seq_raw': ['n', p => p.tcp && p.tcp.seq], 'tcp.ack_raw': ['n', p => p.tcp && p.tcp.ack], 'tcp.len': ['n', p => p.tcp && p.tcp.len],
     'tcp.flags': ['h4', p => p.tcp && p.tcp.fl], 'tcp.flags.syn': ['b', p => p.tcp && (p.tcp.fl & FL.S ? 1 : 0)], 'tcp.flags.ack': ['b', p => p.tcp && (p.tcp.fl & FL.A ? 1 : 0)],
     'tcp.flags.fin': ['b', p => p.tcp && (p.tcp.fl & FL.F ? 1 : 0)], 'tcp.flags.reset': ['b', p => p.tcp && (p.tcp.fl & FL.R ? 1 : 0)], 'tcp.flags.push': ['b', p => p.tcp && (p.tcp.fl & FL.P ? 1 : 0)],
     'tcp.flags.str': ['s', p => p.tcp && ['F', 'S', 'R', 'P', 'A', 'U', 'E', 'C', 'N', 'R', 'R', 'R'].map((c, k) => (p.tcp.fl & (1 << k)) ? c : '·').reverse().join('')],
-    'tcp.window_size_value': ['n', p => p.tcp && p.tcp.win], 'tcp.window_size': ['n', p => p.tcp && winCalc(p.tcp)],
+    'tcp.window_size_value': ['n', p => p.tcp && p.tcp.win], 'tcp.window_size': ['n', p => p.tcp && winCalc(p)],
     'udp.srcport': ['n', p => p.udp && p.udp.sp], 'udp.dstport': ['n', p => p.udp && p.udp.dp], 'udp.port': ['n', p => p.udp && [p.udp.sp, p.udp.dp]], 'udp.length': ['n', p => p.udp && p.udp.len],
     'icmp.type': ['n', p => p.icmp && p.icmp.type], 'icmp.code': ['n', p => p.icmp && 0], 'icmp.seq': ['n', p => p.icmp && p.icmp.seq],
     'dns.id': ['h4', p => p.dns && p.dns.id], 'dns.qry.name': ['s', p => p.dns && p.dns.q], 'dns.a': ['i', p => p.dns && p.dns.a.length ? p.dns.a : undefined], 'dns.flags.response': ['b', p => p.dns && (p.dns.resp ? 1 : 0)],
@@ -612,27 +630,34 @@
     'http.host': ['s', p => p.http && p.http.get('host')], 'http.user_agent': ['s', p => p.http && p.http.get('user-agent')], 'http.cookie': ['s', p => p.http && p.http.get('cookie')],
     'http.set_cookie': ['s', p => p.http && p.http.get('set-cookie')], 'http.authorization': ['s', p => p.http && p.http.get('authorization')], 'http.location': ['s', p => p.http && p.http.get('location')],
     'http.server': ['s', p => p.http && p.http.get('server')], 'http.content_type': ['s', p => p.http && p.http.get('content-type')],
-    'http.response.code': ['n', p => p.http && p.http.code], 'http.response.phrase': ['s', p => p.http && p.http.phrase], 'http.file_data': ['s', p => p.http && p.http.body ? p.http.body : undefined],
+    'http.response.code': ['n', p => p.http && p.http.code], 'http.response.phrase': ['s', p => p.http && p.http.phrase], 'http.file_data': ['s', p => p.http && p.http.raw.length ? p.http.raw.map(h2).join('') : undefined],
     'urlencoded-form.key': ['s', p => { const f = formItems(p.http); return f.length ? f.map(x => x[0]) : undefined; }],
     'urlencoded-form.value': ['s', p => { const f = formItems(p.http); return f.length ? f.map(x => x[1]) : undefined; }],
-    'tls.record.content_type': ['n', p => p.tls && p.tls.map(r => r.ct)], 'tls.record.version': ['h4', p => p.tls && p.tls.map(r => r.ver)],
-    'tls.handshake': ['b', p => p.tls && p.tls.some(r => r.ct === 22) ? 1 : undefined],
+    /* no TLS 1.3 o tipo dos registros de dados vira "opaque_type" */
+    'tls.record.content_type': ['n', p => { const v = p.tls && p.tls.filter(r => !(r.ct === 23 && r.lv === 0x0304)).map(r => r.ct); return v && v.length ? v : undefined; }],
+    'tls.record.opaque_type': ['n', p => { const v = p.tls && p.tls.filter(r => r.ct === 23 && r.lv === 0x0304).map(r => r.ct); return v && v.length ? v : undefined; }],
+    'tls.record.version': ['h4', p => p.tls && p.tls.map(r => r.ver)],
+    'tls.handshake': ['s', p => { const v = p.tls && p.tls.filter(r => r.ct === 22).map(() => '1'); return v && v.length ? v : undefined; }],
     'tls.handshake.type': ['n', p => { const h = hsAll(p); return h.length ? h.map(x => x.t) : undefined; }],
     'tls.handshake.version': ['h4', p => { const h = hsAll(p).filter(x => x.t <= 2); return h.length ? h.map(() => 0x0303) : undefined; }],
     'tls.handshake.extensions_server_name': ['s', p => { const h = hsAll(p).filter(x => x.sni); return h.length ? h.map(x => x.sni) : undefined; }],
     'tls.handshake.extensions.supported_version': ['h4', p => { const h = hsAll(p).filter(x => x.t <= 2); return h.length ? h.flatMap(x => x.t === 1 ? [0x0304, 0x0303] : x.sv ? [x.sv] : []) : undefined; }],
     'tls.handshake.ciphersuite': ['h4', p => { const h = hsAll(p).filter(x => x.t <= 2); return h.length ? h.flatMap(x => x.t === 1 ? x.suites : [x.cs]) : undefined; }],
-    'tls.handshake.certificate': ['b', p => certsOf(p).length ? certsOf(p).map(() => 1) : undefined],
-    'tls.app_data': ['b', p => p.tls && p.tls.some(r => r.ct === 23) ? 1 : undefined],
+    'tls.handshake.certificate': ['x', p => { const d = p.tls ? derCerts(p) : []; return d.length ? d.map(x => x.map(h2).join('')) : undefined; }],
+    'tls.app_data': ['x', p => { const v = p.tls ? tlsRecords(p).filter(r => r.ct === 23).map(r => r.body.map(h2).join('')) : []; return v.length ? v : undefined; }],
     'x509sat.uTF8String': ['s', p => { const c = certsOf(p); return c.length ? c.flatMap(x => rdnVals(x, x.issuer).filter((v, k) => x.rdn(x.issuer)[k][0] !== 'C').concat(rdnVals(x, x.subject).filter((v, k) => x.rdn(x.subject)[k][0] !== 'C'))) : undefined; }],
     'x509ce.dNSName': ['s', p => { const c = certsOf(p).filter(x => x.san); return c.length ? c.map(x => x.san.replace(/^DNS:/, '')) : undefined; }],
-    'x509af.serialNumber': ['h', p => { const c = certsOf(p); return c.length ? c.map(x => parseInt(x.serial, 16)) : undefined; }],
+    'x509af.serialNumber': ['x', p => { const c = p.tls ? x509Of(p) : []; return c.length ? c.map(x => x.serial) : undefined; }],
     '_ws.col.Protocol': ['s', p => proto(p)], '_ws.col.Info': ['s', p => info(p).replace(/\s+$/, '')], '_ws.col.Source': ['s', p => addrs(p)[0]], '_ws.col.Destination': ['s', p => addrs(p)[1]]
   };
-  const PROTOS = { frame: p => true, eth: p => true, arp: p => !!p.arp, ip: p => !!p.ip, tcp: p => !!p.tcp, udp: p => !!p.udp, icmp: p => !!p.icmp, dns: p => !!p.dns, http: p => !!p.http, tls: p => !!p.tls, data: p => !!(p.icmp), x509sat: p => certsOf(p).length > 0, 'urlencoded-form': p => formItems(p.http).length > 0 };
-  ['http.request.line', 'http.response.line'].forEach(k => { FIELDS[k] = ['s', p => p.http && p.http.hd.length ? p.http.hd.map(x => x[2] + '\r\n') : undefined]; });
+  const PROTOS = { frame: p => true, eth: p => true, arp: p => !!p.arp, ip: p => !!p.ip, tcp: p => !!p.tcp, udp: p => !!p.udp, icmp: p => !!p.icmp, dns: p => !!p.dns, http: p => !!p.http, tls: p => !!p.tls, data: p => !!(p.icmp || (p.tcp && p.tcp.len && !p.http && !p.tls)), json: p => !!(p.http && p.http.raw.length && p.http.ctype === 'application/json'), 'data-text-lines': p => !!(p.http && p.http.raw.length && /^text\//.test(p.http.ctype)), 'urlencoded-form': p => formItems(p.http).length > 0,
+    /* no tshark 4.2 com -Y, os protocolos do certificado não ficam testáveis por presença (só os campos) */
+    x509sat: p => false, x509ce: p => false, x509af: p => false };
+  /* bytes de cada protocolo, para "http contains ..." */
+  const PBYTES = { frame: p => p.b, eth: p => p.b, arp: p => p.b.slice(14), ip: p => p.b.slice(14), tcp: p => p.b.slice(34), udp: p => p.b.slice(34), icmp: p => p.b.slice(34), dns: p => p.pl, http: p => p.pl, tls: p => p.pl, data: p => p.icmp ? p.b.slice(58) : p.pl };
+  ['http.request.line', 'http.response.line'].forEach(k => { FIELDS[k] = ['s', p => p.http && !!p.http.req === (k === 'http.request.line') && p.http.hd.length ? p.http.hd.map(x => x[2] + '\r\n') : undefined]; });
   const fieldVals = (p, name) => { const v = FIELDS[name][1](p); return v == null ? [] : [].concat(v).filter(x => x != null); };
-  const fmtField = (type, v) => type === 'h4' ? hx(v, 4) : type === 'h' ? hx(v, 2) : String(v);
+  const fmtField = (type, v) => type === 'h4' ? hx(v, 4) : type === 'h' ? hx(v, 2) : type === 'b' ? (v ? 'True' : 'False') : String(v).replace(/\\/g, '\\\\').replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\t/g, '\\t');
   class DfErr extends Error {}
   function dfCompile(src) {
     const T = []; const re = /\s*("(?:[^"\\]|\\.)*"|&&|\|\||==|!=|>=|<=|~=|[(){}<>!=,]|[A-Za-z0-9_.:\/-]+|\S)/y;
@@ -657,6 +682,7 @@
     const ipNum = a => a.split('.').reduce((x, o) => (x * 256) + +o, 0);
     const cmp = (type, op, v, lit) => {
       if (type === 'i') { const mask = lit.bits ? Math.pow(2, 32) - Math.pow(2, 32 - lit.bits) : 0; const a = ipNum(v), b = ipNum(lit.ip); const am = Math.floor(a / Math.pow(2, 32 - lit.bits)), bm = Math.floor(b / Math.pow(2, 32 - lit.bits)); void mask; if (op === 'eq') return am === bm; if (op === 'ne' || op === 'ane') return am !== bm; return op === 'gt' ? a > b : op === 'lt' ? a < b : op === 'ge' ? a >= b : a <= b; }
+      if (type === 'x' && op === 'contains') return String(v).includes(utf8(lit).map(h2).join(''));
       if (type === 's' || type === 'm') { if (op === 'contains') return String(v).includes(lit); if (op === 'matches') { try { return new RegExp(lit, 'i').test(v); } catch (e) { return false; } } }
       const x = (type === 's' || type === 'm') ? String(v) : Number(v);
       return op === 'eq' ? x === lit : op === 'ne' || op === 'ane' ? x !== lit : op === 'gt' ? x > lit : op === 'lt' ? x < lit : op === 'ge' ? x >= lit : x <= lit;
@@ -677,20 +703,36 @@
         if (PROTOS[name] && !FIELDS[name]) return PROTOS[name];
         return p => fieldVals(p, name).length > 0;
       }
+      if (!FIELDS[name] && PBYTES[name] && (op === 'contains' || op === 'matches')) {
+        next(); const lt = next();
+        if (!lt) bad(null, 'Unexpected end of filter expression.');
+        const lit = /^"/.test(lt.v) ? lt.v.slice(1, -1).replace(/\\(.)/g, '$1') : lt.v;
+        const txt = p => String.fromCharCode.apply(null, PBYTES[name](p) || []);
+        const want = String.fromCharCode.apply(null, utf8(lit));
+        return p => { if (!PROTOS[name](p)) return false; const t = txt(p); if (op === 'contains') return t.includes(want); try { return new RegExp(lit, 'i').test(t); } catch (e) { return false; } };
+      }
       if (!FIELDS[name]) bad(tok, `"${name}" is a protocol, not a field; it can only be tested for presence.`);
       next();
       const type = FIELDS[name][0];
       if (op === 'in') {
         if (peek() !== '{') bad(T[i], 'Missing "{" after "in".');
         next(); const lits = [];
-        while (peek() && peek() !== '}') { if (peek() === ',') { next(); continue; } lits.push(conv(type, next())); }
-        if (peek() !== '}') bad(null, 'Missing closing brace.');
+        /* no 4.2 os itens do conjunto vão separados por vírgula; "a..b" é faixa */
+        while (peek() && peek() !== '}') {
+          if (lits.length) { if (peek() !== ',') bad(T[i], `"${peek()}" was unexpected in this context.`); next(); }
+          const it = next();
+          if (!it) break;
+          const r = /^(.+)\.\.(.+)$/.exec(it.v);
+          if (r && /^[nht]/.test(type)) lits.push({ lo: conv(type, { v: r[1], at: it.at }), hi: conv(type, { v: r[2], at: it.at }) });
+          else lits.push(conv(type, it));
+        }
+        if (peek() !== '}') bad(null, 'Unexpected end of filter expression.');
         next();
-        return p => fieldVals(p, name).some(v => lits.some(l => cmp(type, 'eq', v, l)));
+        return p => fieldVals(p, name).some(v => lits.some(l => l && l.lo != null ? Number(v) >= l.lo && Number(v) <= l.hi : cmp(type, 'eq', v, l)));
       }
       const lt = next();
       if (!lt || /^(and|or|&&|\|\||\)|not|!)$/.test(lt.v)) bad(lt, lt ? `"${lt.v}" was unexpected in this context.` : 'Unexpected end of filter expression.');
-      if ((op === 'contains' || op === 'matches') && !/^[sm]$/.test(type)) bad(opTok, `${name} (type=${type === 'i' ? 'IPv4 address' : 'Unsigned integer'}) cannot participate in '${opTok.v}' comparison.`);
+      if ((op === 'contains' || op === 'matches') && !/^[smx]$/.test(type)) bad(opTok, `${name} (type=${type === 'i' ? 'IPv4 address' : 'Unsigned integer'}) cannot participate in '${opTok.v}' comparison.`);
       const lit = conv(type, lt);
       if (op === 'ne') return p => !fieldVals(p, name).some(v => cmp(type, 'eq', v, lit));
       return p => fieldVals(p, name).some(v => cmp(type, op, v, lit));
@@ -701,177 +743,502 @@
     return f;
   }
 
-  /* -V: a árvore de camadas do Wireshark (subconjunto fiel) */
-  function verbose(pk) {
+  /* ---------- análise da captura (o que o tshark calcula numa passada só) ----------
+     Para cada pacote: tempos, índice de stream TCP/UDP, completude da conversa TCP, "ACK do quadro N",
+     RTT, iRTT, bytes em trânsito, pares DNS e HTTP. Tudo olha só para trás, como o tshark com -r
+     (ele não volta para preencher "resposta no quadro N" no pedido). */
+  const ANA = new WeakMap();
+  const gtSeq = (a, b) => ((a - b) | 0) > 0;
+  function anaOf(pkts) {
+    let m = ANA.get(pkts);
+    if (m) return m;
+    m = new Map(); ANA.set(pkts, m);
+    const tcpS = {}, udpS = {}, dnsQ = [];
+    let nTcp = 0, nUdp = 0;
+    pkts.forEach((pk, i) => {
+      const a = { prevUs: i ? pkts[i - 1].us : pk.us };
+      m.set(pk, a);
+      if (pk.tcp) {
+        const t = pk.tcp, fl = t.fl, me = pk.ip.src + ':' + t.sp, you = pk.ip.dst + ':' + t.dp;
+        const S = tcpS[t.key] || (tcpS[t.key] = { n: nTcp++, comp: 0, first: pk.us, prev: pk.us, ual: {}, lastAck: {}, maxSeq: {}, push: {}, syn: null, irtt: null, noWs: false, ws: {}, fin: {}, hreq: [], hresp: [] });
+        a.stream = S.n; a.comp = S.comp;
+        if (fl & FL.S) S.comp |= (fl & FL.A) ? 2 : 1;
+        else if ((fl & FL.A) && (S.comp & 2)) S.comp |= 4;
+        if (t.len > 0) S.comp |= 8;
+        if (fl & FL.F) S.comp |= 16;
+        if (fl & FL.R) S.comp |= 32;
+        a.tFirst = pk.us - S.first; a.tPrev = pk.us - S.prev; S.prev = pk.us;
+        /* escala da janela: só vale se os dois SYN tiverem a opção */
+        if (fl & FL.S) { const w = t.opts.find(x => x[0] === 'wscale'); if (w) S.ws[me] = w[1]; else S.noWs = true; }
+        a.wsf = (fl & FL.S) ? null : S.noWs ? -2 : (S.ws[me] != null && S.ws[you] != null) ? (1 << S.ws[me]) : -1;
+        /* ACK de qual segmento (lista de segmentos ainda não confirmados do outro lado) */
+        if (fl & FL.A) {
+          const L = S.ual[you] || [];
+          for (let k = 0; k < L.length;) {
+            const u = L[k];
+            if (t.ack === u.nxt) { a.ackFrame = u.no; a.rtt = pk.us - u.us; L.splice(k, 1); continue; }
+            if (gtSeq(t.ack, u.seq) && !gtSeq(t.ack, u.nxt)) { u.seq = t.ack; k++; continue; }
+            if (gtSeq(u.nxt, t.ack)) { k++; continue; }
+            L.splice(k, 1);
+          }
+          S.lastAck[me] = t.ack;
+        }
+        if ((fl & FL.S) && !(fl & FL.A)) S.syn = pk.us;
+        else if ((fl & FL.A) && !(fl & FL.S) && S.syn != null && S.irtt == null) S.irtt = pk.us - S.syn;
+        a.irtt = S.irtt;
+        const nxt = (t.seq + t.len + ((fl & FL.S) ? 1 : 0) + ((fl & FL.F) ? 1 : 0)) >>> 0;
+        if (S.maxSeq[me] == null || gtSeq(nxt, S.maxSeq[me])) S.maxSeq[me] = nxt;
+        if (t.len > 0 || (fl & (FL.S | FL.F))) (S.ual[me] = S.ual[me] || []).push({ seq: t.seq, nxt, no: pk.no, us: pk.us });
+        if (t.len > 0 && S.lastAck[you] != null) { const f = (S.maxSeq[me] - S.lastAck[you]) | 0; if (f > 0) a.bif = f; }
+        if (t.len > 0) S.push[me] = (S.push[me] || 0) + t.len;
+        if ((fl & FL.P) && S.push[me]) { a.psh = S.push[me]; S.push[me] = 0; }
+        if (fl & FL.F) { a.fin = S.fin[you] ? 'undergoes' : 'initiates'; S.fin[me] = true; }
+        if (pk.http) {
+          const h = pk.http;
+          if (h.req) { a.http = { n: S.hreq.length + 1, prevReq: S.hreq.length ? S.hreq[S.hreq.length - 1].no : null }; S.hreq.push({ no: pk.no, us: pk.us, uri: 'http://' + (h.get('host') || pk.ip.dst) + h.uri }); }
+          else {
+            const n = S.hresp.length + 1, rq = S.hreq[n - 1];
+            a.http = { n, prevReq: n > 1 && S.hreq[n - 2] ? S.hreq[n - 2].no : null, prevResp: S.hresp.length ? S.hresp[S.hresp.length - 1].no : null, req: rq ? rq.no : null, since: rq ? pk.us - rq.us : null, uri: rq ? rq.uri : null };
+            S.hresp.push({ no: pk.no });
+          }
+        }
+      } else if (pk.udp) {
+        const key = [pk.ip.src + ':' + pk.udp.sp, pk.ip.dst + ':' + pk.udp.dp].sort().join('|');
+        const S = udpS[key] || (udpS[key] = { n: nUdp++, first: pk.us, prev: pk.us });
+        a.stream = S.n; a.tFirst = pk.us - S.first; a.tPrev = pk.us - S.prev; S.prev = pk.us;
+        if (pk.dns && !pk.dns.resp) dnsQ.push({ id: pk.dns.id, key, no: pk.no, us: pk.us });
+        else if (pk.dns) { const q = dnsQ.slice().reverse().find(x => x.id === pk.dns.id && x.key === key); if (q) { a.dnsReq = q.no; a.dnsTime = pk.us - q.us; } }
+      }
+    });
+    return m;
+  }
+
+  /* ---------- MD5 (impressão JA3 do TLS) ---------- */
+  function md5hex(str) {
+    const b = utf8(str), L = b.length * 8;
+    b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+    for (let i = 0; i < 8; i++) b.push(i < 4 ? (L >>> (i * 8)) & 255 : 0);
+    const K = [], R = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+    for (let i = 0; i < 64; i++) K[i] = (Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    let h0 = 0x67452301, h1 = 0xefcdab89, h2v = 0x98badcfe, h3 = 0x10325476;
+    for (let o = 0; o < b.length; o += 64) {
+      const w = []; for (let i = 0; i < 16; i++) w[i] = b[o + i * 4] | (b[o + i * 4 + 1] << 8) | (b[o + i * 4 + 2] << 16) | (b[o + i * 4 + 3] << 24);
+      let A = h0, B = h1, C = h2v, D = h3;
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; } else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+        const s = R[(i >> 4) * 4 + (i % 4)], x = (A + F + K[i] + w[g]) | 0;
+        A = D; D = C; C = B; B = (B + ((x << s) | (x >>> (32 - s)))) | 0;
+      }
+      h0 = (h0 + A) | 0; h1 = (h1 + B) | 0; h2v = (h2v + C) | 0; h3 = (h3 + D) | 0;
+    }
+    return [h0, h1, h2v, h3].map(v => [0, 8, 16, 24].map(s => h2((v >>> s) & 255)).join('')).join('');
+  }
+  const sha256hex = s => sha256b(utf8(s)).map(h2).join('');
+
+  /* ---------- DER (certificados X.509) ---------- */
+  function der(b, o) {
+    const tag = b[o]; let len = b[o + 1], h = 2;
+    if (len & 0x80) { const n = len & 0x7f; len = 0; for (let k = 0; k < n; k++) len = len * 256 + b[o + 2 + k]; h = 2 + n; }
+    return { tag, s: o + h, e: o + h + len, len, o };
+  }
+  const derKids = (b, x) => { const out = []; for (let o = x.s; o < x.e;) { const c = der(b, o); out.push(c); o = c.e; } return out; };
+  const derOid = (b, x) => { const v = b.slice(x.s, x.e), out = [Math.floor(v[0] / 40), v[0] % 40]; let n = 0; for (let k = 1; k < v.length; k++) { n = n * 128 + (v[k] & 127); if (!(v[k] & 128)) { out.push(n); n = 0; } } return out.join('.'); };
+  const derStr = (b, x) => { try { return decodeURIComponent(b.slice(x.s, x.e).map(c => '%' + h2(c)).join('')); } catch (e) { return String.fromCharCode.apply(null, b.slice(x.s, x.e)); } };
+  const derHex = (b, x) => b.slice(x.s, x.e).map(h2).join('');
+  const OIDN = {
+    '1.2.840.10045.4.3.2': 'ecdsa-with-SHA256', '1.2.840.10045.4.3.3': 'ecdsa-with-SHA384', '1.2.840.10045.2.1': 'id-ecPublicKey', '1.2.840.10045.3.1.7': 'secp256r1', '1.3.132.0.34': 'secp384r1',
+    '1.2.840.113549.1.1.1': 'rsaEncryption', '1.2.840.113549.1.1.11': 'sha256WithRSAEncryption',
+    '2.5.4.6': 'id-at-countryName', '2.5.4.10': 'id-at-organizationName', '2.5.4.11': 'id-at-organizationalUnitName', '2.5.4.3': 'id-at-commonName', '2.5.4.7': 'id-at-localityName', '2.5.4.8': 'id-at-stateOrProvinceName',
+    '2.5.29.19': 'id-ce-basicConstraints', '2.5.29.15': 'id-ce-keyUsage', '2.5.29.37': 'id-ce-extKeyUsage', '2.5.29.14': 'id-ce-subjectKeyIdentifier', '2.5.29.35': 'id-ce-authorityKeyIdentifier', '2.5.29.17': 'id-ce-subjectAltName',
+    '1.3.6.1.5.5.7.3.1': 'id-kp-serverAuth', '1.3.6.1.5.5.7.3.2': 'id-kp-clientAuth'
+  };
+  const oidN = o => OIDN[o] || o;
+  /* lê o certificado: o que a árvore do Wireshark mostra e o que vira campo (-e) */
+  function x509(b) {
+    const top = der(b, 0), [tbs, sigAlg, sigVal] = derKids(b, top), T = derKids(b, tbs);
+    let k = 0;
+    const ver = T[0].tag === 0xa0 ? derKids(b, T[k++])[0] : null;
+    const serial = T[k++], sig = T[k++], issuer = T[k++], validity = T[k++], subject = T[k++], spki = T[k++];
+    const exts = T[k] && T[k].tag === 0xa3 ? derKids(b, derKids(b, T[k])[0]) : [];
+    const name = x => derKids(b, x).map(set => derKids(b, set).map(atv => { const [oid, val] = derKids(b, atv); return { oid: derOid(b, oid), val: derStr(b, val), tag: val.tag }; }));
+    return { b, ver: ver ? b[ver.s] : 0, serial: derHex(b, serial), sigOid: derOid(b, derKids(b, sig)[0]), issuer: name(issuer), subject: name(subject), validity: derKids(b, validity).map(x => ({ tag: x.tag, s: String.fromCharCode.apply(null, b.slice(x.s, x.e)) })), spki: derKids(b, spki), exts, sigAlg: derOid(b, derKids(b, sigAlg)[0]), sigVal };
+  }
+  const rdnTxt = rdn => rdn.map(x => `${oidN(x.oid)}=${x.val}`).join('+');
+  const nameTxt = nm => nm.slice().reverse().map(rdnTxt).join(',');
+
+  /* rótulo do Wireshark: no máximo 239 caracteres, com " [truncated]" quando corta */
+  const lab = (name, val) => {
+    const s = name == null ? val : name + ': ' + val;
+    if (s.length < 240) return s;
+    return (name == null ? ' [truncated]' + val : name + ' [truncated]: ' + val).slice(0, 239);
+  };
+  /* duração em texto: 300 → "5 minutes", 3661 → "1 hour, 1 minute, 1 second" */
+  const durTxt = v => { const u = [[86400, 'day'], [3600, 'hour'], [60, 'minute'], [1, 'second']], o = []; u.forEach(([n, w]) => { const q = Math.floor(v / n); v %= n; if (q) o.push(q + ' ' + w + (q > 1 ? 's' : '')); }); return o.join(', ') || '0 seconds'; };
+  const macName = m => m === 'ff:ff:ff:ff:ff:ff' ? 'Broadcast' : m === '00:00:00:00:00:00' ? '00:00:00_00:00:00' : m;
+  const macFull = m => `${macName(m)} (${m})`;
+  /* hexadecimal do -x, também usado dentro da árvore para "Data (N bytes)" */
+  const expert = (add, d, sev, grp, msg) => { add(d, `[Expert Info (${sev}/${grp}): ${msg}]`); add(d + 1, `[${msg}]`); add(d + 1, `[Severity level: ${sev}]`); add(d + 1, `[Group: ${grp}]`); };
+  const dataBlock = (L, add, d, bytes) => { add(d, `Data (${bytes.length} bytes)`); L.push(''); wsHex(bytes).split('\n').forEach(l => L.push(l)); add(d + 1, lab('Data', bytes.map(h2).join(''))); add(d + 1, `[Length: ${bytes.length}]`); };
+  const COMPN = { 1: 'Incomplete, SYN_SENT', 3: 'Incomplete, CLIENT_ESTABLISHED', 7: 'Incomplete, ESTABLISHED', 15: 'Incomplete, DATA', 31: 'Complete, WITH_DATA', 47: 'Complete, WITH_DATA', 63: 'Complete, WITH_DATA', 23: 'Complete, NO_DATA', 39: 'Complete, NO_DATA', 55: 'Complete, NO_DATA' };
+  const SIGALG = { 0x0403: 'ecdsa_secp256r1_sha256', 0x0503: 'ecdsa_secp384r1_sha384', 0x0603: 'ecdsa_secp521r1_sha512', 0x0804: 'rsa_pss_rsae_sha256', 0x0805: 'rsa_pss_rsae_sha384', 0x0806: 'rsa_pss_rsae_sha512', 0x0401: 'rsa_pkcs1_sha256', 0x0501: 'rsa_pkcs1_sha384', 0x0601: 'rsa_pkcs1_sha512', 0x0807: 'ed25519' };
+  const SIGH = { 1: 'MD5', 2: 'SHA1', 3: 'SHA224', 4: 'SHA256', 5: 'SHA384', 6: 'SHA512' }, SIGS = { 1: 'RSA', 2: 'DSA', 3: 'ECDSA', 4: 'SM2' };
+  const GROUPS = { 0x1d: 'x25519', 0x17: 'secp256r1', 0x18: 'secp384r1', 0x19: 'secp521r1', 0x1e: 'x448' };
+  const EXTN = { 0: 'server_name', 11: 'ec_point_formats', 10: 'supported_groups', 16: 'application_layer_protocol_negotiation', 13: 'signature_algorithms', 43: 'supported_versions', 45: 'psk_key_exchange_modes', 51: 'key_share', 0xff01: 'renegotiation_info', 23: 'extended_master_secret' };
+  /* registros TLS lidos dos bytes da carga TCP */
+  function tlsRecords(pk) {
+    const b = pk.pl, out = [];
+    for (let o = 0, k = 0; o + 5 <= b.length; k++) { const len = rd16(b, o + 3); out.push({ ct: b[o], ver: rd16(b, o + 1), body: b.slice(o + 5, o + 5 + len), info: pk.tls[k] }); o += 5 + len; }
+    return out;
+  }
+  /* ClientHello/ServerHello dissecados: suites, extensões (tipo, bytes) */
+  function hello(body) {
+    const t = body[0], h = body.slice(4);
+    let o = 2 + 32;
+    const sid = h.slice(o + 1, o + 1 + h[o]); o += 1 + h[o];
+    const r = { t, ver: rd16(h, 0), rand: h.slice(2, 34), sid };
+    if (t === 1) { const n = rd16(h, o); r.suites = []; for (let k = 0; k < n; k += 2) r.suites.push(rd16(h, o + 2 + k)); o += 2 + n; r.comp = h.slice(o + 1, o + 1 + h[o]); o += 1 + h[o]; }
+    else { r.cs = rd16(h, o); o += 2; r.comp = [h[o]]; o += 1; }
+    r.extLen = rd16(h, o); o += 2;
+    r.exts = []; const end = o + r.extLen;
+    while (o + 4 <= end) { const ty = rd16(h, o), len = rd16(h, o + 2); r.exts.push({ ty, d: h.slice(o + 4, o + 4 + len) }); o += 4 + len; }
+    return r;
+  }
+  const extData = (r, ty) => (r.exts.find(e => e.ty === ty) || {}).d;
+  function ja(r) {
+    const hx4 = v => v.toString(16).padStart(4, '0');
+    if (r.t === 1) {
+      const sv = extData(r, 43), sni = extData(r, 0), alpn = extData(r, 16), sa = extData(r, 13), gr = extData(r, 10), pf = extData(r, 11);
+      const vers = []; if (sv) for (let k = 1; k < sv.length; k += 2) vers.push(rd16(sv, k));
+      const top = vers.length ? Math.max(...vers) : r.ver, vs = { 0x0304: '13', 0x0303: '12', 0x0302: '11', 0x0301: '10' }[top] || '00';
+      const a1 = alpn ? String.fromCharCode.apply(null, alpn.slice(3, 3 + alpn[2])) : '';
+      const head = 't' + vs + (sni ? 'd' : 'i') + String(Math.min(99, r.suites.length)).padStart(2, '0') + String(Math.min(99, r.exts.length)).padStart(2, '0') + (a1 ? a1[0] + a1[a1.length - 1] : '00');
+      const cs = r.suites.map(hx4).sort().join(','), ex = r.exts.map(e => e.ty).filter(t => t !== 0 && t !== 16).map(hx4).sort().join(',');
+      const sigs = []; if (sa) for (let k = 2; k < sa.length; k += 2) sigs.push(hx4(rd16(sa, k)));
+      const c2 = ex + '_' + sigs.join(',');
+      const groups = []; if (gr) for (let k = 2; k < gr.length; k += 2) groups.push(rd16(gr, k));
+      const full = [r.ver, r.suites.join('-'), r.exts.map(e => e.ty).join('-'), groups.join('-'), pf ? Array.from(pf.slice(1)).join('-') : ''].join(',');
+      return [['JA4', `${head}_${sha256hex(cs).slice(0, 12)}_${sha256hex(c2).slice(0, 12)}`], ['JA4_r', `${head}_${cs}_${c2}`], ['JA3 Fullstring', full], ['JA3', md5hex(full)]];
+    }
+    const full = [r.ver, r.cs, r.exts.map(e => e.ty).join('-')].join(',');
+    return [['JA3S Fullstring', full], ['JA3S', md5hex(full)]];
+  }
+  /* certificados de um pacote (DER), para a árvore, os campos e o "Protocols in frame" */
+  const derCerts = pk => tlsRecords(pk).filter(r => r.ct === 22 && r.info && r.info.hs && r.info.hs.t === 11).flatMap(r => r.info.hs.certs.map(c => c.der));
+  const x509Of = pk => pk.x509 || (pk.x509 = derCerts(pk).map(x509));
+  const certProtos = pk => x509Of(pk).flatMap(c => c.issuer.flat().concat(c.subject.flat()).map(() => 'x509sat').concat(['pkcs-1']).concat(c.exts.map(() => 'x509ce')));
+
+  function certTree(add, d, c) {
+    const b = c.b;
+    add(d, 'signedCertificate');
+    add(d + 1, `version: v${c.ver + 1} (${c.ver})`);
+    add(d + 1, `serialNumber: 0x${c.serial}`);
+    add(d + 1, `signature (${oidN(c.sigOid)})`); add(d + 2, `Algorithm Id: ${c.sigOid} (${oidN(c.sigOid)})`);
+    const nameT = (label, nm) => {
+      add(d + 1, `${label}: rdnSequence (0)`);
+      add(d + 2, `rdnSequence: ${nm.length} item${nm.length === 1 ? '' : 's'} (${nameTxt(nm)})`);
+      nm.forEach(rdn => {
+        add(d + 3, `RDNSequence item: ${rdn.length} item${rdn.length === 1 ? '' : 's'} (${rdnTxt(rdn)})`);
+        rdn.forEach(x => {
+          add(d + 4, `RelativeDistinguishedName item (${oidN(x.oid)}=${x.val})`);
+          add(d + 5, `Object Id: ${x.oid} (${oidN(x.oid)})`);
+          if (x.oid === '2.5.4.6') add(d + 5, `CountryName: ${x.val}`);
+          else { const ds = { 12: ['uTF8String', 4], 19: ['printableString', 1], 20: ['teletexString', 0] }[x.tag] || ['uTF8String', 4]; add(d + 5, `DirectoryString: ${ds[0]} (${ds[1]})`); add(d + 6, `${ds[0]}: ${x.val}`); }
+        });
+      });
+    };
+    nameT('issuer', c.issuer);
+    add(d + 1, 'validity');
+    const tv = v => { const s = v.s, y = v.tag === 23 ? (+s.slice(0, 2) < 50 ? '20' : '19') + s.slice(0, 2) : s.slice(0, 4), r = v.tag === 23 ? s.slice(2) : s.slice(4); return `${y}-${r.slice(0, 2)}-${r.slice(2, 4)} ${r.slice(4, 6)}:${r.slice(6, 8)}:${r.slice(8, 10)} (UTC)`; };
+    ['notBefore', 'notAfter'].forEach((nm, k) => { const v = c.validity[k], ty = v.tag === 23 ? 'utcTime' : 'generalTime'; add(d + 2, `${nm}: ${ty} (${v.tag === 23 ? 0 : 1})`); add(d + 3, `${ty}: ${tv(v)}`); });
+    nameT('subject', c.subject);
+    add(d + 1, 'subjectPublicKeyInfo');
+    const [alg, pub] = c.spki, ak = derKids(b, alg), aoid = derOid(b, ak[0]);
+    add(d + 2, `algorithm (${oidN(aoid)})`); add(d + 3, `Algorithm Id: ${aoid} (${oidN(aoid)})`);
+    if (ak[1] && ak[1].tag === 6) { const curve = derOid(b, ak[1]); add(d + 3, 'ECParameters: namedCurve (1)'); add(d + 4, `namedCurve: ${curve} (${oidN(curve)})`); }
+    add(d + 2, `Padding: ${b[pub.s]}`); add(d + 2, lab('subjectPublicKey', b.slice(pub.s + 1, pub.e).map(h2).join('')));
+    if (c.exts.length) {
+      add(d + 1, `extensions: ${c.exts.length} item${c.exts.length === 1 ? '' : 's'}`);
+      c.exts.forEach(e => {
+        const ek = derKids(b, e), oid = derOid(b, ek[0]), crit = ek.length > 2 && ek[1].tag === 1 && b[ek[1].s] !== 0, val = ek[ek.length - 1], inner = der(b, val.s);
+        add(d + 2, `Extension (${oidN(oid)})`); add(d + 3, `Extension Id: ${oid} (${oidN(oid)})`);
+        if (crit) add(d + 3, 'critical: True');
+        if (oid === '2.5.29.19') {
+          const kids = derKids(b, inner);
+          if (!kids.length) add(d + 3, 'BasicConstraintsSyntax [0 length]');
+          else { add(d + 3, 'BasicConstraintsSyntax'); kids.forEach(x => { if (x.tag === 1) add(d + 4, `cA: ${b[x.s] ? 'True' : 'False'}`); else if (x.tag === 2) add(d + 4, `pathLenConstraint: ${b[x.s]}`); }); }
+        } else if (oid === '2.5.29.15') {
+          const bits = b.slice(inner.s + 1, inner.e), v0 = bits[0] || 0, v1 = bits[1] || 0;
+          add(d + 3, `Padding: ${b[inner.s]}`); add(d + 3, `KeyUsage: ${bits.map(h2).join('')}`);
+          ['digitalSignature', 'contentCommitment', 'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign', 'encipherOnly'].forEach((nm, j) => { const s = '........'.split(''); s[j] = (v0 >> (7 - j)) & 1; add(d + 4, `${s.slice(0, 4).join('')} ${s.slice(4).join('')} = ${nm}: ${(v0 >> (7 - j)) & 1 ? 'True' : 'False'}`); });
+          add(d + 4, `${(v1 >> 7) & 1}... .... = decipherOnly: ${(v1 >> 7) & 1 ? 'True' : 'False'}`);
+        } else if (oid === '2.5.29.37') {
+          const ids = derKids(b, inner); add(d + 3, `KeyPurposeIDs: ${ids.length} item${ids.length === 1 ? '' : 's'}`); ids.forEach(x => { const o = derOid(b, x); add(d + 4, `KeyPurposeId: ${o} (${oidN(o)})`); });
+        } else if (oid === '2.5.29.14') add(d + 3, `SubjectKeyIdentifier: ${derHex(b, inner)}`);
+        else if (oid === '2.5.29.35') { add(d + 3, 'AuthorityKeyIdentifier'); derKids(b, inner).forEach(x => { if (x.tag === 0x80) add(d + 4, `keyIdentifier: ${derHex(b, x)}`); }); }
+        else if (oid === '2.5.29.17') {
+          const gn = derKids(b, inner); add(d + 3, `GeneralNames: ${gn.length} item${gn.length === 1 ? '' : 's'}`);
+          gn.forEach(x => { if (x.tag === 0x82) { add(d + 4, 'GeneralName: dNSName (2)'); add(d + 5, `dNSName: ${derStr(b, x)}`); } else if (x.tag === 0x87) { add(d + 4, 'GeneralName: iPAddress (7)'); add(d + 5, `iPAddress: ${b.slice(x.s, x.e).join('.')}`); } });
+        }
+      });
+    }
+    add(d, `algorithmIdentifier (${oidN(c.sigAlg)})`); add(d + 1, `Algorithm Id: ${c.sigAlg} (${oidN(c.sigAlg)})`);
+    add(d, `Padding: ${b[c.sigVal.s]}`); add(d, lab('encrypted', b.slice(c.sigVal.s + 1, c.sigVal.e).map(h2).join('')));
+  }
+
+  function tlsTree(L, add, pk) {
+    add(0, 'Transport Layer Security');
+    tlsRecords(pk).forEach(rec => {
+      const r = rec.info, v13 = r.lv === 0x0304, vname = TLSN[r.lv];
+      const what = r.ct === 22 ? (r.enc ? 'Encrypted Handshake Message' : 'Handshake Protocol: ' + HST[r.hs.t]) : r.ct === 20 ? 'Change Cipher Spec Protocol: Change Cipher Spec' : r.ct === 23 ? 'Application Data Protocol: Hypertext Transfer Protocol' : CT[r.ct];
+      add(1, `${vname} Record Layer: ${r.ct === 22 && r.enc ? 'Handshake Protocol: Encrypted Handshake Message' : what}`);
+      add(2, `${r.ct === 23 && v13 ? 'Opaque Type' : 'Content Type'}: ${CT[r.ct]} (${r.ct})`); add(2, `Version: ${TLSV[rec.ver]} (${hx(rec.ver, 4)})`); add(2, `Length: ${rec.body.length}`);
+      if (r.ct === 20) { add(2, 'Change Cipher Spec Message'); return; }
+      if (r.ct === 23) { add(2, lab('Encrypted Application Data', rec.body.map(h2).join(''))); add(2, '[Application Data Protocol: Hypertext Transfer Protocol]'); return; }
+      if (r.enc) { add(2, 'Handshake Protocol: Encrypted Handshake Message'); return; }
+      const body = rec.body, t = body[0], hl = (body[1] << 16) | (body[2] << 8) | body[3];
+      add(2, `Handshake Protocol: ${HST[t]}`);
+      add(3, `Handshake Type: ${HST[t]} (${t})`); add(3, `Length: ${hl}`);
+      if (t === 1 || t === 2) {
+        const h = hello(body), sh13 = t === 2 && extData(h, 43);
+        add(3, `Version: ${TLSV[h.ver]} (${hx(h.ver, 4)})`);
+        add(3, `Random: ${h.rand.map(h2).join('')}`);
+        if (!sh13) { add(4, `GMT Unix Time: ${wsTime(rd32(h.rand, 0) * 1e6)}`); add(4, `Random Bytes: ${h.rand.slice(4).map(h2).join('')}`); }
+        add(3, `Session ID Length: ${h.sid.length}`); if (h.sid.length) add(3, `Session ID: ${h.sid.map(h2).join('')}`);
+        if (t === 1) {
+          add(3, `Cipher Suites Length: ${h.suites.length * 2}`); add(3, `Cipher Suites (${h.suites.length} suites)`);
+          h.suites.forEach(c => add(4, `Cipher Suite: ${CS[c]} (${hx(c, 4)})`));
+          add(3, `Compression Methods Length: ${h.comp.length}`); add(3, `Compression Methods (${h.comp.length} method${h.comp.length === 1 ? '' : 's'})`); h.comp.forEach(() => add(4, 'Compression Method: null (0)'));
+        } else { add(3, `Cipher Suite: ${CS[h.cs]} (${hx(h.cs, 4)})`); add(3, 'Compression Method: null (0)'); }
+        add(3, `Extensions Length: ${h.extLen}`);
+        h.exts.forEach(({ ty, d }) => {
+          const nm = EXTN[ty] || 'Unknown type ' + ty;
+          let extra = '';
+          if (ty === 0) extra = ' name=' + String.fromCharCode.apply(null, d.slice(5));
+          if (ty === 43) { const vs = []; if (t === 1) for (let k = 1; k < d.length; k += 2) vs.push(TLSV[rd16(d, k)]); else vs.push(TLSV[rd16(d, 0)]); extra = ' ' + vs.join(', '); }
+          if (ty === 51) extra = ' ' + GROUPS[rd16(d, t === 1 ? 2 : 0)];
+          add(3, `Extension: ${nm} (len=${d.length})${extra}`);
+          add(4, `Type: ${nm} (${ty})`); add(4, `Length: ${d.length}`);
+          if (ty === 0) { add(4, 'Server Name Indication extension'); add(5, `Server Name list length: ${rd16(d, 0)}`); add(5, 'Server Name Type: host_name (0)'); add(5, `Server Name length: ${rd16(d, 3)}`); add(5, `Server Name: ${String.fromCharCode.apply(null, d.slice(5))}`); }
+          else if (ty === 11) { add(4, `EC point formats Length: ${d[0]}`); add(4, `Elliptic curves point formats (${d[0]})`); for (let k = 1; k <= d[0]; k++) add(5, `EC point format: ${['uncompressed', 'ansiX962_compressed_prime', 'ansiX962_compressed_char2'][d[k]]} (${d[k]})`); }
+          else if (ty === 10) { const n = rd16(d, 0) / 2; add(4, `Supported Groups List Length: ${n * 2}`); add(4, `Supported Groups (${n} groups)`); for (let k = 0; k < n; k++) { const g = rd16(d, 2 + k * 2); add(5, `Supported Group: ${GROUPS[g]} (${hx(g, 4)})`); } }
+          else if (ty === 16) { add(4, `ALPN Extension Length: ${rd16(d, 0)}`); add(4, 'ALPN Protocol'); for (let k = 2; k < d.length;) { add(5, `ALPN string length: ${d[k]}`); add(5, `ALPN Next Protocol: ${String.fromCharCode.apply(null, d.slice(k + 1, k + 1 + d[k]))}`); k += 1 + d[k]; } }
+          else if (ty === 13) { const n = rd16(d, 0) / 2; add(4, `Signature Hash Algorithms Length: ${n * 2}`); add(4, `Signature Hash Algorithms (${n} algorithms)`); for (let k = 0; k < n; k++) { const s = rd16(d, 2 + k * 2); add(5, `Signature Algorithm: ${SIGALG[s]} (${hx(s, 4)})`); add(6, `Signature Hash Algorithm Hash: ${SIGH[s >> 8] || 'Unknown'} (${s >> 8})`); add(6, `Signature Hash Algorithm Signature: ${SIGS[s & 255] || 'Unknown'} (${s & 255})`); } }
+          else if (ty === 43) { if (t === 1) { add(4, `Supported Versions length: ${d[0]}`); for (let k = 1; k < d.length; k += 2) add(4, `Supported Version: ${TLSV[rd16(d, k)]} (${hx(rd16(d, k), 4)})`); } else add(4, `Supported Version: ${TLSV[rd16(d, 0)]} (${hx(rd16(d, 0), 4)})`); }
+          else if (ty === 45) { add(4, `PSK Key Exchange Modes Length: ${d[0]}`); for (let k = 1; k <= d[0]; k++) add(4, d[k] === 1 ? 'PSK Key Exchange Mode: PSK with (EC)DHE key establishment (psk_dhe_ke) (1)' : `PSK Key Exchange Mode: PSK-only key establishment (psk_ke) (${d[k]})`); }
+          else if (ty === 51) {
+            add(4, 'Key Share extension');
+            let k = 0; if (t === 1) { add(5, `Client Key Share Length: ${rd16(d, 0)}`); k = 2; }
+            while (k < d.length) { const g = rd16(d, k), n = rd16(d, k + 2); add(5, `Key Share Entry: Group: ${GROUPS[g]}, Key Exchange length: ${n}`); add(6, `Group: ${GROUPS[g]} (${g})`); add(6, `Key Exchange Length: ${n}`); add(6, `Key Exchange: ${d.slice(k + 4, k + 4 + n).map(h2).join('')}`); k += 4 + n; }
+          } else if (ty === 0xff01) { add(4, 'Renegotiation Info extension'); add(5, `Renegotiation info extension length: ${d[0]}`); }
+        });
+        ja(h).forEach(([k, v]) => add(3, `[${k}: ${v}]`));
+      } else if (t === 11) {
+        const listLen = (body[4] << 16) | (body[5] << 8) | body[6];
+        add(3, `Certificates Length: ${listLen}`); add(3, `Certificates (${listLen} bytes)`);
+        const xs = x509Of(pk), ders = r.hs.certs.map(c => c.der);
+        ders.forEach((dd, j) => { add(4, `Certificate Length: ${dd.length}`); add(4, lab('Certificate', dd.map(h2).join(''))); certTree(add, 5, xs[derCerts(pk).indexOf(dd)] || x509(dd)); });
+      } else if (t === 12) {
+        const p = body.slice(4), n = p[3], sg = rd16(p, 4 + n), sl = rd16(p, 6 + n);
+        add(3, 'EC Diffie-Hellman Server Params'); add(4, `Curve Type: named_curve (${hx(p[0], 2)})`); add(4, `Named Curve: ${GROUPS[rd16(p, 1)]} (${hx(rd16(p, 1), 4)})`); add(4, `Pubkey Length: ${n}`); add(4, `Pubkey: ${p.slice(4, 4 + n).map(h2).join('')}`);
+        add(4, `Signature Algorithm: ${SIGALG[sg]} (${hx(sg, 4)})`); add(5, `Signature Hash Algorithm Hash: ${SIGH[sg >> 8] || 'Unknown'} (${sg >> 8})`); add(5, `Signature Hash Algorithm Signature: ${SIGS[sg & 255] || 'Unknown'} (${sg & 255})`);
+        add(4, `Signature Length: ${sl}`); add(4, `Signature: ${p.slice(8 + n, 8 + n + sl).map(h2).join('')}`);
+      } else if (t === 16) { const p = body.slice(4); add(3, 'EC Diffie-Hellman Client Params'); add(4, `Pubkey Length: ${p[0]}`); add(4, `Pubkey: ${p.slice(1, 1 + p[0]).map(h2).join('')}`); }
+    });
+  }
+
+  /* JSON (application/json), como o dissector do Wireshark */
+  function jsonTree(add, d, txt) {
+    let v; try { v = JSON.parse(txt); } catch (e) { return; }
+    const val = (x, dd, path, key) => {
+      const pv = s => { if (key != null) { add(dd, `[Path with value: ${path}:${s}]`); add(dd, `[Member with value: ${key}:${s}]`); } };
+      if (x === null) { pv('null'); add(dd, 'Null value'); }
+      else if (x === true || x === false) { pv(String(x)); add(dd, x ? 'True value' : 'False value'); }
+      else if (typeof x === 'number') { pv(String(x)); add(dd, `Number value: ${x}`); }
+      else if (typeof x === 'string') { pv(x); add(dd, `String value: ${x}`); }
+      else if (Array.isArray(x)) { add(dd, 'Array'); x.forEach(y => val(y, dd + 1, path + '/[]', null)); }
+      else { add(dd, 'Object'); Object.keys(x).forEach(k => { add(dd + 1, `Member: ${k}`); val(x[k], dd + 2, path + '/' + k, k); add(dd + 2, `Key: ${k}`); add(dd + 2, `[Path: ${path}/${k}]`); }); }
+    };
+    val(v, d, '', null);
+  }
+
+  /* -V: a árvore de camadas do Wireshark, linha a linha como o tshark 4.2 */
+  function verbose(pk, a, prevDispUs) {
     const L = [], add = (d, s) => L.push('    '.repeat(d) + s);
     const n = pk.b.length, I = pk.ip;
     add(0, `Frame ${pk.no}: ${n} bytes on wire (${n * 8} bits), ${n} bytes captured (${n * 8} bits)`);
     add(1, 'Encapsulation type: Ethernet (1)');
     add(1, 'Arrival Time: ' + wsTime(pk.us));
     add(1, 'UTC Arrival Time: ' + wsTime(pk.us, true));
-    add(1, `Epoch Arrival Time: ${(pk.us / 1e6).toFixed(6)}000`);
-    add(1, `[Time since reference or first frame: ${(pk.rel / 1e6).toFixed(6)}000 seconds]`);
+    add(1, `Epoch Arrival Time: ${s9(pk.us)}`);
+    add(1, '[Time shift for this packet: 0.000000000 seconds]');
+    add(1, `[Time delta from previous captured frame: ${s9(pk.us - a.prevUs)} seconds]`);
+    add(1, `[Time delta from previous displayed frame: ${s9(pk.us - (prevDispUs == null ? pk.us : prevDispUs))} seconds]`);
+    add(1, `[Time since reference or first frame: ${s9(pk.rel)} seconds]`);
     add(1, `Frame Number: ${pk.no}`);
     add(1, `Frame Length: ${n} bytes (${n * 8} bits)`);
     add(1, `Capture Length: ${n} bytes (${n * 8} bits)`);
+    add(1, '[Frame is marked: False]');
+    add(1, '[Frame is ignored: False]');
     add(1, `[Protocols in frame: ${protos(pk).join(':')}]`);
-    const lg = m => (parseInt(m.slice(0, 2), 16) & 2) ? 'Locally administered address (this is NOT the factory default)' : 'Globally unique address (factory default)';
-    const ig = m => (parseInt(m.slice(0, 2), 16) & 1) ? 'Group address (multicast/broadcast)' : 'Individual address (unicast)';
-    const dstN = pk.eth.dst === 'ff:ff:ff:ff:ff:ff' ? 'Broadcast (ff:ff:ff:ff:ff:ff)' : pk.eth.dst;
-    add(0, `Ethernet II, Src: ${pk.eth.src}, Dst: ${dstN}`);
-    add(1, `Destination: ${dstN}`);
-    add(2, `.... ..${(parseInt(pk.eth.dst.slice(0, 2), 16) & 2) ? 1 : 0}. .... .... .... .... = LG bit: ${lg(pk.eth.dst)}`);
-    add(2, `.... ...${(parseInt(pk.eth.dst.slice(0, 2), 16) & 1)} .... .... .... .... = IG bit: ${ig(pk.eth.dst)}`);
-    add(1, `Source: ${pk.eth.src}`);
-    add(2, `.... ..${(parseInt(pk.eth.src.slice(0, 2), 16) & 2) ? 1 : 0}. .... .... .... .... = LG bit: ${lg(pk.eth.src)}`);
-    add(2, `.... ...0 .... .... .... .... = IG bit: ${ig(pk.eth.src)}`);
+    const lg = m => (parseInt(m.slice(0, 2), 16) & 2) ? '1' : '0', ig = m => (parseInt(m.slice(0, 2), 16) & 1) ? '1' : '0';
+    add(0, `Ethernet II, Src: ${macFull(pk.eth.src)}, Dst: ${macFull(pk.eth.dst)}`);
+    [['Destination', pk.eth.dst], ['Source', pk.eth.src]].forEach(([k, m]) => {
+      add(1, `${k}: ${macFull(m)}`); add(2, `Address: ${macFull(m)}`);
+      add(2, `.... ..${lg(m)}. .... .... .... .... = LG bit: ${lg(m) === '1' ? 'Locally administered address (this is NOT the factory default)' : 'Globally unique address (factory default)'}`);
+      add(2, `.... ...${ig(m)} .... .... .... .... = IG bit: ${ig(m) === '1' ? 'Group address (multicast/broadcast)' : 'Individual address (unicast)'}`);
+    });
     add(1, `Type: ${pk.arp ? 'ARP (0x0806)' : 'IPv4 (0x0800)'}`);
     if (pk.arp) {
-      const a = pk.arp;
-      add(0, `Address Resolution Protocol (${a.op === 1 ? 'request' : 'reply'})`);
-      ['Hardware type: Ethernet (1)', 'Protocol type: IPv4 (0x0800)', 'Hardware size: 6', 'Protocol size: 4', `Opcode: ${a.op === 1 ? 'request' : 'reply'} (${a.op})`,
-        `Sender MAC address: ${a.sha}`, `Sender IP address: ${a.spa}`, `Target MAC address: ${a.tha === '00:00:00:00:00:00' ? '00:00:00_00:00:00 (00:00:00:00:00:00)' : a.tha}`, `Target IP address: ${a.tpa}`].forEach(x => add(1, x));
+      const x = pk.arp;
+      add(0, `Address Resolution Protocol (${x.op === 1 ? 'request' : 'reply'})`);
+      ['Hardware type: Ethernet (1)', 'Protocol type: IPv4 (0x0800)', 'Hardware size: 6', 'Protocol size: 4', `Opcode: ${x.op === 1 ? 'request' : 'reply'} (${x.op})`,
+        `Sender MAC address: ${macFull(x.sha)}`, `Sender IP address: ${x.spa}`, `Target MAC address: ${macFull(x.tha)}`, `Target IP address: ${x.tpa}`].forEach(s => add(1, s));
       return L.join('\n');
     }
     const pn = { 1: 'ICMP', 6: 'TCP', 17: 'UDP' }[I.proto];
     add(0, `Internet Protocol Version 4, Src: ${I.src}, Dst: ${I.dst}`);
-    ['0100 .... = Version: 4', '.... 0101 = Header Length: 20 bytes (5)', 'Differentiated Services Field: 0x00 (DSCP: CS0, ECN: Not-ECT)', `Total Length: ${I.len}`,
-      `Identification: ${hx(I.id, 4)} (${I.id})`, I.df ? '010. .... = Flags: 0x2, Don\'t fragment' : '000. .... = Flags: 0x0', '...0 0000 0000 0000 = Fragment Offset: 0',
-      `Time to Live: ${I.ttl}`, `Protocol: ${pn} (${I.proto})`, `Header Checksum: ${hx(I.ck, 4)} [validation disabled]`, '[Header checksum status: Unverified]',
-      `Source Address: ${I.src}`, `Destination Address: ${I.dst}`].forEach(x => add(1, x));
+    ['0100 .... = Version: 4', '.... 0101 = Header Length: 20 bytes (5)', 'Differentiated Services Field: 0x00 (DSCP: CS0, ECN: Not-ECT)'].forEach(s => add(1, s));
+    add(2, '0000 00.. = Differentiated Services Codepoint: Default (0)'); add(2, '.... ..00 = Explicit Congestion Notification: Not ECN-Capable Transport (0)');
+    add(1, `Total Length: ${I.len}`); add(1, `Identification: ${hx(I.id, 4)} (${I.id})`);
+    add(1, I.df ? '010. .... = Flags: 0x2, Don\'t fragment' : '000. .... = Flags: 0x0');
+    add(2, '0... .... = Reserved bit: Not set'); add(2, `.${I.df ? 1 : 0}.. .... = Don't fragment: ${I.df ? 'Set' : 'Not set'}`); add(2, '..0. .... = More fragments: Not set');
+    ['...0 0000 0000 0000 = Fragment Offset: 0', `Time to Live: ${I.ttl}`, `Protocol: ${pn} (${I.proto})`, `Header Checksum: ${hx(I.ck, 4)} [validation disabled]`, '[Header checksum status: Unverified]',
+      `Source Address: ${I.src}`, `Destination Address: ${I.dst}`].forEach(s => add(1, s));
     if (pk.icmp) {
-      const c = pk.icmp;
+      const c = pk.icmp, sw = v => ((v & 255) << 8) | (v >> 8);
       add(0, 'Internet Control Message Protocol');
       [`Type: ${c.type} (${c.type === 8 ? 'Echo (ping) request' : 'Echo (ping) reply'})`, 'Code: 0', `Checksum: ${hx(c.ck, 4)} [correct]`, '[Checksum Status: Good]',
-        `Identifier (BE): ${c.id} (${hx(c.id, 4)})`, `Sequence Number (BE): ${c.seq} (${hx(c.seq, 4)})`].concat(c.pair ? [`[${c.type === 8 ? 'Response' : 'Request'} frame: ${c.pair}]`] : []).concat([`Data (${c.dlen} bytes)`]).forEach(x => add(1, x));
+        `Identifier (BE): ${c.id} (${hx(c.id, 4)})`, `Identifier (LE): ${sw(c.id)} (${hx(sw(c.id), 4)})`, `Sequence Number (BE): ${c.seq} (${hx(c.seq, 4)})`, `Sequence Number (LE): ${sw(c.seq)} (${hx(sw(c.seq), 4)})`,
+        `Timestamp from icmp data: ${wsTime(pk.us)}`, '[Timestamp from icmp data (relative): 0.000000000 seconds]'].forEach(s => add(1, s));
+      dataBlock(L, add, 1, pk.b.slice(14 + 20 + 8 + 16));
       return L.join('\n');
     }
     if (pk.udp) {
       const u = pk.udp;
       add(0, `User Datagram Protocol, Src Port: ${u.sp}, Dst Port: ${u.dp}`);
-      [`Source Port: ${u.sp}`, `Destination Port: ${u.dp}`, `Length: ${u.len}`, `Checksum: ${hx(u.ck, 4)} [unverified]`, '[Checksum Status: Unverified]', `UDP payload (${u.len - 8} bytes)`].forEach(x => add(1, x));
+      [`Source Port: ${u.sp}`, `Destination Port: ${u.dp}`, `Length: ${u.len}`, `Checksum: ${hx(u.ck, 4)} [unverified]`, '[Checksum Status: Unverified]', `[Stream index: ${a.stream}]`, '[Timestamps]'].forEach(s => add(1, s));
+      add(2, `[Time since first frame: ${s9(a.tFirst)} seconds]`); add(2, `[Time since previous frame: ${s9(a.tPrev)} seconds]`);
+      add(1, `UDP payload (${u.len - 8} bytes)`);
       if (pk.dns) {
-        const d = pk.dns;
+        const d = pk.dns, q = d.q, labels = q.split('.').length;
         add(0, `Domain Name System (${d.resp ? 'response' : 'query'})`);
         add(1, `Transaction ID: ${hx(d.id, 4)}`);
-        add(1, d.resp ? 'Flags: 0x8180 Standard query response, No error' : 'Flags: 0x0100 Standard query');
+        if (d.resp) {
+          add(1, 'Flags: 0x8180 Standard query response, No error');
+          ['1... .... .... .... = Response: Message is a response', '.000 0... .... .... = Opcode: Standard query (0)', '.... .0.. .... .... = Authoritative: Server is not an authority for domain', '.... ..0. .... .... = Truncated: Message is not truncated',
+            '.... ...1 .... .... = Recursion desired: Do query recursively', '.... .... 1... .... = Recursion available: Server can do recursive queries', '.... .... .0.. .... = Z: reserved (0)',
+            '.... .... ..0. .... = Answer authenticated: Answer/authority portion was not authenticated by the server', '.... .... ...0 .... = Non-authenticated data: Unacceptable', '.... .... .... 0000 = Reply code: No error (0)'].forEach(s => add(2, s));
+        } else {
+          add(1, 'Flags: 0x0100 Standard query');
+          ['0... .... .... .... = Response: Message is a query', '.000 0... .... .... = Opcode: Standard query (0)', '.... ..0. .... .... = Truncated: Message is not truncated', '.... ...1 .... .... = Recursion desired: Do query recursively',
+            '.... .... .0.. .... = Z: reserved (0)', '.... .... ...0 .... = Non-authenticated data: Unacceptable'].forEach(s => add(2, s));
+        }
         add(1, 'Questions: 1'); add(1, `Answer RRs: ${d.a.length}`); add(1, 'Authority RRs: 0'); add(1, 'Additional RRs: 0');
-        add(1, 'Queries'); add(2, `${d.q}: type A, class IN`);
-        if (d.resp) { add(1, 'Answers'); d.a.forEach(x => add(2, `${d.q}: type A, class IN, addr ${x}`)); }
+        add(1, 'Queries'); add(2, `${q}: type A, class IN`); add(3, `Name: ${q}`); add(3, `[Name Length: ${q.length}]`); add(3, `[Label Count: ${labels}]`); add(3, 'Type: A (1) (Host Address)'); add(3, 'Class: IN (0x0001)');
+        if (d.resp) {
+          add(1, 'Answers');
+          d.a.forEach(x => { add(2, `${q}: type A, class IN, addr ${x}`); add(3, `Name: ${q}`); add(3, 'Type: A (1) (Host Address)'); add(3, 'Class: IN (0x0001)'); add(3, `Time to live: ${d.ttl} (${durTxt(d.ttl)})`); add(3, 'Data length: 4'); add(3, `Address: ${x}`); });
+          if (a.dnsReq) { add(1, `[Request In: ${a.dnsReq}]`); add(1, `[Time: ${s9(a.dnsTime)} seconds]`); }
+        }
       }
       return L.join('\n');
     }
-    const t = pk.tcp;
-    add(0, `Transmission Control Protocol, Src Port: ${t.sp}, Dst Port: ${t.dp}, Seq: ${t.rseq}` + ((t.fl & FL.A) ? `, Ack: ${t.rack}` : '') + `, Len: ${t.len}`);
-    add(1, `Source Port: ${t.sp}`); add(1, `Destination Port: ${t.dp}`); add(1, `[Stream index: ${t.stream}]`); add(1, `[TCP Segment Len: ${t.len}]`);
+    const t = pk.tcp, fl = t.fl;
+    add(0, `Transmission Control Protocol, Src Port: ${t.sp}, Dst Port: ${t.dp}, Seq: ${t.rseq}` + ((fl & FL.A) ? `, Ack: ${t.rack}` : '') + `, Len: ${t.len}`);
+    add(1, `Source Port: ${t.sp}`); add(1, `Destination Port: ${t.dp}`); add(1, `[Stream index: ${a.stream}]`);
+    add(1, `[Conversation completeness: ${COMPN[a.comp] || 'Incomplete'} (${a.comp})]`);
+    [[5, '..', '. .... = RST'], [4, '...', ' .... = FIN'], [3, '.... ', '... = Data'], [2, '.... .', '.. = ACK'], [1, '.... ..', '. = SYN-ACK'], [0, '.... ...', ' = SYN']].forEach(([k, pre, post]) => add(2, `${pre}${(a.comp >> k) & 1}${post}: ${(a.comp >> k) & 1 ? 'Present' : 'Absent'}`));
+    add(2, `[Completeness Flags: ${a.comp ? ['R', 'F', 'D', 'A', 'S', 'S'].map((c, k) => (a.comp >> (5 - k)) & 1 ? c : '·').join('') : '[ Null ]'}]`);
+    add(1, `[TCP Segment Len: ${t.len}]`);
     add(1, `Sequence Number: ${t.rseq}    (relative sequence number)`); add(1, `Sequence Number (raw): ${t.seq}`);
-    add(1, `[Next Sequence Number: ${(t.rseq + t.len + ((t.fl & (FL.S | FL.F)) ? 1 : 0)) >>> 0}    (relative sequence number)]`);
-    add(1, `Acknowledgment Number: ${(t.fl & FL.A) ? t.rack + '    (relative ack number)' : 0}`); add(1, `Acknowledgment number (raw): ${t.ack}`);
+    add(1, `[Next Sequence Number: ${(t.rseq + t.len + ((fl & (FL.S | FL.F)) ? 1 : 0)) >>> 0}    (relative sequence number)]`);
+    add(1, `Acknowledgment Number: ${(fl & FL.A) ? t.rack + '    (relative ack number)' : 0}`); add(1, `Acknowledgment number (raw): ${t.ack}`);
     add(1, `${(t.hl / 4).toString(2).padStart(4, '0')} .... = Header Length: ${t.hl} bytes (${t.hl / 4})`);
-    add(1, `Flags: ${hx(t.fl, 3)} (${tcpFlagNames(t.fl).replace(/, /g, ', ')})`);
-    const bit = (k, name) => { const v = (t.fl >> k) & 1; const pos = 11 - k; const s = '.'.repeat(12).split(''); s[pos] = String(v); const str = s.join(''); return `${str.slice(0, 4)} ${str.slice(4, 8)} ${str.slice(8)} = ${name}: ${v ? 'Set' : 'Not set'}`; };
+    add(1, `Flags: ${hx(fl, 3)} (${tcpFlagNames(fl)})`);
+    const bit = (k, name) => { const v = (fl >> k) & 1, s = '............'.split(''); s[11 - k] = String(v); const str = s.join(''); return `${str.slice(0, 4)} ${str.slice(4, 8)} ${str.slice(8)} = ${name}: ${v ? 'Set' : 'Not set'}`; };
     add(2, '000. .... .... = Reserved: Not set');
-    [[5, 'Urgent'], [4, 'Acknowledgment'], [3, 'Push'], [2, 'Reset'], [1, 'Syn'], [0, 'Fin']].forEach(([k, nm]) => add(2, bit(k, nm)));
+    [[8, 'Accurate ECN'], [7, 'Congestion Window Reduced'], [6, 'ECN-Echo'], [5, 'Urgent'], [4, 'Acknowledgment'], [3, 'Push'], [2, 'Reset'], [1, 'Syn'], [0, 'Fin']].forEach(([k, nm]) => {
+      add(2, bit(k, nm));
+      if (k === 2 && (fl & FL.R)) expert(add, 3, 'Warning', 'Sequence', 'Connection reset (RST)');
+      if (k === 1 && (fl & FL.S)) expert(add, 3, 'Chat', 'Sequence', (fl & FL.A) ? `Connection establish acknowledge (SYN+ACK): server port ${t.sp}` : `Connection establish request (SYN): server port ${t.dp}`);
+      if (k === 0 && (fl & FL.F)) expert(add, 3, 'Chat', 'Sequence', 'Connection finish (FIN)');
+    });
     add(2, `[TCP Flags: ${FIELDS['tcp.flags.str'][1](pk)}]`);
-    add(1, `Window: ${t.win}`); add(1, `[Calculated window size: ${winCalc(t)}]`);
-    if (t.wsKnown && !(t.fl & FL.S)) add(1, '[Window size scaling factor: 128]');
+    if (a.fin) expert(add, 3, 'Note', 'Sequence', `This frame ${a.fin} the connection closing`);
+    add(1, `Window: ${t.win}`); add(1, `[Calculated window size: ${winCalc(pk)}]`);
+    if (a.wsf != null) add(1, `[Window size scaling factor: ${a.wsf === -2 ? '-2 (no window scaling used)' : a.wsf === -1 ? '-1 (unknown)' : a.wsf}]`);
     add(1, `Checksum: ${hx(t.ck, 4)} [unverified]`); add(1, '[Checksum Status: Unverified]'); add(1, 'Urgent Pointer: 0');
     if (t.opts.length) {
       const nm = { mss: 'Maximum segment size', sackOK: 'SACK permitted', TS: 'Timestamps', nop: 'No-Operation (NOP)', wscale: 'Window scale' };
       add(1, `Options: (${t.hl - 20} bytes), ${t.opts.map(x => nm[x[0]]).join(', ')}`);
       t.opts.forEach(x => {
-        if (x[0] === 'mss') add(2, `TCP Option - Maximum segment size: ${x[1]} bytes`);
-        else if (x[0] === 'sackOK') add(2, 'TCP Option - SACK permitted');
-        else if (x[0] === 'TS') add(2, `TCP Option - Timestamps: TSval ${x[1]}, TSecr ${x[2]}`);
-        else if (x[0] === 'nop') add(2, 'TCP Option - No-Operation (NOP)');
-        else add(2, `TCP Option - Window scale: ${x[1]} (multiply by ${1 << x[1]})`);
+        if (x[0] === 'mss') { add(2, `TCP Option - Maximum segment size: ${x[1]} bytes`); add(3, 'Kind: Maximum Segment Size (2)'); add(3, 'Length: 4'); add(3, `MSS Value: ${x[1]}`); }
+        else if (x[0] === 'sackOK') { add(2, 'TCP Option - SACK permitted'); add(3, 'Kind: SACK Permitted (4)'); add(3, 'Length: 2'); }
+        else if (x[0] === 'TS') { add(2, 'TCP Option - Timestamps'); add(3, 'Kind: Time Stamp Option (8)'); add(3, 'Length: 10'); add(3, `Timestamp value: ${x[1]}: TSval ${x[1]}, TSecr ${x[2]}`); add(3, `Timestamp echo reply: ${x[2]}`); }
+        else if (x[0] === 'nop') { add(2, 'TCP Option - No-Operation (NOP)'); add(3, 'Kind: No-Operation (1)'); }
+        else { add(2, `TCP Option - Window scale: ${x[1]} (multiply by ${1 << x[1]})`); add(3, 'Kind: Window Scale (3)'); add(3, 'Length: 3'); add(3, `Shift count: ${x[1]}`); add(3, `[Multiplier: ${1 << x[1]}]`); }
       });
+      if ((fl & FL.S) && !t.opts.some(x => x[0] === 'sackOK')) expert(add, 2, 'Note', 'Protocol', 'The SYN packet does not contain a SACK PERM option');
     }
+    add(1, '[Timestamps]');
+    add(2, `[Time since first frame in this TCP stream: ${s9(a.tFirst)} seconds]`); add(2, `[Time since previous frame in this TCP stream: ${s9(a.tPrev)} seconds]`);
+    const sa = [];
+    if (a.ackFrame) { sa.push(`[This is an ACK to the segment in frame: ${a.ackFrame}]`); sa.push(`[The RTT to ACK the segment was: ${s9(a.rtt)} seconds]`); }
+    if (a.irtt != null) sa.push(`[iRTT: ${s9(a.irtt)} seconds]`);
+    if (a.bif) sa.push(`[Bytes in flight: ${a.bif}]`);
+    if (a.psh) sa.push(`[Bytes sent since last PSH flag: ${a.psh}]`);
+    /* o tshark só abre [SEQ/ACK analysis] quando há algo além do iRTT */
+    if (a.ackFrame || a.bif || a.psh) { add(1, '[SEQ/ACK analysis]'); sa.forEach(s => add(2, s)); }
     if (t.len) add(1, `TCP payload (${t.len} bytes)`);
     if (pk.http) {
-      const h = pk.http;
+      const h = pk.http, ha = a.http || {};
       add(0, 'Hypertext Transfer Protocol');
       add(1, h.first + '\\r\\n');
+      expert(add, 2, 'Chat', 'Sequence', h.first + '\\r\\n');
       if (h.req) { add(2, `Request Method: ${h.method}`); add(2, `Request URI: ${h.uri}`); add(2, `Request Version: ${h.ver}`); }
       else { add(2, `Response Version: ${h.ver}`); add(2, `Status Code: ${h.code}`); add(2, `[Status Code Description: ${h.phrase}]`); add(2, `Response Phrase: ${h.phrase}`); }
       h.hd.forEach(x => {
         add(1, x[2] + '\\r\\n');
-        /* como o Wireshark: em Authorization: Basic, mostra as credenciais decodificadas (Base64 não cifra nada) */
-        const b = /^basic\s+(\S+)/i.exec(x[0].toLowerCase() === 'authorization' ? x[1] : '');
+        const k = x[0].toLowerCase();
+        if (k === 'content-length') add(2, `[Content length: ${x[1]}]`);
+        const b = /^basic\s+(\S+)/i.exec(k === 'authorization' ? x[1] : '');
         if (b) add(2, 'Credentials: ' + String.fromCharCode.apply(null, unb64(b[1])));
+        if (k === 'cookie') x[1].split(/;\s*/).forEach(c => add(2, `Cookie pair: ${c}`));
       });
       add(1, '\\r\\n');
-      if (h.req) add(1, `[Full request URI: http://${h.get('host') || I.dst}${h.uri}]`);
-      if (h.body) add(1, `File Data: ${utf8(h.body).length} bytes`);
+      if (h.req) { add(1, `[Full request URI: http://${h.get('host') || I.dst}${h.uri}]`); add(1, `[HTTP request ${ha.n}/${ha.n}]`); if (ha.prevReq) add(1, `[Prev request in frame: ${ha.prevReq}]`); }
+      else {
+        add(1, `[HTTP response ${ha.n}/${ha.n}]`);
+        if (ha.since != null) add(1, `[Time since request: ${s9(ha.since)} seconds]`);
+        if (ha.prevReq) add(1, `[Prev request in frame: ${ha.prevReq}]`);
+        if (ha.prevResp) add(1, `[Prev response in frame: ${ha.prevResp}]`);
+        if (ha.req) { add(1, `[Request in frame: ${ha.req}]`); add(1, `[Request URI: ${ha.uri}]`); }
+      }
+      if (h.raw.length) add(1, `File Data: ${h.raw.length} bytes`);
       const f = formItems(h);
       if (f.length) {
         add(0, 'HTML Form URL Encoded: application/x-www-form-urlencoded');
         f.forEach(([k, v]) => { add(1, `Form item: "${k}" = "${v}"`); add(2, `Key: ${k}`); add(2, `Value: ${v}`); });
-      } else if (h.body && /^text\//.test(h.ctype)) {
-        const ls = h.body.split('\n'); if (ls[ls.length - 1] === '') ls.pop();
+      } else if (h.raw.length && h.ctype === 'application/json') { add(0, 'JavaScript Object Notation: application/json'); jsonTree(add, 1, h.body); }
+      else if (h.raw.length && /^text\//.test(h.ctype)) {
+        const ls = h.body.split('\n'), last = ls.pop();
+        if (last !== '') ls.push(last + '\u0000');
         add(0, `Line-based text data: ${h.ctype} (${ls.length} lines)`);
-        ls.forEach(l => add(1, l.replace(/\r$/, '') + '\\n'));
+        ls.forEach(l => add(1, lab(null, /\u0000$/.test(l) ? l.slice(0, -1) : l + '\\n')));
       }
-    } else if (pk.tls) {
-      add(0, 'Transport Layer Security');
-      const vname = pk.tlsV === 0x0304 ? 'TLSv1.3' : 'TLSv1.2';
-      pk.tls.forEach(r => {
-        const what = r.ct === 22 ? (r.enc ? 'Encrypted Handshake Message' : 'Handshake Protocol: ' + HST[r.hs.t]) : r.ct === 20 ? 'Change Cipher Spec Protocol: Change Cipher Spec' : 'Application Data Protocol: ' + (pk.tlsV === 0x0304 ? 'Hypertext Transfer Protocol' : 'http-over-tls');
-        add(1, `${vname} Record Layer: ${what}`);
-        add(2, `Content Type: ${CT[r.ct]} (${r.ct})`); add(2, `Version: ${TLSV[r.ver]} (${hx(r.ver, 4)})`); add(2, `Length: ${r.len}`);
-        if (r.ct === 20) { add(2, 'Change Cipher Spec Message'); return; }
-        if (r.ct === 23) { add(2, `Encrypted Application Data […]: (${r.len} bytes, cifrados)`); return; }
-        if (r.enc) { add(2, 'Handshake Protocol: Encrypted Handshake Message'); return; }
-        const h = r.hs;
-        add(2, `Handshake Protocol: ${HST[h.t]}`);
-        add(3, `Handshake Type: ${HST[h.t]} (${h.t})`); add(3, `Length: ${h.len}`);
-        if (h.t === 1 || h.t === 2) {
-          add(3, 'Version: TLS 1.2 (0x0303)');
-          add(3, `Random: ${h.rand.map(h2).join('')}`);
-          add(3, 'Session ID Length: 32'); add(3, `Session ID: ${h.sid.map(h2).join('')}`);
-          if (h.t === 1) {
-            add(3, `Cipher Suites Length: ${h.suites.length * 2}`); add(3, `Cipher Suites (${h.suites.length} suites)`);
-            h.suites.forEach(c => add(4, `Cipher Suite: ${CS[c]} (${hx(c, 4)})`));
-            add(3, 'Compression Methods Length: 1'); add(3, 'Compression Methods (1 method)');
-          } else { add(3, `Cipher Suite: ${CS[h.cs]} (${hx(h.cs, 4)})`); add(3, 'Compression Method: null (0)'); }
-          add(3, `Extensions Length: ${h.extLen}`);
-          h.exts.forEach(([nm, ty, len]) => {
-            let extra = '';
-            if (nm === 'server_name') extra = ` name=${h.sni}`;
-            if (nm === 'supported_versions') extra = h.t === 1 ? ' TLS 1.3, TLS 1.2' : ' TLS 1.3';
-            if (nm === 'application_layer_protocol_negotiation') extra = ' h2, http/1.1';
-            if (nm === 'key_share') extra = ' x25519';
-            add(3, `Extension: ${nm} (len=${len})${extra}`);
-            add(4, `Type: ${nm} (${ty})`); add(4, `Length: ${len}`);
-            if (nm === 'server_name') { add(4, 'Server Name Indication extension'); add(5, `Server Name list length: ${len - 2}`); add(5, 'Server Name Type: host_name (0)'); add(5, `Server Name length: ${len - 5}`); add(5, `Server Name: ${h.sni}`); }
-            if (nm === 'supported_versions') { if (h.t === 1) { add(4, 'Supported Versions length: 4'); add(4, 'Supported Version: TLS 1.3 (0x0304)'); add(4, 'Supported Version: TLS 1.2 (0x0303)'); } else add(4, 'Supported Version: TLS 1.3 (0x0304)'); }
-          });
-        } else if (h.t === 11) {
-          add(3, `Certificates Length: ${h.listLen}`); add(3, `Certificates (${h.listLen} bytes)`);
-          h.certs.forEach(c => {
-            add(4, `Certificate Length: ${c.der.length}`);
-            add(4, `Certificate […]: ${c.der.slice(0, 16).map(h2).join('')}… (${wsName(c, c.subject)})`);
-            add(5, 'signedCertificate');
-            add(6, 'version: v3 (2)'); add(6, `serialNumber: 0x${c.serial.toLowerCase()}`); add(6, 'signature (ecdsa-with-SHA256)');
-            add(6, 'issuer: rdnSequence (0)'); add(7, `rdnSequence: ${c.rdn(c.issuer).length} items (${wsName(c, c.issuer)})`);
-            add(6, 'validity');
-            add(7, 'notBefore: utcTime (0)'); add(8, `utcTime: ${isoUtc(certDate(c.nb))} (UTC)`);
-            add(7, 'notAfter: utcTime (0)'); add(8, `utcTime: ${isoUtc(certDate(c.na))} (UTC)`);
-            add(6, 'subject: rdnSequence (0)'); add(7, `rdnSequence: ${c.rdn(c.subject).length} items (${wsName(c, c.subject)})`);
-            add(6, 'subjectPublicKeyInfo'); add(7, 'algorithm (id-ecPublicKey)');
-            if (c.san) { add(6, 'extensions'); add(7, 'Extension (id-ce-subjectAltName)'); add(8, 'GeneralNames: 1 item'); add(9, 'GeneralName: dNSName (2)'); add(10, `dNSName: ${c.san.replace(/^DNS:/, '')}`); }
-            add(5, 'algorithmIdentifier (ecdsa-with-SHA256)');
-          });
-        } else if (h.t === 12) {
-          add(3, 'EC Diffie-Hellman Server Params'); add(4, 'Curve Type: named_curve (0x03)'); add(4, 'Named Curve: x25519 (0x001d)'); add(4, 'Pubkey Length: 32');
-          add(4, 'Signature Algorithm: ecdsa_secp256r1_sha256 (0x0403)'); add(4, `Signature Length: ${h.sigLen}`);
-        } else if (h.t === 16) { add(3, 'EC Diffie-Hellman Client Params'); add(4, 'Pubkey Length: 32'); }
-      });
-    }
+    } else if (pk.tls) tlsTree(L, add, pk);
+    else if (t.len) dataBlock(L, add, 0, pk.pl);
     return L.join('\n');
   }
-  function tsSummary(pk) {
-    const [a, b] = addrs(pk);
+  /* -x: o quadro e, quando o dissector cria outra fonte de dados (Basic auth decodificado), cada uma com título */
+  function hexSources(pk) {
+    const src = [['Frame', pk.b]];
+    if (pk.http) pk.http.hd.forEach(x => { const m = /^basic\s+(\S+)/i.exec(x[0].toLowerCase() === 'authorization' ? x[1] : ''); if (m) src.push(['Basic Credentials', unb64(m[1])]); });
+    return src.length === 1 ? wsHex(pk.b) : src.map(([k, b]) => `${k} (${b.length} bytes):\n` + wsHex(b)).join('\n');
+  }
+  function tsSummary(pk, numeric) {
+    const [a, b] = addrs(pk).map(x => numeric && x === 'Broadcast' ? 'ff:ff:ff:ff:ff:ff' : x);
     return `${pad(pk.no, 5, true)} ${pad(sec(pk.rel), 10, true)} ${pad(a, 12, true)} → ${pad(b, 12)} ${proto(pk)} ${pk.b.length} ${info(pk)}`.replace(/\s+$/, '');
   }
 
@@ -1045,15 +1412,19 @@
     const max = o.c != null ? parseInt(o.c, 10) : Infinity;
     if (o.c != null && !(max > 0)) return { e: `tshark: The specified packet count "${o.c}" isn't a valid number.`, c: 1 };
     const out = [];
-    let n = 0;
+    let n = 0, read = 0, prevDisp = null;
+    CUR = anaOf(pkts);
     for (const pk of pkts) {
-      if (n >= max) break;
+      /* como o tshark: -c conta os pacotes LIDOS, não os que passaram no -Y */
+      if (read++ >= max) break;
       if (df && !df(pk)) continue;
       n++;
       if (o.q) continue;
       if (o.T === 'fields') out.push(o.e.map(f => fieldVals(pk, f).map(v => fmtField(FIELDS[f][0], v)).join(',')).join('\t'));
-      else if (o.V) out.push(verbose(pk) + (o.x ? '\n\n' + wsHex(pk.b) : '') + '\n');
-      else out.push(tsSummary(pk) + (o.x ? '\n\n' + wsHex(pk.b) + '\n' : ''));
+      else if (o.V) out.push(verbose(pk, CUR.get(pk), prevDisp) + (o.x ? '\n\n' + hexSources(pk) : '') + '\n');
+      else if (o.x) out.push(hexSources(pk) + '\n');
+      else out.push(tsSummary(pk, o.n));
+      prevDisp = pk.us;
     }
     const res = (tty && live ? head : []).concat(out).concat(tty && live ? [`${n} packet${n === 1 ? '' : 's'} captured`] : []);
     return { o: res.join('\n').replace(/\n+$/, ''), c: 0 };

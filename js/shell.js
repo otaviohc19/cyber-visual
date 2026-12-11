@@ -49,7 +49,7 @@
     chmod: 'muda permissões (755, u+x, o-w)', chown: 'muda o dono (precisa de root)', sudo: 'roda um comando como root (sudo -l mostra o que pode)',
     rm: 'apaga arquivos (-r pastas, -f sem perguntar)', touch: 'cria um arquivo vazio', mkdir: 'cria uma pasta', ps: 'lista processos (ps aux)',
     kill: 'encerra um processo (kill -9 PID)', ss: 'conexões e portas (ss -tulpn)', netstat: 'conexões e portas (netstat -tulpn)', crontab: 'tarefas agendadas do usuário (crontab -l)',
-    last: 'últimos logins', sha256sum: 'calcula o hash SHA-256 de um arquivo', base64: 'codifica em Base64 (-d decodifica); Base64 não é criptografia', file: 'diz o tipo de um arquivo', strings: 'mostra o texto legível de um arquivo',
+    last: 'últimos logins', sha256sum: 'calcula o hash SHA-256 de um arquivo', base64: 'codifica em Base64 (-d decodifica); Base64 não é criptografia', file: 'diz o tipo de um arquivo', xxd: 'mostra bytes em hexadecimal (-p só o hex; -r -p converte hex de volta para texto)', strings: 'mostra o texto legível de um arquivo',
     sed: "troca ou apaga linhas: sed 's/velho/novo/' ou sed '/padrão/d' (-i grava no arquivo)", ufw: 'firewall do Ubuntu (status, insert 1 deny from IP, delete N)',
     passwd: 'senhas (-l trava a conta, -S mostra o estado)', usermod: 'altera um usuário (-L trava a senha, --expiredate 1 expira a conta)', userdel: 'apaga um usuário (-f força)', systemctl: 'serviços (status, stop, disable --now, list-unit-files)', sshd: 'servidor SSH (sshd -t testa a configuração)', su: 'troca de usuário (aqui, use sudo antes de cada comando)', man: 'ajuda de um comando', clear: 'limpa a tela', help: 'lista os comandos'
   };
@@ -760,6 +760,41 @@
       out.push(`${p}: ${t}`);
     });
     return { o: out.join('\n'), e: errs.join('\n'), c: 0 };
+  };
+  /* xxd: dump hexadecimal; -p só os dígitos; -r -p faz o caminho de volta (hex → bytes) */
+  P.c_xxd = function (a, stdin) {
+    let rev = false, plain = false; const files = [];
+    for (const x of a) {
+      if (/^-[rp]+$/.test(x)) { if (x.includes('r')) rev = true; if (x.includes('p')) plain = true; }
+      else if (x === '-ps' || x === '-plain' || x === '-postscript') plain = true;
+      else if (x.startsWith('-') && x !== '-') return { e: `xxd: invalid option -- '${x.replace(/^-+/, '')}'\nUsage:\n       xxd [options] [infile [outfile]]`, c: 1 };
+      else files.push(x);
+    }
+    if (files.length > 1) return { e: 'xxd: neste simulador, use só um arquivo (o xxd de verdade grava a saída no segundo).', c: 1 };
+    const { list, errs } = this.inputs('xxd', files, stdin);
+    if (errs.length) return { e: errs.map(x => x.replace(/^xxd: (.*): No such file or directory$/, 'xxd: $1: No such file or directory')).join('\n'), c: 2 };
+    const txt = list[0].c;
+    const hex2 = v => v.toString(16).padStart(2, '0');
+    if (rev) {
+      if (!plain) return { e: 'xxd: neste simulador, use -r junto com -p (hexadecimal puro): xxd -r -p', c: 1 };
+      const out = []; let cur = null;
+      for (const ch of txt) {
+        if (/\s/.test(ch)) continue;
+        if (!/[0-9a-f]/i.test(ch)) break;
+        if (cur == null) cur = ch; else { out.push(parseInt(cur + ch, 16)); cur = null; }
+      }
+      let o; try { o = decodeURIComponent(out.map(v => '%' + hex2(v)).join('')); } catch (e) { o = String.fromCharCode.apply(null, out); }
+      return { o: o.replace(/\n$/, ''), c: 0 };
+    }
+    const b = Array.from(new TextEncoder().encode(txt));
+    if (plain) { const L = []; for (let i = 0; i < b.length; i += 30) L.push(b.slice(i, i + 30).map(hex2).join('')); return { o: L.join('\n'), c: 0 }; }
+    const L = [];
+    for (let i = 0; i < b.length; i += 16) {
+      const row = b.slice(i, i + 16); let h = '';
+      for (let k = 0; k < 16; k += 2) h += (k < row.length ? hex2(row[k]) + (k + 1 < row.length ? hex2(row[k + 1]) : '  ') : '    ') + ' ';
+      L.push(`${i.toString(16).padStart(8, '0')}: ${h} ${row.map(c => c >= 32 && c < 127 ? String.fromCharCode(c) : '.').join('')}`);
+    }
+    return { o: L.join('\n'), c: 0 };
   };
   P.c_strings = function (a, stdin) {
     const { list, errs } = this.inputs('strings', a.filter(x => !x.startsWith('-')), stdin);

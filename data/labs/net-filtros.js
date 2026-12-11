@@ -6,17 +6,17 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim();
   const H = {
-    gw: ['10.20.0.1', '02:16:3e:a0:00:01', 'gw.aurora-tech.com'],
-    srv: ['10.20.0.10', '02:16:3e:a0:00:10', 'srv-web.aurora-tech.com'],
-    dns: ['10.20.0.53', '02:16:3e:a0:00:53', 'dns.aurora-tech.com'],
-    chamados: ['10.20.0.80', '02:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
-    impressora: ['10.20.0.90', '02:16:3e:a0:00:90', 'impressora-2andar.aurora-tech.com'],
-    bruno: ['10.20.0.31', '02:16:3e:a0:00:31', 'nb-bruno.aurora-tech.com'],
-    carla: ['10.20.0.42', '02:16:3e:a0:00:42', 'nb-carla.aurora-tech.com'],
-    lab07: ['10.20.0.66', '02:16:3e:a0:00:66', 'lab-07.aurora-tech.com'],
-    portal: ['203.0.113.10', '02:16:3e:a0:00:01', 'portal.aurora-tech.com', 54],
-    mail: ['203.0.113.25', '02:16:3e:a0:00:01', 'mail.aurora-tech.com', 54],
-    files: ['198.51.100.77', '02:16:3e:a0:00:01', '', 49]
+    gw: ['10.20.0.1', '0a:16:3e:a0:00:01', 'gw.aurora-tech.com'],
+    srv: ['10.20.0.10', '0a:16:3e:a0:00:10', 'srv-web.aurora-tech.com'],
+    dns: ['10.20.0.53', '0a:16:3e:a0:00:53', 'dns.aurora-tech.com'],
+    chamados: ['10.20.0.80', '0a:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
+    impressora: ['10.20.0.90', '0a:16:3e:a0:00:90', 'impressora-2andar.aurora-tech.com'],
+    bruno: ['10.20.0.31', '0a:16:3e:a0:00:31', 'nb-bruno.aurora-tech.com'],
+    carla: ['10.20.0.42', '0a:16:3e:a0:00:42', 'nb-carla.aurora-tech.com'],
+    lab07: ['10.20.0.66', '0a:16:3e:a0:00:66', 'lab-07.aurora-tech.com'],
+    portal: ['203.0.113.10', '0a:16:3e:a0:00:01', 'portal.aurora-tech.com', 54],
+    mail: ['203.0.113.25', '0a:16:3e:a0:00:01', 'mail.aurora-tech.com', 54],
+    files: ['198.51.100.77', '0a:16:3e:a0:00:01', '', 49]
   };
   const p = [];
   const dns = (t, c, port, id, q, ip) => p.push({ t, s: c + ':' + port, d: 'dns:53', dns: { id, q } }, { t: t + 0.0019, s: 'dns:53', d: c + ':' + port, dns: { id, q, a: [ip] } });
@@ -115,8 +115,8 @@ Trate como dado sensível: apague depois da investigação.
         hint: 'O SNI que não termina em aurora-tech.com.',
         ok: c => norm(c.flag) === 'files.example.net' },
       { t: 'Enviar a flag', sol: 'submit CV{filtro-certo-na-hora-certa}', flag: true,
-        d: 'Por último, um pedido HTTP comum: a Carla baixou um aviso do sistema de chamados. Mostre só o corpo das respostas HTTP: <code>tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data</code> (ou leia o texto dos pacotes com <code>tcpdump -nn -A -r ~/capturas/escritorio.pcap \'port 80\'</code>), e envie a flag que estiver no aviso com <code>submit CV{...}</code>.',
-        hint: 'tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data',
+        d: 'Por último, um pedido HTTP comum: a Carla baixou um aviso do sistema de chamados. Mostre só o corpo das respostas HTTP: <code>tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data | xxd -r -p</code>. O tshark imprime o <code>http.file_data</code> em hexadecimal (o corpo é tratado como bytes, que podem nem ser texto); o <code>xxd -r -p</code> converte de volta para texto. Também dá para ler o texto dos pacotes com <code>tcpdump -nn -A -r ~/capturas/escritorio.pcap \'port 80\'</code>. Envie a flag que estiver no aviso com <code>submit CV{...}</code>.',
+        hint: 'tshark -r ~/capturas/escritorio.pcap -Y http.response -T fields -e http.file_data | xxd -r -p',
         ok: c => c.flag === 'CV{filtro-certo-na-hora-certa}' }
     ],
     end: 'Dois filtros, duas linguagens: o <b>BPF</b> (<code>host</code>, <code>net</code>, <code>port</code>, <code>src</code>/<code>dst</code>, <code>tcp</code>/<code>udp</code>/<code>icmp</code>, <code>and</code>/<code>or</code>/<code>not</code>, <code>tcp[tcpflags]</code>) decide o que o tcpdump (ou o Wireshark, na tela de captura) <b>grava</b>; o <b>filtro de exibição</b> (<code>ip.addr == …</code>, <code>tcp.port == 443</code>, <code>http.request</code>, <code>tls.handshake.type == 1</code>, <code>tls.handshake.extensions_server_name</code>) decide o que o Wireshark/tshark <b>mostra</b>. Com eles você achou a varredura (12 portas a partir do 10.20.0.66) e uma conexão suspeita da mesma máquina para <code>files.example.net</code>: próximos passos seriam isolar o lab-07 e investigar o que foi enviado.' +

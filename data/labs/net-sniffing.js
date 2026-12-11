@@ -5,11 +5,11 @@
 (function () {
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^cv\{|\}$/g, '').trim();
   const H = {
-    ana: ['10.20.0.15', '02:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
-    gw: ['10.20.0.1', '02:16:3e:a0:00:01', 'gw.aurora-tech.com'],
-    dns: ['10.20.0.53', '02:16:3e:a0:00:53', 'dns.aurora-tech.com'],
-    chamados: ['10.20.0.80', '02:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
-    portal: ['203.0.113.10', '02:16:3e:a0:00:01', 'portal.aurora-tech.com', 54]
+    ana: ['10.20.0.15', '0a:16:3e:a0:00:15', 'nb-ana.aurora-tech.com'],
+    gw: ['10.20.0.1', '0a:16:3e:a0:00:01', 'gw.aurora-tech.com'],
+    dns: ['10.20.0.53', '0a:16:3e:a0:00:53', 'dns.aurora-tech.com'],
+    chamados: ['10.20.0.80', '0a:16:3e:a0:00:80', 'chamados.aurora-tech.com'],
+    portal: ['203.0.113.10', '0a:16:3e:a0:00:01', 'portal.aurora-tech.com', 54]
   };
   const UA = 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
   const form = 'usuario=teste.ana&senha=Verao2026';
@@ -118,16 +118,16 @@ Bruno (líder de segurança)
         d: 'Mesmo cifrado, um nome de site aparece legível no ClientHello: é o <b>SNI</b> (Server Name Indication), que diz ao servidor qual site o navegador quer. Qual é o nome? Responda <code>submit CV{nome}</code>. A consulta DNS do começo também entrega o nome. Quem observa a rede sabe <b>com quem</b> você fala e <b>quanto</b>, mas não <b>o quê</b>: senha, páginas e cookies vão cifrados. Uma extensão mais nova do TLS, o <b>ECH</b> (Encrypted Client Hello), cifra também o SNI, mas ela ainda é pouco usada.',
         hint: 'Aparece no ClientHello e na consulta DNS (porta 53).',
         ok: c => norm(c.flag) === 'portal.aurora-tech.com' },
-      { t: 'As camadas de um pacote', sol: "tshark -r ~/capturas/chamados-http.pcap -Y http.request -V -c 1",
-        d: 'Um pacote é um envelope dentro de outro: <b>Ethernet</b> (MACs, entrega no enlace local) → <b>IP</b> (endereços de origem e destino, TTL) → <b>TCP</b> (portas, números de sequência, flags) → <b>HTTP</b> (a aplicação). O <code>tshark</code>, o Wireshark de terminal, mostra essa pilha com <code>-V</code>. Veja o pacote do login: <code>tshark -r ~/capturas/chamados-http.pcap -Y http.request -V -c 1</code> (<code>-Y</code> filtra só pedidos HTTP; <code>-c 1</code> para no primeiro).',
-        hint: "tshark -r ~/capturas/chamados-http.pcap -Y http.request -V -c 1",
+      { t: 'As camadas de um pacote', sol: `tshark -r ~/capturas/chamados-http.pcap -Y 'http.request.method == "POST"' -V`,
+        d: 'Um pacote é um envelope dentro de outro: <b>Ethernet</b> (MACs, entrega no enlace local) → <b>IP</b> (endereços de origem e destino, TTL) → <b>TCP</b> (portas, números de sequência, flags) → <b>HTTP</b> (a aplicação). O <code>tshark</code>, o Wireshark de terminal, mostra essa pilha com <code>-V</code>. Veja o pacote do login: <code>tshark -r ~/capturas/chamados-http.pcap -Y \'http.request.method == "POST"\' -V</code>. O <code>-Y</code> (filtro de exibição) deixa só o pedido com método POST. Cuidado com o <code>-c</code> nesse caso: ele conta os pacotes <b>lidos</b> do arquivo, não os que passaram no filtro, então <code>-Y http.request -c 1</code> pararia no primeiro pacote da captura (a consulta DNS) e não mostraria nada.',
+        hint: `tshark -r ~/capturas/chamados-http.pcap -Y 'http.request.method == "POST"' -V`,
         ok: c => c.ok && /^tshark\b/.test(c.line) && /\s-V\b/.test(c.line) && /Ethernet II/.test(c.out) && /Hypertext Transfer Protocol/.test(c.out) },
-      { t: 'Quem recebe o quadro?', sol: 'submit CV{02:16:3e:a0:00:80}', flag: true, ans: true,
+      { t: 'Quem recebe o quadro?', sol: 'submit CV{0a:16:3e:a0:00:80}', flag: true, ans: true,
         d: 'Na camada Ethernet do POST, qual é o MAC de <b>destino</b>? Responda <code>submit CV{mac}</code>. O servidor de chamados está na mesma rede local que você, então o quadro vai direto para o MAC dele. Se o destino estivesse na internet (como o portal), o MAC de destino seria o do <b>roteador</b> (gateway): o IP diz o destino final; o MAC, só o próximo salto.',
         hint: 'Linha "Destination:" logo abaixo de "Ethernet II".',
-        ok: c => norm(c.flag) === '02:16:3e:a0:00:80' },
+        ok: c => norm(c.flag) === '0a:16:3e:a0:00:80' },
       { t: 'Enviar a flag', sol: 'submit CV{texto-claro}', flag: true,
-        d: 'A página que o servidor devolveu depois do login tem uma flag escondida num comentário HTML. Ela já passou pela sua tela no <code>-A</code> (ou use <code>tshark -r ~/capturas/chamados-http.pcap -Y http.response -T fields -e http.file_data</code>). Envie com <code>submit CV{...}</code>.',
+        d: 'A página que o servidor devolveu depois do login tem uma flag escondida num comentário HTML. Ela já passou pela sua tela no <code>-A</code>. Com o tshark: <code>tshark -r ~/capturas/chamados-http.pcap -Y http.response -T fields -e http.file_data | xxd -r -p</code>. O campo <code>http.file_data</code> é o corpo da resposta em <b>bytes</b>, e o tshark imprime bytes em hexadecimal (<code>3c68746d6c3e</code> é <code>&lt;html&gt;</code>), porque o corpo pode ser qualquer coisa, até uma imagem; o <code>xxd -r -p</code> faz o caminho de volta, de hexadecimal para texto. Envie com <code>submit CV{...}</code>.',
         hint: 'Procure CV{ na resposta HTTP/1.1 200 OK.',
         ok: c => c.flag === 'CV{texto-claro}' }
     ],
