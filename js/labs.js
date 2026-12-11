@@ -137,6 +137,7 @@
         `<span class="lbx-ti">${ico(M.ic)}</span><span class="lbx-tt"><b>${esc(M.t)}</b><small>${esc(M.s)} · ${ls.length} labs</small></span>` +
         `<span class="lbx-tp"><span class="pbar"><i style="width:${nd / ls.length * 100}%"></i></span>${nd}/${ls.length}</span>${ico('chev', 'lic lbx-cv')}</button>` +
         `<div class="lbx-tb"><p class="lbx-td">${esc(M.d)}</p>` +
+        (m === 'net' ? `<p class="lbx-pv"><a href="#pacotes">${ico('filter', 'lic s')}Abrir o visualizador de pacotes</a> <span>as capturas dos labs em três painéis, como no Wireshark</span></p>` : '') +
         (vis.length ? `<div class="lbx-grid">` + vis.map(l => {
           const p = P[l.id] || {}, st = stOf(l), k = st === 'done' ? l.tasks.length : p.k || 0;
           const pill = st === 'done' ? `<span class="lbx-pill ok">${ico('check', 'lic s')}Concluído</span>` : st === 'go' ? `<span class="lbx-pill go">${k}/${l.tasks.length} missões</span>` : `<span class="lbx-pill">Novo</span>`;
@@ -196,6 +197,7 @@
         `<div class="lab-acts">${hn < 2 ? `<button type="button" class="hb sm" data-lab="hint">${hn ? 'Mostrar a solução' : 'Pedir uma dica'}</button>` : ''}</div></div>`;
     }
     h += `<ol class="lab-tasks">${lab.tasks.map((x, i) => `<li class="${i < k || st.done ? 'ok' : i === k ? 'cur' : ''}"><i>${i < k || st.done ? '✓' : i + 1}</i>${esc(x.t)}</li>`).join('')}</ol>` +
+      (window.CVPkt ? CVPkt.labBox(lab) : '') +
       `<div class="lab-ref"><small>Comandos deste lab</small><div>${lab.cmds.map(c => `<button type="button" data-ins="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
     /* feedback: não recria o bloco a cada missão, para não apagar um comentário pela metade */
     const old = $('#labSide .fb');
@@ -301,6 +303,7 @@
       if (r.clear) $('#ltOut').innerHTML = '';
       if (r.out) print(fmt(r.out));
       if (r.err) print(fmt(r.err), 't-r');
+      if (r.wire && window.CVPkt) CVPkt.dialog(cur.sh, r.wire.key, r.wire.name);
       c = Object.assign(r, { sh: cur.sh, ok: r.code === 0 });
       prompt();
     }
@@ -355,6 +358,7 @@
     const a = b.dataset.lab;
     if (a === 'clear') { $('#ltOut').innerHTML = ''; $('#ltIn').focus(); }
     else if (a === 'hint') { cur.hints[cur.st.k] = (cur.hints[cur.st.k] || 0) + 1; side(); }
+    else if (a === 'pv' && window.CVPkt) { const k = b.dataset.cap, c = cur.lab.cfg.caps[k]; CVPkt.dialog(cur.sh, k, c.dl + '.pcap'); }
     else if (a === 'type') { const t = cur.lab.tasks[cur.st.k]; const inp = $('#ltIn'); inp.value = [].concat(t.sol)[0]; inp.focus(); }
     else if (a === 'reset') {
       CVDlg.confirm('A máquina volta ao estado inicial e as missões recomeçam. O XP que você já ganhou continua.', { title: 'Recomeçar este lab?', ok: 'Recomeçar', danger: true }).then(y => {
@@ -370,11 +374,19 @@
     init(api) { API = api; root = $('#labs'); root.addEventListener('click', onClick); root.addEventListener('pointerdown', e => { if (e.target.closest('[data-key]')) e.preventDefault(); }); },
     show(id) {
       if (!id) { cur = null; list(); return; }
+      /* visualizador de pacotes (#pacotes e #pacotes-<captura>): vem no mesmo arquivo sob demanda dos labs */
+      if (/^pk:/.test(id)) {
+        cur = null;
+        if (!window.CVPkt) root.innerHTML = '<p class="qz-load" aria-live="polite">Carregando o visualizador de pacotes…</p>';
+        CVLoad.labs().then(() => CVPkt.page(root, id.slice(3)), () => { root.innerHTML = '<p class="qz-load" role="alert">Não foi possível baixar o visualizador. Confira a conexão com a internet e tente de novo.</p>'; });
+        return;
+      }
       /* no site publicado, o terminal e os dados completos do lab vêm num arquivo à parte */
       if (!window.CVShell) root.innerHTML = '<p class="qz-load" aria-live="polite">Carregando o laboratório…</p>';
       CVLoad.labs().then(() => open(id), () => { root.innerHTML = '<p class="qz-load" role="alert">Não foi possível baixar o laboratório. Confira a conexão com a internet e tente de novo.</p>'; });
     },
-    title(id) { const l = LABS().find(x => x.id === id); return l ? l.title : null; },
+    title(id) { if (/^pk:/.test(id || '')) return window.CVPkt ? CVPkt.title(id.slice(3)) : 'Visualizador de pacotes'; const l = LABS().find(x => x.id === id); return l ? l.title : null; },
+    hash: id => !id ? '#labs' : /^pk:/.test(id) ? '#pacotes' + (id.slice(3) ? '-' + id.slice(3) : '') : '#lab-' + id,
     has: id => LABS().some(l => l.id === id),
     list: () => LABS()
   };
