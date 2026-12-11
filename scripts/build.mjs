@@ -44,7 +44,7 @@ fs.mkdirSync(path.join(OUT, 'c'));
 const chunk = (name, body) => { const f = `c/${name}.${hash(body)}.js`; fs.writeFileSync(path.join(OUT, f), body); return f; };
 const isLes = f => f.startsWith('data/lessons/'), isQuiz = f => f.startsWith('data/quiz/'), isCard = f => f.startsWith('data/cards/');
 /* labs: os terminais simulados e os dados dos labs vão num arquivo só, baixado ao abrir a aba Labs */
-const LAB_ENGINES = ['js/shell.js', 'js/netcap.js', 'js/pwsh.js', 'js/kql.js'];
+const LAB_ENGINES = ['js/shell.js', 'js/netcap.js', 'js/forense.js', 'js/pwsh.js', 'js/kql.js'];
 const isLab = f => f.startsWith('data/labs/') || LAB_ENGINES.includes(f);
 const chunks = { les: {} };
 files.filter(isLes).forEach(f => { const id = path.basename(f, '.js'); if (id !== HERO) chunks.les[id] = chunk('l-' + id, read(f)); });

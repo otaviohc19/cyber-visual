@@ -137,6 +137,7 @@ test('funciona sem internet depois da primeira visita', async ({ page, context }
 });
 
 test('todos os labs podem ser concluídos digitando no terminal', async ({ page }) => {
+  test.setTimeout(180000); /* são mais de 300 missões; cada trilha nova aumenta o tempo */
   await page.goto('/#labs');
   const labs = await page.evaluate(async () => { await CVLoad.labs(); return window.LABS.filter(l => l.mod !== 'desafio').map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })); });
   expect(labs.length).toBeGreaterThanOrEqual(12);

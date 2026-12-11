@@ -1142,6 +1142,10 @@ body.loading-les #dia, body.loading-les #step { opacity: .55; transition: opacit
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-net { --tc: #3fd0d8; } }
 [data-theme="dark"] .t-win { --tc: #6aa6ff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-win { --tc: #6aa6ff; } }
+/* trilha Análise de malware e forense: âmbar escuro no claro (6,8:1 sobre o painel), âmbar claro no escuro */
+.t-forense { --tc: #8a4b08; --tcb: color-mix(in srgb, #c26a0c 13%, var(--panel)); }
+[data-theme="dark"] .t-forense { --tc: #f0a85a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-forense { --tc: #f0a85a; } }
 
 /* ---------- formações (js/formacoes.js) ---------- */
 .page.forms { max-width: 1160px; }

@@ -21,6 +21,7 @@
     siem: { cls: 't-siem', ic: 'query', t: 'SIEM e KQL', s: 'Caça a ameaças no Sentinel', d: 'Consultas KQL, a linguagem do Microsoft Sentinel e do Defender: filtre logs de login, ache força bruta e password spraying e correlacione tabelas até montar o incidente. Base para a SC-900 e o CySA+.' },
     red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' },
     net: { cls: 't-net', ic: 'wave', t: 'Redes e captura de tráfego', s: 'tcpdump, tshark e Wireshark', d: 'Leia pacotes como um analista: o que o HTTP entrega e o HTTPS esconde, as camadas de um pacote, os handshakes TCP e TLS, certificados, filtros BPF e de exibição, modo promíscuo e monitor, switches e permissões de captura. Cada lab traz o .pcap para abrir no Wireshark de verdade. Só em rede própria ou autorizada.' },
+    forense: { cls: 't-forense', ic: 'scan', t: 'Análise de malware e forense', s: 'Triagem, YARA e linha do tempo', d: 'O trabalho depois do alerta, sem executar nada: identifique uma amostra pelo tipo real, pelos hashes e pelas strings, escreva regras YARA que pegam a família inteira (e não só uma cópia), monte a linha do tempo de uma invasão com as datas do sistema de arquivos e desmonte a persistência escondida em Base64 até achar o servidor do atacante. As amostras são fictícias e inofensivas.' },
     proj: { cls: 't-gold', ic: 'trophy', t: 'Projetos finais', s: 'Formações', d: 'Um caso único e mais longo para fechar cada formação, do começo ao fim, na Aurora Tech: a triagem de um incidente simples, um incidente completo no SOC, a revisão de arquitetura e governança e um pentest autorizado com relatório. Cada projeto reúne o que a formação ensinou, e o que você demonstra nele vira as competências do certificado.' }
   };
   /* Ícones (traço, 24×24) de cada lab e de cada trilha. */
@@ -54,6 +55,13 @@
     wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
     trophy: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>'
   };
+  /* ícones da trilha de análise de malware e forense */
+  Object.assign(SVG, {
+    scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0v1h-5z"/><rect x="8.5" y="10" width="7" height="7" rx="3.5"/><path d="M12 13v4M7 12h1.5M15.5 12H17M7 16l1.6-.8M17 16l-1.6-.8"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+    braces: '<path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2v2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2v2a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/><path d="M9.5 12h5"/>',
+    unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/><path d="M12 15v2"/>'
+  });
   const IC_BY_ID = { terminal: 'term', logs: 'search', permissoes: 'lock', processos: 'cpu', webshell: 'bug', persistencia: 'anchor', iocs: 'finger', contencao: 'shield' };
   const ico = (k, cls) => `<svg class="${cls || 'lic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[k] || SVG.term}</svg>`;
   const labIc = l => l.ic || IC_BY_ID[l.id] || 'term';
@@ -74,6 +82,10 @@
     siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'email-cabecalhos', 'iocs', 'win-contas'], email: ['email-cabecalhos'], engsocial: ['email-cabecalhos'], ir: ['iocs', 'contencao', 'kql-incidente', 'proj-soc'],
     vuln: ['recon', 'relatorio', 'proj-pentest'], intel: ['iocs'], grc: ['escopo', 'relatorio', 'proj-arquitetura'], lgpd: ['escopo'], entra: ['kql-cacada'], msseg: ['kql-basico', 'kql-incidente']
   };
+  /* trilha de análise de malware e forense: [lição, lab, posição] (só as duas primeiras aparecem em "Pratique no lab") */
+  [['malware', 'forense-triagem', 0], ['malware', 'forense-yara', 1], ['analise', 'forense-triagem', 1], ['analise', 'forense-linha-tempo'], ['ir', 'forense-linha-tempo', 1], ['ir', 'forense-ofuscacao'],
+    ['ransomware', 'forense-triagem'], ['intel', 'forense-yara'], ['cripto', 'forense-triagem']]
+    .forEach(([lid, id, at]) => { const L = LES_LABS[lid] || (LES_LABS[lid] = []); if (!L.includes(id)) L.splice(at == null ? L.length : at, 0, id); });
   const labsFor = lid => (LES_LABS[lid] || []).map(id => LABS().find(l => l.id === id)).filter(Boolean);
   const lessonsFor = id => Object.keys(LES_LABS).filter(lid => LES_LABS[lid].includes(id) && API && API.LES[lid]);
   const engine = l => ({ bash: window.CVShell, pwsh: window.CVPwsh, kql: window.CVKql })[l.shell || 'bash'] || window.CVShell;

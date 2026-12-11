@@ -181,7 +181,7 @@
         const app = line[i] === '>'; if (app) i++;
         while (line[i] === ' ') i++;
         let t = ''; while (i < line.length && !/[\s|;&]/.test(line[i])) t += line[i++];
-        if (fd2) redir.err = t; else redir.out = t;
+        if (fd2) redir.err = t; else { redir.out = t; redir.app = app; }
         continue;
       }
       w = (w || '') + ch; i++;
@@ -229,7 +229,8 @@
       res.argv.push(argv);
       const tty = c.op !== '|';
       let r;
-      if (c.redir.out) r = { o: '', e: 'bash: redirecionar a saída para arquivo (>) não é suportado neste simulador.', c: 1 };
+      /* > e >>: só nas máquinas cuja extensão define this.redirect (ex.: js/forense.js) */
+      if (c.redir.out) r = (this.redirect && this.redirect(argv, stdin, tty, c.redir)) || { o: '', e: 'bash: redirecionar a saída para arquivo (>) não é suportado neste simulador.', c: 1 };
       else r = this.run(argv, stdin, tty);
       if (c.redir.err !== '/dev/null' && r.e) errs.push(r.e);
       last = r.c;
