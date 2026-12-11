@@ -46,7 +46,7 @@
       const ls = m.lessons.filter(l => CV.LES[l.id]);
       if (ls.length) add('mod', m.n + '. ' + m.t, ls.length + ' lições', ls.map(l => l.t).join(' · '), () => CV.lesson(ls[0].id, 0));
     });
-    (window.LABS || []).filter(l => l.mod !== 'desafio').forEach(l => add('lab', l.title, 'Lab ' + l.n + ' · ' + ({ linux: 'Linux', blue: 'Blue team', red: 'Red team', windows: 'Windows', siem: 'SIEM' }[l.mod] || 'Lab') + ' · ' + l.tasks.length + ' missões', [l.lede, 'linux terminal comandos laboratório', l.cmds.join(' '), l.tasks.map(t => t.t + ' ' + (t.d || ''))], () => { location.hash = '#lab-' + l.id; }));
+    (window.LABS || []).filter(l => l.mod !== 'desafio').forEach(l => add('lab', l.title, 'Lab ' + l.n + ' · ' + ({ linux: 'Linux', blue: 'Blue team', red: 'Red team', windows: 'Windows', siem: 'SIEM', identidade: 'Identidade' }[l.mod] || 'Lab') + ' · ' + l.tasks.length + ' missões', [l.lede, 'linux terminal comandos laboratório', l.cmds.join(' '), l.tasks.map(t => t.t + ' ' + (t.d || ''))], () => { location.hash = '#lab-' + l.id; }));
     const seenTerm = new Set();
     CV.all.filter(l => l.ready).forEach(l => {
       const L = CV.LES[l.id];

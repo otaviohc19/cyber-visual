@@ -137,6 +137,7 @@ test('funciona sem internet depois da primeira visita', async ({ page, context }
 });
 
 test('todos os labs podem ser concluídos digitando no terminal', async ({ page }) => {
+  test.setTimeout(150000); /* são dezenas de labs, e o número cresce a cada trilha */
   await page.goto('/#labs');
   const labs = await page.evaluate(async () => { await CVLoad.labs(); return window.LABS.filter(l => l.mod !== 'desafio').map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })); });
   expect(labs.length).toBeGreaterThanOrEqual(12);
@@ -350,3 +351,24 @@ test('páginas estáticas: formações, parceiros, PDF e sitemap', async ({ requ
   expect(sm).toContain('/formacao/fundamentos/');
   expect(sm).toContain('/parceiros/');
 });
+
+/* trilha Identidade (Entra ID e Active Directory) */
+test('trilha Identidade: aparece na aba Labs e conclui missões no KQL e no PowerShell com AD', async ({ page }) => {
+  await page.goto('/#labs');
+  await expect(page.locator('.lbx-chips').first()).toContainText('Identidade');
+  await page.locator('a.lbc[href="#lab-id-mfa-ca"]').click();
+  await expect(page.locator('.lab-head h1')).toHaveText('MFA e acesso condicional');
+  const inp = page.locator('#ltIn');
+  await inp.fill('SigninLogs | where ResultType == 0 | summarize Entradas = count() by AuthenticationRequirement'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('singleFactorAuthentication');
+  await expect(page.locator('#ltOut')).toContainText('Missão 1 concluída');
+  await expect(page.locator('.lab-tasks li.ok')).toHaveCount(1);
+  await page.goto('/#lab-id-ad');
+  await expect(page.locator('.lab-head h1')).toHaveText('Revisão de acessos no Active Directory');
+  await inp.fill('Get-ADUser -Identity ana.souza'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('UserPrincipalName : ana.souza@aurora-tech.com');
+  await expect(page.locator('#ltOut')).toContainText('Missão 1 concluída');
+  await inp.fill('Get-Help Search-ADAccount'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('-AccountInactive');
+});
+/* fim da trilha Identidade */

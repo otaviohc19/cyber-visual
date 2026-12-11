@@ -38,6 +38,8 @@
     Syslog: 'logs de servidores Linux (sshd, sudo, cron...) enviados pelo agente',
     DeviceNetworkEvents: 'conexões de rede vistas pelo Defender for Endpoint em cada dispositivo',
     ThreatIntelligenceIndicator: 'indicadores de inteligência de ameaças (IPs, domínios) conhecidos como maliciosos',
+    AuditLogs: 'auditoria do Microsoft Entra ID: quem mudou o quê (métodos de MFA, consentimento a apps, senhas, grupos)',
+    OfficeActivity: 'atividade no Microsoft 365 (Exchange, SharePoint): regras de caixa de correio, acesso a e-mails',
     where: 'filtra linhas: | where IPAddress == "203.0.113.45"',
     project: 'escolhe (e renomeia) colunas: | project TimeGenerated, IP = IPAddress',
     'project-away': 'tira colunas do resultado: | project-away Location',
@@ -50,6 +52,7 @@
     take: 'mostra só N linhas: | take 10 (limit é o mesmo)',
     limit: 'o mesmo que take: | limit 10',
     distinct: 'valores sem repetição: | distinct IPAddress',
+    'mv-expand': 'abre uma lista (coluna dynamic) em várias linhas, uma por item: | mv-expand ConditionalAccessPolicies',
     count: 'conta as linhas do resultado: | count',
     getschema: 'mostra as colunas e os tipos da tabela: SigninLogs | getschema',
     render: 'desenha um gráfico simples: | render columnchart (ou timechart, barchart)',
@@ -64,12 +67,15 @@
     'bin()': 'arredonda para baixo em faixas: bin(TimeGenerated, 1h)',
     'strcat()': 'junta textos: strcat(Computer, " - ", Account)',
     'isnotempty()': 'verdadeiro se o valor não está vazio',
+    'tostring()': 'transforma em texto (útil com campos dynamic: tostring(InitiatedBy.user.userPrincipalName))',
+    'array_length()': 'número de itens de uma lista dynamic',
+    '.campo': 'lê um campo de uma coluna dynamic: LocationDetails.city, TargetResources[0].displayName',
     '.show tables': 'lista as tabelas do workspace (tables também funciona)',
     help: 'esta ajuda (help where mostra um item)', clear: 'limpa a tela'
   };
-  const OPS = ['where', 'project', 'project-away', 'project-rename', 'extend', 'summarize', 'sort', 'order', 'top', 'take', 'limit', 'distinct', 'count', 'getschema', 'render'];
-  const SOON = { join: 'join', union: 'union', 'mv-expand': 'mv-expand', parse: 'parse', lookup: 'lookup', 'make-series': 'make-series', evaluate: 'evaluate', let: 'let', 'as': 'as', invoke: 'invoke', serialize: 'serialize', sample: 'sample', facet: 'facet', fork: 'fork' };
-  const FUNCS = ['ago', 'now', 'bin', 'floor', 'strcat', 'tolower', 'toupper', 'tostring', 'toint', 'tolong', 'todatetime', 'datetime', 'isempty', 'isnotempty', 'isnull', 'isnotnull', 'strlen', 'iff', 'iif', 'not', 'startofday', 'substring', 'datetime_diff', 'hourofday'];
+  const OPS = ['where', 'project', 'project-away', 'project-rename', 'extend', 'summarize', 'sort', 'order', 'top', 'take', 'limit', 'distinct', 'mv-expand', 'count', 'getschema', 'render'];
+  const SOON = { join: 'join', union: 'union', parse: 'parse', lookup: 'lookup', 'make-series': 'make-series', evaluate: 'evaluate', let: 'let', 'as': 'as', invoke: 'invoke', serialize: 'serialize', sample: 'sample', facet: 'facet', fork: 'fork' };
+  const FUNCS = ['ago', 'now', 'bin', 'floor', 'strcat', 'tolower', 'toupper', 'tostring', 'toint', 'tolong', 'todatetime', 'datetime', 'isempty', 'isnotempty', 'isnull', 'isnotnull', 'strlen', 'iff', 'iif', 'not', 'startofday', 'substring', 'datetime_diff', 'hourofday', 'array_length'];
   const AGGS = ['count', 'countif', 'dcount', 'min', 'max', 'sum', 'avg', 'make_set', 'make_list', 'take_any', 'any', 'arg_max', 'arg_min'];
   const STROPS = ['has', 'contains', 'startswith', 'endswith', 'has_cs', 'contains_cs', 'startswith_cs', 'endswith_cs'];
 
@@ -129,6 +135,7 @@
     if (a instanceof DT || b instanceof DT) { const x = a instanceof DT ? a : parseDT(a), y = b instanceof DT ? b : parseDT(b); return x.ms === y.ms; }
     if (a instanceof TS || b instanceof TS) return +a === +b;
     if (typeof a === 'boolean' || typeof b === 'boolean') return String(a).toLowerCase() === String(b).toLowerCase();
+    if (isDyn(a) || isDyn(b)) return sval(a) === sval(b);
     if (typeof a === 'number' && typeof b === 'number') return a === b;
     if ((typeof a === 'number' || typeof b === 'number') && isNum(a) && isNum(b)) return +a === +b;
     return String(a) === String(b);
@@ -142,7 +149,7 @@
     const x = String(a), y = String(b); return x < y ? -1 : x > y ? 1 : 0;
   }
   const hasTerm = (hay, term, cs) => {
-    let h = String(hay == null ? '' : hay), t = String(term == null ? '' : term);
+    let h = sval(hay), t = sval(term);
     if (!cs) { h = h.toLowerCase(); t = t.toLowerCase(); }
     if (!t) return true;
     const w = c => !!c && /[\p{L}\p{N}_]/u.test(c);
@@ -151,14 +158,16 @@
     }
     return false;
   };
-  const sval = v => v == null ? '' : String(v);
+  /* dynamic (listas e objetos JSON, como ConditionalAccessPolicies e InitiatedBy) vira texto JSON, como no Kusto */
+  const isDyn = v => v != null && typeof v === 'object' && !(v instanceof DT) && !(v instanceof TS);
+  const sval = v => v == null ? '' : isDyn(v) ? JSON.stringify(v) : String(v);
   const STRF = {
     has: (a, b) => hasTerm(a, b), has_cs: (a, b) => hasTerm(a, b, true),
     contains: (a, b) => sval(a).toLowerCase().includes(sval(b).toLowerCase()), contains_cs: (a, b) => sval(a).includes(sval(b)),
     startswith: (a, b) => sval(a).toLowerCase().startsWith(sval(b).toLowerCase()), startswith_cs: (a, b) => sval(a).startsWith(sval(b)),
     endswith: (a, b) => sval(a).toLowerCase().endsWith(sval(b).toLowerCase()), endswith_cs: (a, b) => sval(a).endsWith(sval(b))
   };
-  const typeOf = v => v instanceof DT ? 'datetime' : v instanceof TS ? 'timespan' : typeof v === 'number' ? (Number.isInteger(v) ? 'long' : 'real') : typeof v === 'boolean' ? 'bool' : Array.isArray(v) ? 'dynamic' : 'string';
+  const typeOf = v => v instanceof DT ? 'datetime' : v instanceof TS ? 'timespan' : typeof v === 'number' ? (Number.isInteger(v) ? 'long' : 'real') : typeof v === 'boolean' ? 'bool' : isDyn(v) ? 'dynamic' : 'string';
 
   /* ---------- parser de expressões ----------
      P(tokens, cols, ctx) devolve funções row => valor. cols: [{ n, t }] da etapa atual. */
@@ -272,14 +281,30 @@
     const t = this.next();
     if (!t) throw new KErr(`Syntax error: the expression is incomplete (faltou algo depois de '${(this.T[this.i - 2] || {}).v || this.ctx}')`);
     if (t.t === 'str' || t.t === 'num' || t.t === 'ts' || t.t === 'lit') return () => t.v;
-    if (t.t === 'op' && t.v === '(') { const e = this.expr(); this.want(')', 'to close the parenthesis'); return e; }
+    if (t.t === 'op' && t.v === '(') { const e = this.expr(); this.want(')', 'to close the parenthesis'); return this.path(e); }
     if (t.t === 'op') throw new KErr(`Syntax error: unexpected '${t.v}'`);
     const name = t.v;
     if (name === 'true' || name === 'false') return () => name === 'true';
-    if (this.is('(')) return this.call(name);
+    if (this.is('(')) return this.path(this.call(name));
     if (OPS.includes(name) && name !== 'count') throw new KErr(`Syntax error: '${name}' is a query operator; it must come after a pipe ( | ${name} ... )`);
     const k = this.colIx(name);
-    return row => row[k];
+    return this.path(row => row[k]);
+  };
+  /* acesso a campos de dynamic: Coluna.campo, Coluna["campo"], Coluna[0] (campo que não existe dá vazio) */
+  PP.path = function (f) {
+    for (;;) {
+      if (this.is('.') && this.peek(1) && this.peek(1).t === 'id') {
+        this.next(); const key = this.next().v, g = f;
+        f = row => { const v = g(row); return v != null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof DT) && !(v instanceof TS) && Object.prototype.hasOwnProperty.call(v, key) ? v[key] : null; };
+      } else if (this.is('[')) {
+        this.next(); const kf = this.add(); this.want(']', "to close the index"); const g = f;
+        f = row => {
+          const v = g(row), key = kf(row);
+          if (Array.isArray(v) && typeof key === 'number') { const i = key < 0 ? v.length + key : key; return i >= 0 && i < v.length ? v[i] : null; }
+          return v != null && typeof v === 'object' && !Array.isArray(v) && typeof key === 'string' && Object.prototype.hasOwnProperty.call(v, key) ? v[key] : null;
+        };
+      } else return f;
+    }
   };
   PP.args = function () {
     this.want('(');
@@ -308,7 +333,8 @@
       case 'strcat': if (!a.length) n(1, 64); return r => a.map(f => sval(f(r))).join('');
       case 'tolower': n(1); return r => sval(a[0](r)).toLowerCase();
       case 'toupper': n(1); return r => sval(a[0](r)).toUpperCase();
-      case 'tostring': n(1); return r => sval(a[0](r));
+      case 'tostring': n(1); return r => { const v = a[0](r); return v == null ? '' : sval(v); };
+      case 'array_length': n(1); return r => { const v = a[0](r); return Array.isArray(v) ? v.length : null; };
       case 'strlen': n(1); return r => sval(a[0](r)).length;
       case 'substring': n(2, 3); return r => { const s = sval(a[0](r)), b = +a[1](r); return a[2] ? s.substr(b, +a[2](r)) : s.slice(b); };
       case 'toint': case 'tolong': n(1); return r => { const v = parseInt(sval(a[0](r)), 10); return isNaN(v) ? null : v; };
@@ -331,7 +357,7 @@
   };
 
   /* ---------- formatação ---------- */
-  const show = v => v == null ? '' : Array.isArray(v) ? JSON.stringify(v.map(x => x instanceof DT || x instanceof TS ? String(x) : x)) : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000)) : String(v);
+  const show = v => v == null ? '' : Array.isArray(v) ? JSON.stringify(v.map(x => x instanceof DT || x instanceof TS ? String(x) : x)) : isDyn(v) ? JSON.stringify(v) : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000)) : String(v);
   const cut = (s, n) => { n = n || MAXCELL; return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   function table(cols, rows, max) {
     const shown = rows.slice(0, max == null ? MAXROWS : max);
@@ -584,6 +610,22 @@
         rows.sort((a, b) => { for (let j = 0; j < keys.length; j++) { const x = a.v[j], y = b.v[j]; if (x == null && y == null) continue; if (x == null) return 1; if (y == null) return -1; const c = cmp(x, y); if (c) return c * keys[j].dir; } return a.i - b.i; });
         const out = rows.map(x => x.r);
         return { cols: cur.cols, rows: n == null ? out : out.slice(0, n) };
+      }
+      case 'mv-expand': {
+        /* uma linha por item da lista; linhas com lista vazia (ou sem valor) saem do resultado, como no Kusto */
+        if (p.end()) throw new KErr(`Syntax error: 'mv-expand' needs a dynamic column (ex.: | mv-expand ConditionalAccessPolicies)`);
+        let nn = null;
+        if (p.peek(1) && p.peek(1).t === 'op' && p.peek(1).v === '=') { nn = p.ident('a new column name'); p.next(); }
+        const src = p.ident('a dynamic column'), k = p.colIx(src);
+        if (!p.end()) { const t = p.peek(); throw new KErr(`Syntax error: unexpected '${t.raw || t.v}' in 'mv-expand'. Este simulador expande uma coluna por vez.`); }
+        const cols = cur.cols.slice(), rows = [];
+        if (nn && nn !== src) cols[k] = { n: nn, t: 'dynamic' };
+        cur.rows.forEach(r => {
+          const v = r[k];
+          const items = Array.isArray(v) ? v : isDyn(v) ? Object.keys(v).map(x => ({ [x]: v[x] })) : v == null || v === '' ? [] : [v];
+          items.forEach(x => { const o = r.slice(); o[k] = x; rows.push(o); });
+        });
+        return { cols, rows };
       }
       case 'summarize': return this.summarize(p, cur);
       case 'render': {

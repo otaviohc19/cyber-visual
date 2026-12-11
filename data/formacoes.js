@@ -32,7 +32,7 @@ window.FORMACOES = [
       { t: 'Princípios de segurança', about: 'Os conceitos que aparecem em qualquer prova e em qualquer conversa sobre segurança.', lessons: ['cia', 'risco', 'controles', 'cripto'], labs: ['terminal'] },
       { t: 'Redes e o primeiro contato com logs', about: 'Como os dados viajam e onde o analista olha quando algo dá errado.', lessons: ['redes'], labs: ['logs', 'net-sniffing'] },
       { t: 'Ameaças e ataques', about: 'Os ataques que mais derrubam empresas, contados do ponto de vista de quem defende.', lessons: ['ransomware', 'malware', 'engsocial', 'email', 'senhas', 'web', 'rede', 'ia'], labs: [] },
-      { t: 'Identidade e acesso', about: 'Quem pode entrar, como prova quem é e até onde pode ir.', lessons: ['mfa', 'acesso', 'pki'], labs: [] }
+      { t: 'Identidade e acesso', about: 'Quem pode entrar, como prova quem é e até onde pode ir.', lessons: ['mfa', 'acesso', 'pki'], labs: ['id-mfa-ca'] }
     ],
     projeto: { lab: 'proj-fundamentos', t: 'Projeto final: avaliação de segurança de uma pequena empresa', about: 'Você investiga um servidor de uma empresa fictícia, encontra os problemas de configuração e de acesso e registra o que achou, aplicando os conceitos de todos os módulos.' },
     aval: { n: 30, min: 70 }
@@ -57,7 +57,7 @@ window.FORMACOES = [
       { t: 'SIEM e caça a ameaças com KQL', about: 'Do alerta isolado ao incidente: consultas, correlação e inteligência.', lessons: ['intel'], labs: ['kql-basico', 'kql-cacada', 'kql-incidente'] },
       { t: 'Análise de tráfego e de artefatos', about: 'Pacotes, e-mails e arquivos: onde a evidência costuma estar.', lessons: ['analise', 'email'], labs: ['email-cabecalhos', 'net-sniffing', 'net-handshakes', 'net-filtros', 'net-interfaces'] },
       { t: 'Investigação no Windows e vulnerabilidades', about: 'Contas, eventos de logon, tarefas e serviços, e como priorizar o que corrigir.', lessons: ['vuln'], labs: ['win-powershell', 'win-contas', 'win-persistencia'] },
-      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao'] }
+      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao', 'id-incidente'] }
     ],
     projeto: { lab: 'proj-soc', t: 'Projeto final: investigação de um incidente de ponta a ponta', about: 'Um alerta chega ao SOC. Você investiga os logs, confirma o comprometimento, identifica os indicadores, contém a ameaça e registra a linha do tempo.' },
     aval: { n: 30, min: 70 }
@@ -81,7 +81,7 @@ window.FORMACOES = [
       { t: 'Rede segura', about: 'Segmentação, zonas e os equipamentos que filtram o tráfego.', lessons: ['segmentacao', 'firewall'], labs: ['net-filtros'] },
       { t: 'Nuvem, zero trust e proteção de dados', about: 'Nunca confiar, sempre verificar, e manter os dados protegidos onde estiverem.', lessons: ['zerotrust', 'nuvem', 'dados'], labs: ['net-handshakes'] },
       { t: 'Governança, risco e conformidade', about: 'Riscos, continuidade, políticas, auditoria e LGPD.', lessons: ['grc', 'continuidade', 'lgpd'], labs: [] },
-      { t: 'Segurança e conformidade na Microsoft', about: 'Identidade, proteção e conformidade com as ferramentas da Microsoft (SC-900).', lessons: ['entra', 'msseg', 'purview'], labs: [] }
+      { t: 'Segurança e conformidade na Microsoft', about: 'Identidade, proteção e conformidade com as ferramentas da Microsoft (SC-900).', lessons: ['entra', 'msseg', 'purview'], labs: ['id-entra-logins', 'id-mfa-ca', 'id-ad'] }
     ],
     projeto: { lab: 'proj-arquitetura', t: 'Projeto final: revisão de arquitetura e conformidade', about: 'Você avalia a arquitetura de uma empresa fictícia, encontra as falhas de segmentação, de proteção de dados e de conformidade e propõe as correções.' },
     aval: { n: 30, min: 70 }
