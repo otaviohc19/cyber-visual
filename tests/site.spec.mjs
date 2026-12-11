@@ -137,6 +137,7 @@ test('funciona sem internet depois da primeira visita', async ({ page, context }
 });
 
 test('todos os labs podem ser concluídos digitando no terminal', async ({ page }) => {
+  test.setTimeout(240000); /* são centenas de comandos digitados; o limite cresce com o número de labs */
   await page.goto('/#labs');
   const labs = await page.evaluate(async () => { await CVLoad.labs(); return window.LABS.filter(l => l.mod !== 'desafio').map(l => ({ id: l.id, sol: l.tasks.map(t => [].concat(t.sol)) })); });
   expect(labs.length).toBeGreaterThanOrEqual(12);
@@ -213,6 +214,30 @@ test('lição mostra o lab para praticar', async ({ page }) => {
   await expect(page.locator('#exam .exl').first()).toContainText('Pratique no lab');
   await page.locator('#exam .exl').first().click();
   await expect(page.locator('#ltIn')).toBeVisible();
+});
+
+/* trilha Segurança web (OWASP Top 10) */
+test('trilha de segurança web: lab do access.log conclui missões e a lição liga ao lab', async ({ page }) => {
+  await page.goto('/#labs');
+  const trk = page.locator('.lbx-trk.t-web');
+  await expect(trk).toContainText('Segurança web (OWASP Top 10)');
+  await expect(trk.locator('.lbc')).toHaveCount(4);
+  await trk.locator('a[href="#lab-web-logs"]').click();
+  await expect(page.locator('.lab-head.t-web h1')).toHaveText('O access.log conta o ataque');
+  const inp = page.locator('#ltIn');
+  await inp.fill('head -n 5 /var/log/nginx/access.log'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('✓ Missão 1 concluída');
+  await inp.fill("awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn"); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('8 203.0.113.140');
+  await expect(page.locator('.lab-tasks li.ok')).toHaveCount(2);
+  await inp.fill("grep -iE 'union|select|%27' /var/log/nginx/access.log"); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('✓ Missão 3 concluída');
+  await inp.fill('submit CV{198.51.100.23}'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('✗ Resposta incorreta');
+  await inp.fill('submit CV{203.0.113.77}'); await inp.press('Enter');
+  await expect(page.locator('#ltOut')).toContainText('✓ Resposta certa');
+  await page.goto('/#web-1');
+  await expect(page.locator('#exam .exl').first()).toContainText('O access.log conta o ataque');
 });
 
 test('labs de captura: Tab completa tcpdump e o .pcap para baixar é um pcap válido', async ({ page, request }) => {

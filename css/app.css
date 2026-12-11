@@ -1406,3 +1406,9 @@ a.fm-it:hover, button.fm-it:hover { background: var(--panel2); }
 }
 @media (max-width: 360px) { .logo { display: flex; } .tabs button { font-size: 9.6px; } }
 @media (max-width: 340px) { .tabs button { font-size: 9px; letter-spacing: -.02em; } }
+
+/* ---------- trilha Segurança web (OWASP Top 10): magenta, AA no claro e no escuro ---------- */
+.t-web { --tc: #a8326e; --tcb: color-mix(in srgb, #a8326e 13%, var(--panel)); }
+[data-theme="dark"] .t-web { --tc: #ff85bd; --tcb: color-mix(in srgb, #ff85bd 13%, var(--panel)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-web { --tc: #ff85bd; --tcb: color-mix(in srgb, #ff85bd 13%, var(--panel)); } }
+/* /trilha Segurança web */

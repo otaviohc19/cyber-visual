@@ -23,6 +23,7 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 - [x] **Gamificação**: XP, níveis, sequência de dias, 17 conquistas e avisos (feito em 03/12/2026).
 - [x] Trilha **Blue team**: 4 labs de investigação e resposta a incidentes (feito em 03/12/2026).
 - [x] Trilha **Red team**: 4 labs de pentest ético (escopo, reconhecimento, más configurações, relatório), sem exploração (feito em 03/12/2026).
+- [x] Trilha **Segurança web (OWASP Top 10)**: 4 labs defensivos (access.log, cabeçalhos e cookies, IDOR, WAF e relatório), sem exploração (feito em 11/12/2026).
 - [x] Aba Labs repaginada: painel de progresso, continuar de onde parou, filtros por trilha e situação, trilhas recolhíveis e ícones (feito em 03/12/2026).
 - [ ] Ranking e sincronização entre aparelhos (exige contas e servidor; ver versão premium).
 
