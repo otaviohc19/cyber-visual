@@ -19,6 +19,7 @@
     desafio: { cls: 't-gold', ic: 'flag', t: 'Desafio da semana', s: 'Muda toda segunda-feira', d: '', hidden: true },
     windows: { cls: 't-win', ic: 'win', t: 'Windows e PowerShell', s: 'Investigação no Windows', d: 'O mesmo raciocínio dos labs de Linux, agora no sistema que domina as empresas: contas, eventos de logon, tarefas agendadas, serviços e chaves de registro, tudo pelo PowerShell.' },
     siem: { cls: 't-siem', ic: 'query', t: 'SIEM e KQL', s: 'Caça a ameaças no Sentinel', d: 'Consultas KQL, a linguagem do Microsoft Sentinel e do Defender: filtre logs de login, ache força bruta e password spraying e correlacione tabelas até montar o incidente. Base para a SC-900 e o CySA+.' },
+    identidade: { cls: 't-id', ic: 'idcard', t: 'Identidade: Entra ID e Active Directory', s: 'Contas, MFA e acesso condicional', d: 'Identidade é o novo perímetro: investigue logins suspeitos e fadiga de MFA no Entra ID, audite o acesso condicional e a autenticação legada, revise contas e administradores no Active Directory e conduza a resposta a uma conta comprometida no Microsoft 365. Só o lado de quem defende. Base para a SC-900.' },
     red: { cls: 't-red', ic: 'target', t: 'Red team', s: 'Pentest ético', d: 'O lado de quem ataca, com autorização: escopo e regras, reconhecimento, más configurações e o relatório. Você reconhece, registra e recomenda a correção, sem explorar. Base para o PenTest+.' },
     /* trilha Segurança web (OWASP Top 10) */
     web: { cls: 't-web', ic: 'globe', t: 'Segurança web (OWASP Top 10)', s: 'Revisão defensiva', d: 'Do lado de quem defende uma aplicação web: leia o access.log e o log do WAF para reconhecer SQL injection, XSS, path traversal, força bruta e IDOR, revise cabeçalhos HTTP e cookies, aponte a correção no código e registre cada achado com a categoria do OWASP Top 10 2021 e a severidade. Sem exploração: os ataques aparecem só como evidência nos logs.' },
@@ -55,6 +56,7 @@
     filter: '<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
     wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14 10h4M14 13.5h3"/>',
     trophy: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>'
   };
   const IC_BY_ID = { terminal: 'term', logs: 'search', permissoes: 'lock', processos: 'cpu', webshell: 'bug', persistencia: 'anchor', iocs: 'finger', contencao: 'shield' };
@@ -71,11 +73,11 @@
      X.HELP (nomes para o Tab) e, opcionalmente, complete(palavra, antes) → lista de opções. */
   /* Lições que cada lab pratica (lição → labs). Usado no quadro "Na prova" e no fim de cada lab. */
   const LES_LABS = {
-    redes: ['terminal', 'net-sniffing', 'net-interfaces'], rede: ['net-sniffing', 'net-filtros'], pki: ['net-handshakes'], controles: ['permissoes', 'proj-fundamentos'], cripto: ['iocs', 'net-handshakes'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada'],
-    acesso: ['permissoes', 'win-contas', 'configuracao', 'web-idor'], malware: ['processos', 'win-persistencia'], ransomware: ['processos'],
+    redes: ['terminal', 'net-sniffing', 'net-interfaces'], rede: ['net-sniffing', 'net-filtros'], pki: ['net-handshakes'], controles: ['permissoes', 'proj-fundamentos'], cripto: ['iocs', 'net-handshakes'], senhas: ['logs', 'kql-cacada'], mfa: ['kql-cacada', 'id-mfa-ca', 'id-entra-logins'],
+    acesso: ['permissoes', 'win-contas', 'configuracao', 'web-idor', 'id-ad'], malware: ['processos', 'win-persistencia'], ransomware: ['processos'],
     web: ['web-logs', 'web-cabecalhos', 'web-idor', 'web-waf', 'webshell', 'net-sniffing'], firewall: ['contencao', 'net-filtros'], segmentacao: ['recon', 'net-interfaces'], dados: ['configuracao'],
-    siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'email-cabecalhos', 'iocs', 'win-contas'], email: ['email-cabecalhos'], engsocial: ['email-cabecalhos'], ir: ['iocs', 'contencao', 'kql-incidente', 'proj-soc'],
-    vuln: ['recon', 'relatorio', 'proj-pentest'], intel: ['iocs'], grc: ['escopo', 'relatorio', 'proj-arquitetura'], lgpd: ['escopo'], entra: ['kql-cacada'], msseg: ['kql-basico', 'kql-incidente']
+    siem: ['logs', 'kql-basico', 'kql-incidente'], analise: ['logs', 'email-cabecalhos', 'iocs', 'win-contas'], email: ['email-cabecalhos'], engsocial: ['email-cabecalhos'], ir: ['iocs', 'contencao', 'kql-incidente', 'proj-soc', 'id-incidente'],
+    vuln: ['recon', 'relatorio', 'proj-pentest'], intel: ['iocs'], grc: ['escopo', 'relatorio', 'proj-arquitetura'], lgpd: ['escopo'], entra: ['kql-cacada', 'id-entra-logins', 'id-mfa-ca', 'id-ad'], msseg: ['kql-basico', 'kql-incidente', 'id-incidente'], zerotrust: ['id-mfa-ca']
   };
   const labsFor = lid => (LES_LABS[lid] || []).map(id => LABS().find(l => l.id === id)).filter(Boolean);
   const lessonsFor = id => Object.keys(LES_LABS).filter(lid => LES_LABS[lid].includes(id) && API && API.LES[lid]);

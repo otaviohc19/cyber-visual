@@ -25,6 +25,7 @@ Ideias aprovadas para as próximas versões do Cyber Visual.
 - [x] Trilha **Red team**: 4 labs de pentest ético (escopo, reconhecimento, más configurações, relatório), sem exploração (feito em 03/12/2026).
 - [x] Trilha **Segurança web (OWASP Top 10)**: 4 labs defensivos (access.log, cabeçalhos e cookies, IDOR, WAF e relatório), sem exploração (feito em 11/12/2026).
 - [x] Aba Labs repaginada: painel de progresso, continuar de onde parou, filtros por trilha e situação, trilhas recolhíveis e ícones (feito em 03/12/2026).
+- [x] Trilha **Identidade: Entra ID e Active Directory**: 4 labs (logins suspeitos, MFA e acesso condicional, revisão de acessos no AD, conta comprometida no Microsoft 365), com KQL e PowerShell (feito em 10/12/2026).
 - [ ] Ranking e sincronização entre aparelhos (exige contas e servidor; ver versão premium).
 
 ## Acabamento

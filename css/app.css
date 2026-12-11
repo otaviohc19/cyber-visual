@@ -1142,6 +1142,11 @@ body.loading-les #dia, body.loading-les #step { opacity: .55; transition: opacit
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-net { --tc: #3fd0d8; } }
 [data-theme="dark"] .t-win { --tc: #6aa6ff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-win { --tc: #6aa6ff; } }
+/* trilha Identidade (Entra ID e Active Directory): magenta; contraste AA do texto sobre --panel e --tcb nos dois temas */
+.t-id { --tc: #b4480a; --tcb: color-mix(in srgb, #b4480a 13%, var(--panel)); }
+[data-theme="dark"] .t-id { --tc: #ff9a5c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-id { --tc: #ff9a5c; } }
+/* fim da trilha Identidade */
 
 /* ---------- formações (js/formacoes.js) ---------- */
 .page.forms { max-width: 1160px; }

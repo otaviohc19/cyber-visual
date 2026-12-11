@@ -96,7 +96,9 @@
     TCP: 'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetTCPConnection', FileHash: 'Microsoft.PowerShell.Commands.FileHashInfo',
     MatchInfo: 'Microsoft.PowerShell.Commands.MatchInfo', GroupInfo: 'Microsoft.PowerShell.Commands.GroupInfo', Measure: 'Microsoft.PowerShell.Commands.GenericMeasureInfo',
     TextMeasure: 'Microsoft.PowerShell.Commands.TextMeasureInfo', PathInfo: 'System.Management.Automation.PathInfo', RegKey: 'System.Management.Automation.PSCustomObject',
-    RegItem: 'Microsoft.Win32.RegistryKey', CmdInfo: 'System.Management.Automation.CmdletInfo', History: 'Microsoft.PowerShell.Commands.HistoryInfo', Hashtable: 'System.Collections.Hashtable'
+    RegItem: 'Microsoft.Win32.RegistryKey', CmdInfo: 'System.Management.Automation.CmdletInfo', History: 'Microsoft.PowerShell.Commands.HistoryInfo', Hashtable: 'System.Collections.Hashtable',
+    ADUser: 'Microsoft.ActiveDirectory.Management.ADUser', ADGroup: 'Microsoft.ActiveDirectory.Management.ADGroup', ADComputer: 'Microsoft.ActiveDirectory.Management.ADComputer',
+    ADPrincipal: 'Microsoft.ActiveDirectory.Management.ADPrincipal', ADAccount: 'Microsoft.ActiveDirectory.Management.ADAccount'
   };
   const TSHORT = { TaskAction: 'MSFT_TaskExecAction', TaskTrigger: 'MSFT_TaskTimeTrigger', EventProperty: 'System.Diagnostics.Eventing.Reader.EventProperty' };
   const PALIAS = { Process: { name: 'ProcessName' }, Service: { servicename: 'Name', startuptype: 'StartType' }, Event: {}, File: {}, Dir: {} };
@@ -118,6 +120,7 @@
       case 'Process': return `System.Diagnostics.Process (${o.ProcessName})`;
       case 'LocalUser': case 'GroupMember': case 'LocalGroup': return o.Name;
       case 'PathInfo': return o.Path;
+      case 'ADUser': case 'ADGroup': case 'ADComputer': case 'ADPrincipal': case 'ADAccount': return getProp(o, 'DistinguishedName');
       case 'EventProperty': return TFULL.EventProperty;
       default: if (TFULL[o._t] && o._t !== 'RegKey' && o._t !== 'Hashtable') return TFULL[o._t];
         return '@{' + Object.keys(o).map(k => k + '=' + str(o[k])).join('; ') + '}';
@@ -402,6 +405,7 @@
     this.initFs();
     this.initAccounts();
     this.initSystem();
+    this.initAD();
     this.cwd = cfg.cwd ? this.canon(this.segs(cfg.cwd)) : this.home.slice();
     this.prev = this.cwd;
   }
@@ -1180,9 +1184,9 @@
       const l = lc(nm);
       if (!hasWild(nm) && AL[l]) { out.push(mk('CmdInfo', { CommandType: 'Alias', Name: `${l} -> ${C[AL[l]].name}`, Version: '', Source: '' })); return; }
       if (!hasWild(nm) && (l === 'whoami' || l === 'hostname' || l === 'whoami.exe' || l === 'hostname.exe')) { out.push(mk('CmdInfo', { CommandType: 'Application', Name: l.replace(/(\.exe)?$/, '.exe'), Version: '10.0.20348.1', Source: 'C:\\Windows\\system32\\' + l.replace(/(\.exe)?$/, '.exe') })); return; }
-      const hits = Object.values(C).filter(s => wild(nm).test(s.name) && (!p.Verb || p.Verb.some(v => wild(v).test(s.name.split('-')[0]))) && (!p.Noun || p.Noun.some(v => wild(v).test(s.name.split('-').slice(1).join('-')))));
+      const hits = Object.values(C).filter(s => wild(nm).test(s.name) && (!p.Module || p.Module.some(m => wild(m).test(SRCMOD[s.name] || ''))) && (!p.Verb || p.Verb.some(v => wild(v).test(s.name.split('-')[0]))) && (!p.Noun || p.Noun.some(v => wild(v).test(s.name.split('-').slice(1).join('-')))));
       if (!hits.length && !hasWild(nm)) return this.e(cn, `The term '${nm}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`);
-      hits.sort((a, b) => a.name < b.name ? -1 : 1).forEach(s => out.push(mk('CmdInfo', { CommandType: s.fn ? 'Function' : 'Cmdlet', Name: s.name, Version: /^Microsoft\.PowerShell\.(Management|Utility|Core|Diagnostics)$/.test(SRCMOD[s.name]) ? '7.0.0.0' : '1.0.0.0', Source: SRCMOD[s.name] })));
+      hits.sort((a, b) => a.name < b.name ? -1 : 1).forEach(s => out.push(mk('CmdInfo', { CommandType: s.fn ? 'Function' : 'Cmdlet', Name: s.name, Version: /^Microsoft\.PowerShell\.(Management|Utility|Core|Diagnostics)$/.test(SRCMOD[s.name]) ? '7.0.0.0' : SRCMOD[s.name] === 'ActiveDirectory' ? '1.0.1.0' : '1.0.0.0', Source: SRCMOD[s.name] })));
     });
     return out;
   });
@@ -1618,13 +1622,266 @@
     return out;
   });
 
+  /* ---------- Active Directory (módulo ActiveDirectory do RSAT) ----------
+     cfg.ad = { domain: 'corp.aurora-tech.com', netbios: 'AURORA', sidBase?, users: [...], groups: [...], computers: [...] }
+       users:     { sam, given, sur, name?, ou, rid, enabled, lastLogon, pwdSet, pwdNever, desc, spn: [], created, title, dept, locked }
+       groups:    { name, ou?, rid, scope?, cat?, desc, members: ['sam' ou 'nome do grupo'] }   (os grupos padrão já existem)
+       computers: { name, ou, rid, enabled, lastLogon, os, ip, created }
+     ou: caminho sem o domínio ('OU=Usuarios,OU=Aurora'); o padrão é 'CN=Users'. Datas: 'AAAA-MM-DD HH:MM'.
+     Sem cfg.ad, os cmdlets dizem que não há domínio, como num computador fora do AD. */
+  const AD_GROUP0 = [
+    ['Domain Admins', 512, 'Designated administrators of the domain', 'Global'], ['Domain Users', 513, 'All domain users', 'Global'],
+    ['Domain Computers', 515, 'All workstations and servers joined to the domain', 'Global'], ['Schema Admins', 518, 'Designated administrators of the schema', 'Universal'],
+    ['Enterprise Admins', 519, 'Designated administrators of the enterprise', 'Universal'], ['Group Policy Creator Owners', 520, 'Members in this group can modify group policy for the domain', 'Global'],
+    ['Protected Users', 525, 'Members of this group are afforded additional protections against authentication security threats.', 'Global']
+  ];
+  const AD_BUILTIN = [['Administrators', 'S-1-5-32-544'], ['Account Operators', 'S-1-5-32-548'], ['Backup Operators', 'S-1-5-32-551'], ['Server Operators', 'S-1-5-32-549'], ['Print Operators', 'S-1-5-32-550'], ['Remote Desktop Users', 'S-1-5-32-555']];
+  const AD_UEXT = ['AccountExpirationDate', 'AdminCount', 'CannotChangePassword', 'Created', 'Department', 'Description', 'DisplayName', 'LastBadPasswordAttempt', 'LastLogonDate', 'LockedOut', 'MemberOf', 'Modified', 'PasswordExpired', 'PasswordLastSet', 'PasswordNeverExpires', 'PasswordNotRequired', 'ServicePrincipalName', 'Title', 'whenChanged', 'whenCreated'];
+  const AD_GEXT = ['AdminCount', 'Created', 'Description', 'ManagedBy', 'MemberOf', 'Members', 'whenCreated'];
+  const AD_CEXT = ['Created', 'Description', 'IPv4Address', 'LastLogonDate', 'MemberOf', 'OperatingSystem', 'PasswordLastSet', 'whenCreated'];
+  const guidOf = s => { const h = sha256('guid:' + s); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
+  const sortKeys = o => { const r = {}; Object.keys(o).sort((a, b) => lc(a) < lc(b) ? -1 : lc(a) > lc(b) ? 1 : 0).forEach(k => { r[k] = o[k]; }); return r; };
+  /* [TimeSpan]: '90', '90.00:00:00' ou '12:00:00' → dias */
+  const tsDays = v => { const s = str(v).trim(); let m; if (/^\d+(\.\d+)?$/.test(s)) return +s; if ((m = /^(?:(\d+)\.)?(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s))) return +(m[1] || 0) + (+m[2] + +m[3] / 60) / 24; return null; };
+  P.initAD = function () {
+    const a = this.cfg.ad;
+    this.ad = null;
+    if (!a) return;
+    const dc = a.domain.split('.').map(x => 'DC=' + x).join(','), base = a.sidBase || 'S-1-5-21-2948104735-1903382916-417294452';
+    const at = (x, dflt) => x == null ? null : this.dt(x, dflt);
+    const AD = this.ad = { domain: a.domain, netbios: a.netbios || a.domain.split('.')[0].toUpperCase(), dc, users: [], groups: [], computers: [] };
+    const nameOf = u => u.name || [u.given, u.sur].filter(Boolean).join(' ') || u.sam;
+    AD.users = [{ sam: 'Administrator', rid: 500, desc: 'Built-in account for administering the computer/domain', pwdNever: true, created: '2019-03-04 10:12', pwdSet: '2024-02-15 09:30', lastLogon: '2026-11-02 08:10' },
+      { sam: 'Guest', rid: 501, enabled: false, desc: 'Built-in account for guest access to the computer/domain', pwdNever: true, created: '2019-03-04 10:12' },
+      { sam: 'krbtgt', rid: 502, enabled: false, desc: 'Key Distribution Center Service Account', created: '2019-03-04 10:14', pwdSet: '2019-03-04 10:14' }]
+      .filter(u => !(a.users || []).some(x => lc(x.sam) === lc(u.sam))).concat(a.users || []).map(u => {
+        const name = nameOf(u);
+        return { sam: u.sam, name, given: u.given || null, sur: u.sur || null, dn: `CN=${name},${u.ou || 'CN=Users'},${dc}`, sid: `${base}-${u.rid}`, rid: u.rid, enabled: u.enabled !== false,
+          lastLogon: at(u.lastLogon), pwdSet: at(u.pwdSet), pwdNever: !!u.pwdNever, desc: u.desc || null, spn: (u.spn || []).slice(), created: at(u.created || '2023-01-10 09:00'),
+          title: u.title || null, dept: u.dept || null, locked: !!u.locked, upn: /^(Administrator|Guest|krbtgt)$/.test(u.sam) ? null : `${u.sam}@${a.upnSuffix || a.domain}`, guid: guidOf(a.domain + '/' + u.sam) };
+      });
+    const cg = a.groups || [];
+    AD.groups = AD_GROUP0.map(([name, rid, desc, scope]) => ({ name, rid, desc, scope, ou: 'CN=Users' }))
+      .concat(AD_BUILTIN.map(([name, sid]) => ({ name, sid, ou: 'CN=Builtin', scope: 'DomainLocal', desc: '' })))
+      .filter(g => !cg.some(x => lc(x.name) === lc(g.name)))
+      .concat(cg.map(g => Object.assign({}, AD_GROUP0.concat(AD_BUILTIN).some(x => lc(x[0]) === lc(g.name)) ? { ou: /^S-1-5-32/.test((AD_BUILTIN.find(x => lc(x[0]) === lc(g.name)) || [])[1] || '') ? 'CN=Builtin' : 'CN=Users' } : {}, g)))
+      .map(g => {
+        const d0 = AD_GROUP0.find(x => lc(x[0]) === lc(g.name)), b0 = AD_BUILTIN.find(x => lc(x[0]) === lc(g.name));
+        return { name: g.name, dn: `CN=${g.name},${g.ou || 'CN=Users'},${dc}`, sid: b0 ? b0[1] : `${base}-${g.rid || (d0 && d0[1])}`, scope: g.scope || (d0 && d0[3]) || (b0 ? 'DomainLocal' : 'Global'), cat: g.cat || 'Security',
+          desc: g.desc != null ? g.desc : d0 ? d0[2] : '', members: (g.members || []).slice(), created: at(g.created || '2019-03-04 10:14'), guid: guidOf(a.domain + '/g/' + g.name) };
+      });
+    if (!cg.some(g => lc(g.name) === 'domain admins')) AD.groups.find(g => g.name === 'Domain Admins').members = ['Administrator'];
+    AD.computers = (a.computers || []).map(c => ({ name: c.name, sam: c.name + '$', dn: `CN=${c.name},${c.ou || 'CN=Computers'},${dc}`, sid: `${base}-${c.rid}`, enabled: c.enabled !== false, lastLogon: at(c.lastLogon), os: c.os || null, ip: c.ip || null, desc: c.desc || null, created: at(c.created || '2023-01-10 09:00'), pwdSet: at(c.pwdSet || c.lastLogon), dns: `${lc(c.name)}.${a.domain}`, guid: guidOf(a.domain + '/c/' + c.name) }));
+  };
+  P.adNeed = function () {
+    if (!this.ad) throw new PErr('Unable to contact the server. This may be because this server does not exist, it is currently down, or it does not have the Active Directory Web Services running.');
+    return this.ad;
+  };
+  /* acha um usuário, grupo ou computador pelo sAMAccountName, nome, DN, SID ou GUID (como o -Identity real) */
+  P.adFind = function (kind, id, quiet) {
+    const AD = this.adNeed();
+    if (isObj(id) && id._ad) id = id._ad.dn;
+    const s = lc(str(id).trim());
+    const L = kind === 'user' ? AD.users : kind === 'group' ? AD.groups : kind === 'computer' ? AD.computers : AD.users.concat(AD.groups, AD.computers);
+    const hit = L.find(x => [x.sam, x.dn, x.sid, x.guid, kind === 'group' || kind === 'any' ? x.name : null, kind === 'computer' || kind === 'any' ? x.name : null].filter(Boolean).some(v => lc(v) === s));
+    if (!hit && !quiet) throw new PErr(`Cannot find an object with identity: '${str(id)}' under: '${AD.dc}'.`);
+    return hit || null;
+  };
+  P.adKind = function (x) { return this.ad.users.includes(x) ? 'user' : this.ad.groups.includes(x) ? 'group' : 'computer'; };
+  P.adMemberOf = function (x) { const key = lc(x.sam || x.name); return this.ad.groups.filter(g => g.members.some(m => lc(m) === key || lc(m) === lc(x.name))); };
+  P.adMembers = function (g, rec, seen) {
+    seen = seen || {};
+    /* Domain Users e Domain Computers: o grupo principal (primaryGroupID) de cada conta, que não aparece em MemberOf */
+    const out = g.name === 'Domain Users' ? this.ad.users.filter(u => u.sam !== 'Guest') : g.name === 'Domain Computers' ? this.ad.computers.filter(c => !/Domain Controllers/.test(c.dn)) : [];
+    g.members.forEach(m => {
+      const x = this.ad.users.find(u => lc(u.sam) === lc(m)) || this.ad.computers.find(c => lc(c.sam) === lc(m) || lc(c.name) === lc(m)) || this.ad.groups.find(y => lc(y.name) === lc(m));
+      if (!x) return;
+      if (rec && this.ad.groups.includes(x)) { if (!seen[x.dn]) { seen[x.dn] = 1; this.adMembers(x, true, seen).forEach(y => { if (!out.includes(y)) out.push(y); }); } return; }
+      if (!out.includes(x)) out.push(x);
+    });
+    return out;
+  };
+  P.adProps = function (cn, want, ext) {
+    if (want == null) return [];
+    const ws = flat(want).map(str);
+    if (ws.some(w => w === '*')) return ext.slice();
+    return ws.map(w => { const k = ext.find(x => lc(x) === lc(w)); if (!k && !['name', 'samaccountname', 'distinguishedname', 'enabled', 'sid', 'objectguid', 'objectclass', 'userprincipalname', 'givenname', 'surname'].includes(lc(w))) throw new PErr(`One or more properties are invalid.\nParameter name: ${w}`); return k; }).filter(Boolean);
+  };
+  P.adUser = function (u, props) {
+    const o = { DistinguishedName: u.dn, Enabled: u.enabled, GivenName: u.given, Name: u.name, ObjectClass: 'user', ObjectGUID: u.guid, SamAccountName: u.sam, SID: u.sid, Surname: u.sur, UserPrincipalName: u.upn };
+    const ext = { AccountExpirationDate: null, AdminCount: this.adPriv(u) ? 1 : null, CannotChangePassword: false, Created: u.created, Department: u.dept, Description: u.desc, DisplayName: u.given ? u.name : null, LastBadPasswordAttempt: null, LastLogonDate: u.lastLogon,
+      LockedOut: u.locked, MemberOf: this.adMemberOf(u).map(g => g.dn), Modified: u.pwdSet || u.created, PasswordExpired: false, PasswordLastSet: u.pwdSet, PasswordNeverExpires: u.pwdNever, PasswordNotRequired: false,
+      ServicePrincipalName: u.spn.slice(), Title: u.title, whenChanged: u.pwdSet || u.created, whenCreated: u.created };
+    (props || []).forEach(k => { o[k] = ext[k]; });
+    return mk('ADUser', sortKeys(o), { _ad: u });
+  };
+  P.adGroup = function (g, props) {
+    const o = { DistinguishedName: g.dn, GroupCategory: g.cat, GroupScope: g.scope, Name: g.name, ObjectClass: 'group', ObjectGUID: g.guid, SamAccountName: g.name, SID: g.sid };
+    const ext = { AdminCount: /^(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Server Operators|Print Operators)$/.test(g.name) ? 1 : null, Created: g.created, Description: g.desc, ManagedBy: null,
+      MemberOf: this.adMemberOf(g).map(x => x.dn), Members: this.adMembers(g, false).map(x => x.dn), whenCreated: g.created };
+    (props || []).forEach(k => { o[k] = ext[k]; });
+    return mk('ADGroup', sortKeys(o), { _ad: g });
+  };
+  P.adComputer = function (c, props) {
+    const o = { DistinguishedName: c.dn, DNSHostName: c.dns, Enabled: c.enabled, Name: c.name, ObjectClass: 'computer', ObjectGUID: c.guid, SamAccountName: c.sam, SID: c.sid, UserPrincipalName: null };
+    const ext = { Created: c.created, Description: c.desc, IPv4Address: c.ip, LastLogonDate: c.lastLogon, MemberOf: this.adMemberOf(c).map(g => g.dn), OperatingSystem: c.os, PasswordLastSet: c.pwdSet, whenCreated: c.created };
+    (props || []).forEach(k => { o[k] = ext[k]; });
+    return mk('ADComputer', sortKeys(o), { _ad: c });
+  };
+  P.adPrincipal = function (x) {
+    const k = this.adKind(x);
+    return mk('ADPrincipal', { distinguishedName: x.dn, name: x.name, objectClass: k, objectGUID: x.guid, SamAccountName: k === 'group' ? x.name : x.sam, SID: x.sid }, { _ad: x });
+  };
+  P.adAccount = function (x) {
+    const k = this.adKind(x);
+    return mk('ADAccount', { AccountExpirationDate: null, DistinguishedName: x.dn, Enabled: x.enabled, LastLogonDate: x.lastLogon, LockedOut: !!x.locked, Name: x.name, ObjectClass: k, ObjectGUID: x.guid, PasswordExpired: false, PasswordNeverExpires: !!x.pwdNever, SamAccountName: x.sam, SID: x.sid, UserPrincipalName: x.upn || null }, { _ad: x });
+  };
+  /* membro (direto ou por grupo aninhado) de um grupo privilegiado? */
+  P.adPriv = function (x) {
+    return ['Domain Admins', 'Enterprise Admins', 'Schema Admins', 'Administrators', 'Account Operators', 'Backup Operators', 'Server Operators'].some(n => { const g = this.ad.groups.find(y => y.name === n); return g && this.adMembers(g, true).includes(x); });
+  };
+  /* -Filter: a linguagem de filtro do módulo (PowerShell Expression Language): Prop -op valor, -and, -or, -not, ( ) e * */
+  P.adFilter = function (cn, f, kind) {
+    const src = str(f instanceof SB ? f.src : f).trim();
+    if (!src) throw new PErr(`Cannot validate argument on parameter 'Filter'. The argument is null or empty. Provide an argument that is not null or empty, and then try the command again.`);
+    if (src === '*') return () => true;
+    const err = m => new PErr(`Error parsing query: '${src}' Error Message: '${m}' at position: '1'.`);
+    const T = []; let i = 0;
+    while (i < src.length) {
+      const c = src[i]; let m;
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '(' || c === ')') { T.push({ k: c }); i++; continue; }
+      if (c === "'" || c === '"') { const j = src.indexOf(c, i + 1); if (j < 0) throw err('syntax error'); T.push({ k: 'v', v: src.slice(i + 1, j) }); i = j + 1; continue; }
+      if ((m = /^-[A-Za-z]+/.exec(src.slice(i)))) { T.push({ k: 'op', v: lc(m[0].slice(1)) }); i += m[0].length; continue; }
+      if ((m = /^\$(true|false|null)\b/i.exec(src.slice(i)))) { T.push({ k: 'v', v: lc(m[1]) === 'true' ? true : lc(m[1]) === 'false' ? false : null }); i += m[0].length; continue; }
+      if (c === '$') throw new PErr(`Variable: '${src.slice(i + 1).split(/\W/)[0]}' found in expression: $${src.slice(i + 1).split(/\W/)[0]} is not defined.`);
+      if ((m = /^[^\s()'"]+/.exec(src.slice(i)))) { T.push({ k: 'w', v: m[0] }); i += m[0].length; continue; }
+    }
+    const ext = kind === 'user' ? AD_UEXT : kind === 'group' ? AD_GEXT : AD_CEXT;
+    const sample = kind === 'user' ? this.adUser(this.ad.users[0], ext) : kind === 'group' ? this.adGroup(this.ad.groups[0], ext) : this.adComputer(this.ad.computers[0] || { name: 'X', sam: 'X$', dn: '', sid: '', guid: '' }, ext);
+    let k = 0;
+    const OPS2 = ['eq', 'ne', 'like', 'notlike', 'gt', 'ge', 'lt', 'le', 'approx'];
+    const val1 = (v, w, op) => {
+      if (v == null || v === '' || (isArr(v) && !v.length)) return op === 'ne' || op === 'notlike' ? w != null : op === 'eq' ? w == null : false;
+      if (isArr(v)) return op === 'ne' || op === 'notlike' ? v.every(x => val1(x, w, op)) : v.some(x => val1(x, w, op));
+      if (w == null) return op === 'ne';
+      if (op === 'like' || op === 'approx') return wild(str(w)).test(str(v));
+      if (op === 'notlike') return !wild(str(w)).test(str(v));
+      return test(op, v, w, false);
+    };
+    const or = () => { let l = and(); while (T[k] && T[k].k === 'op' && T[k].v === 'or') { k++; const a = l, b = and(); l = o => a(o) || b(o); } return l; };
+    const and = () => { let l = not(); while (T[k] && T[k].k === 'op' && T[k].v === 'and') { k++; const a = l, b = not(); l = o => a(o) && b(o); } return l; };
+    const not = () => { if (T[k] && T[k].k === 'op' && T[k].v === 'not') { k++; const x = not(); return o => !x(o); } return cmpx(); };
+    const cmpx = () => {
+      const t = T[k++];
+      if (!t) throw err('syntax error');
+      if (t.k === '(') { const e = or(); if (!T[k] || T[k].k !== ')') throw err('syntax error'); k++; return e; }
+      if (t.k !== 'w') throw err('syntax error');
+      const prop = propKey(sample, t.v);
+      if (!prop) throw err(`Property: '${t.v}' not found in object type: '${kind}'.`);
+      const o = T[k++];
+      if (!o || o.k !== 'op' || !OPS2.includes(o.v)) throw err('syntax error');
+      const w = T[k++];
+      if (!w || (w.k !== 'v' && w.k !== 'w')) throw err('syntax error');
+      const wv = w.k === 'w' && /^-?\d+$/.test(w.v) ? Number(w.v) : w.v;
+      return obj => val1(getProp(obj, prop), wv, o.v);
+    };
+    const fn = or();
+    if (k < T.length) throw err('syntax error');
+    return fn;
+  };
+  /* Get-ADUser / Get-ADGroup / Get-ADComputer: -Identity, -Filter, -Properties, -SearchBase */
+  P.adGet = function (cn, p, input, kind) {
+    const AD = this.adNeed();
+    const ext = kind === 'user' ? AD_UEXT : kind === 'group' ? AD_GEXT : AD_CEXT;
+    const props = this.adProps(cn, p.Properties, ext);
+    const make = x => kind === 'user' ? this.adUser(x, props) : kind === 'group' ? this.adGroup(x, props) : this.adComputer(x, props);
+    const L = kind === 'user' ? AD.users : kind === 'group' ? AD.groups : AD.computers;
+    if (p.Identity == null && p.Filter == null && input && input.length) return input.map(x => this.adFind(kind, x)).map(make);
+    if (p.Identity != null && p.Filter != null) throw new PErr('Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.');
+    if (p.Identity != null) return [make(this.adFind(kind, isArr(p.Identity) ? p.Identity[0] : p.Identity))];
+    if (p.Filter == null) throw new PErr('Cannot process command because of one or more missing mandatory parameters: Filter.');
+    const f = this.adFilter(cn, p.Filter, kind), full = kind === 'user' ? AD_UEXT : kind === 'group' ? AD_GEXT : AD_CEXT;
+    let hits = L.filter(x => f(kind === 'user' ? this.adUser(x, full) : kind === 'group' ? this.adGroup(x, full) : this.adComputer(x, full)));
+    if (p.SearchBase) hits = hits.filter(x => lc(x.dn).endsWith(lc(p.SearchBase)));
+    if (p.ResultSetSize != null) hits = hits.slice(0, p.ResultSetSize);
+    return hits.map(make);
+  };
+  P.adCanWrite = function () {
+    const me = this.ad.users.find(u => lc(u.sam) === lc(this.user)), da = this.ad.groups.find(g => g.name === 'Domain Admins');
+    if (!me || !this.adMembers(da, true).includes(me)) throw new PErr('Insufficient access rights to perform the operation');
+  };
+  P.adConfirm = function (p, target) {
+    if (p.Confirm === true) throw new PErr(`Confirm\nAre you sure you want to perform this action?\nPerforming the operation "Set" on target "${target}".\n[Y] Yes  [A] Yes to All  [N] No  [L] No to All  [S] Suspend  [?] Help (default is "Y"):\n(simulador: este terminal não responde perguntas; confirme de antemão com -Confirm:$false.)`, true);
+  };
+  def('Get-ADUser', [], 'Identity:any:0 Filter:any Properties/Property:s[] SearchBase:s ResultSetSize:i Server:s', 'procura contas de usuário no Active Directory (Get-ADUser -Identity ana.souza; Get-ADUser -Filter \'Enabled -eq $false\')', function (p, input, cn) { return this.adGet(cn, p, input, 'user'); });
+  def('Get-ADGroup', [], 'Identity:any:0 Filter:any Properties/Property:s[] SearchBase:s ResultSetSize:i Server:s', 'procura grupos no Active Directory (Get-ADGroup \'Domain Admins\' -Properties Members)', function (p, input, cn) { return this.adGet(cn, p, input, 'group'); });
+  def('Get-ADComputer', [], 'Identity:any:0 Filter:any Properties/Property:s[] SearchBase:s ResultSetSize:i Server:s', 'procura contas de computador no Active Directory (Get-ADComputer -Filter * -Properties LastLogonDate)', function (p, input, cn) { return this.adGet(cn, p, input, 'computer'); });
+  def('Get-ADGroupMember', [], 'Identity:any:0! Recursive:sw Server:s', 'lista os membros de um grupo do AD (-Recursive abre os grupos aninhados)', function (p, input, cn) {
+    const g = this.adFind('group', p.Identity);
+    return this.adMembers(g, p.Recursive).map(x => this.adPrincipal(x));
+  });
+  def('Search-ADAccount', [], 'AccountInactive:sw AccountDisabled:sw AccountExpired:sw AccountExpiring:sw LockedOut:sw PasswordExpired:sw PasswordNeverExpires:sw TimeSpan:s DateTime:s UsersOnly:sw ComputersOnly:sw SearchBase:s ResultSetSize:i Server:s', 'acha contas inativas, desativadas, bloqueadas ou com senha que nunca expira (Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly)', function (p) {
+    const AD = this.adNeed();
+    const modes = ['AccountInactive', 'AccountDisabled', 'AccountExpired', 'AccountExpiring', 'LockedOut', 'PasswordExpired', 'PasswordNeverExpires'].filter(k => p[k]);
+    if (modes.length !== 1) throw new PErr('Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.');
+    if ((p.TimeSpan != null || p.DateTime != null) && !['AccountInactive', 'AccountExpiring'].includes(modes[0])) throw new PErr(`A parameter cannot be found that matches parameter name '${p.TimeSpan != null ? 'TimeSpan' : 'DateTime'}'.`);
+    let L = (p.ComputersOnly ? [] : AD.users).concat(p.UsersOnly ? [] : AD.computers);
+    const nowMs = Date.parse(this.now.iso + 'Z');
+    if (modes[0] === 'AccountInactive') {
+      let lim;
+      if (p.DateTime != null) { const d = toD(p.DateTime, this.now); if (!d) throw new PErr(`Cannot bind parameter 'DateTime'. Cannot convert value "${p.DateTime}" to type "System.DateTime".`); lim = Date.parse(d.iso + 'Z'); }
+      else { const days = p.TimeSpan != null ? tsDays(p.TimeSpan) : 15; if (days == null) throw new PErr(`Cannot bind parameter 'TimeSpan'. Cannot convert value "${p.TimeSpan}" to type "System.TimeSpan". Error: "String '${p.TimeSpan}' was not recognized as a valid TimeSpan."`); lim = nowMs - days * 864e5; }
+      L = L.filter(x => !x.lastLogon || Date.parse(x.lastLogon.iso + 'Z') < lim);
+    }
+    if (modes[0] === 'AccountDisabled') L = L.filter(x => !x.enabled);
+    if (modes[0] === 'PasswordNeverExpires') L = L.filter(x => x.pwdNever);
+    if (modes[0] === 'LockedOut') L = L.filter(x => x.locked);
+    if (['AccountExpired', 'AccountExpiring', 'PasswordExpired'].includes(modes[0])) L = [];
+    if (p.SearchBase) L = L.filter(x => lc(x.dn).endsWith(lc(p.SearchBase)));
+    if (p.ResultSetSize != null) L = L.slice(0, p.ResultSetSize);
+    return L.map(x => this.adAccount(x));
+  });
+  def('Disable-ADAccount', [], 'Identity:any:0 PassThru:sw WhatIf:sw Confirm:sw Server:s', 'desativa uma conta do AD (usuário ou computador) sem apagá-la', function (p, input, cn) {
+    this.adNeed();
+    const ids = p.Identity != null ? flat(p.Identity) : (input || []);
+    if (!ids.length) throw new PErr('Cannot process command because of one or more missing mandatory parameters: Identity.');
+    const X = ids.map(x => { const u = this.adFind('any', x); if (this.ad.groups.includes(u)) throw new PErr(`Cannot find an object with identity: '${str(isObj(x) ? x.Name : x)}' under: '${this.ad.dc}'.`); return u; });
+    if (p.WhatIf) return X.map(x => `What if: Performing the operation "Set" on target "${x.dn}".`);
+    this.adCanWrite();
+    X.forEach(x => { this.adConfirm(p, x.dn); x.enabled = false; });
+    return p.PassThru ? X.map(x => this.adAccount(x)) : [];
+  });
+  def('Remove-ADGroupMember', [], 'Identity:any:0! Members/Member:any:1! WhatIf:sw Confirm:sw Server:s', 'tira membros de um grupo do AD (pede confirmação: use -Confirm:$false)', function (p, input, cn) {
+    const g = this.adFind('group', p.Identity);
+    const X = flat(p.Members).map(m => this.adFind('any', m));
+    if (p.WhatIf) return [`What if: Performing the operation "Set" on target "${g.dn}".`];
+    this.adCanWrite();
+    if (p.Confirm !== false) this.adConfirm({ Confirm: true }, g.dn);
+    const miss = X.find(x => !g.members.some(m => lc(m) === lc(x.sam || x.name) || lc(m) === lc(x.name)));
+    if (miss) throw new PErr(`The specified account name is not a member of the group`);
+    X.forEach(x => { g.members = g.members.filter(m => lc(m) !== lc(x.sam || x.name) && lc(m) !== lc(x.name)); });
+    return [];
+  });
+  def('Set-ADUser', [], 'Identity:any:0! PasswordNeverExpires:any Description:s Enabled:any PassThru:sw WhatIf:sw Confirm:sw Server:s', 'muda atributos de uma conta do AD (Set-ADUser svc-backup -PasswordNeverExpires $false)', function (p, input, cn) {
+    const u = this.adFind('user', p.Identity);
+    if (p.WhatIf) return [`What if: Performing the operation "Set" on target "${u.dn}".`];
+    this.adCanWrite();
+    this.adConfirm(p, u.dn);
+    if (p.PasswordNeverExpires != null) u.pwdNever = truthy(p.PasswordNeverExpires);
+    if (p.Description != null) u.desc = p.Description;
+    if (p.Enabled != null) u.enabled = truthy(p.Enabled);
+    return p.PassThru ? [this.adUser(u, [])] : [];
+  });
+
   /* módulo de origem de cada cmdlet (Get-Command) */
   const MODS = {
     'Microsoft.PowerShell.Management': ['Get-Location', 'Set-Location', 'Get-ChildItem', 'Get-Item', 'Get-Content', 'Get-ItemProperty', 'Remove-ItemProperty', 'Get-Process', 'Stop-Process', 'Get-Service', 'Stop-Service', 'Set-Service'],
     'Microsoft.PowerShell.Utility': ['Select-String', 'Get-FileHash', 'Get-Member', 'Get-Date', 'Write-Output', 'Write-Host', 'Out-String', 'Select-Object', 'Sort-Object', 'Group-Object', 'Measure-Object', 'Format-Table', 'Format-List'],
     'Microsoft.PowerShell.Core': ['Get-Help', 'Get-Command', 'Get-History', 'Where-Object', 'ForEach-Object', 'Out-Host', 'Clear-Host'],
     'Microsoft.PowerShell.LocalAccounts': ['Get-LocalUser', 'Disable-LocalUser', 'Enable-LocalUser', 'Get-LocalGroup', 'Get-LocalGroupMember', 'Remove-LocalGroupMember'],
-    'Microsoft.PowerShell.Diagnostics': ['Get-WinEvent'], ScheduledTasks: ['Get-ScheduledTask', 'Unregister-ScheduledTask', 'Disable-ScheduledTask'], NetTCPIP: ['Get-NetTCPConnection']
+    'Microsoft.PowerShell.Diagnostics': ['Get-WinEvent'], ScheduledTasks: ['Get-ScheduledTask', 'Unregister-ScheduledTask', 'Disable-ScheduledTask'], NetTCPIP: ['Get-NetTCPConnection'],
+    ActiveDirectory: ['Get-ADUser', 'Get-ADGroup', 'Get-ADGroupMember', 'Get-ADComputer', 'Search-ADAccount', 'Disable-ADAccount', 'Remove-ADGroupMember', 'Set-ADUser']
   };
   Object.entries(MODS).forEach(([m, L]) => L.forEach(n => { SRCMOD[n] = m; }));
   const EX = {
@@ -1642,11 +1899,19 @@
     'Stop-Process': ['Stop-Process -Id 1234 -Force'],
     'Unregister-ScheduledTask': ['Unregister-ScheduledTask -TaskName X -Confirm:$false'],
     'Remove-ItemProperty': ["Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name X"],
-    'Get-FileHash': ['Get-FileHash C:\\caminho\\arquivo.exe']
+    'Get-FileHash': ['Get-FileHash C:\\caminho\\arquivo.exe'],
+    'Get-ADUser': ['Get-ADUser -Identity ana.souza -Properties LastLogonDate, MemberOf', "Get-ADUser -Filter 'PasswordNeverExpires -eq $true' -Properties PasswordLastSet", "Get-ADUser -Filter 'ServicePrincipalName -like \"*\"' -Properties ServicePrincipalName"],
+    'Get-ADGroupMember': ["Get-ADGroupMember -Identity 'Domain Admins'", "Get-ADGroupMember -Identity 'Domain Admins' -Recursive"],
+    'Get-ADGroup': ["Get-ADGroup -Identity 'Domain Admins' -Properties Members", "Get-ADGroup -Filter 'Name -like \"*Admins*\"'"],
+    'Get-ADComputer': ["Get-ADComputer -Filter * -Properties LastLogonDate, OperatingSystem"],
+    'Search-ADAccount': ['Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly', 'Search-ADAccount -PasswordNeverExpires', 'Search-ADAccount -AccountDisabled -UsersOnly'],
+    'Disable-ADAccount': ['Disable-ADAccount -Identity usuario -WhatIf', 'Disable-ADAccount -Identity usuario'],
+    'Remove-ADGroupMember': ["Remove-ADGroupMember -Identity 'Domain Admins' -Members usuario -WhatIf", "Remove-ADGroupMember -Identity 'Domain Admins' -Members usuario -Confirm:$false"],
+    'Set-ADUser': ['Set-ADUser -Identity usuario -PasswordNeverExpires $false']
   };
   Object.entries(EX).forEach(([n, e]) => { C[lc(n)].ex = e; });
   /* comandos que pedem uma coisa só pela entrada do pipeline */
-  ['stop-process', 'stop-service', 'set-service', 'disable-localuser', 'enable-localuser', 'unregister-scheduledtask', 'disable-scheduledtask', 'get-content', 'get-filehash'].forEach(n => { C[n].pipeReq = true; });
+  ['stop-process', 'stop-service', 'set-service', 'disable-localuser', 'enable-localuser', 'unregister-scheduledtask', 'disable-scheduledtask', 'get-content', 'get-filehash', 'disable-adaccount'].forEach(n => { C[n].pipeReq = true; });
 
   /* ---------- Tab ---------- */
   P.complete = function (word, before, cmdPos) {
