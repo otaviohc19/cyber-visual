@@ -55,9 +55,9 @@ window.FORMACOES = [
     modulos: [
       { t: 'Linux e logs para o analista', about: 'O terminal que todo analista usa e os logs que contam o que aconteceu.', lessons: ['siem'], labs: ['terminal', 'logs', 'permissoes', 'processos'] },
       { t: 'SIEM e caça a ameaças com KQL', about: 'Do alerta isolado ao incidente: consultas, correlação e inteligência.', lessons: ['intel'], labs: ['kql-basico', 'kql-cacada', 'kql-incidente'] },
-      { t: 'Análise de tráfego e de artefatos', about: 'Pacotes, e-mails e arquivos: onde a evidência costuma estar.', lessons: ['analise', 'email'], labs: ['email-cabecalhos', 'net-sniffing', 'net-handshakes', 'net-filtros', 'net-interfaces'] },
+      { t: 'Análise de tráfego e de artefatos', about: 'Pacotes, e-mails e arquivos: onde a evidência costuma estar.', lessons: ['analise', 'email'], labs: ['email-cabecalhos', 'net-sniffing', 'net-handshakes', 'net-filtros', 'net-interfaces', 'forense-triagem', 'forense-yara'] },
       { t: 'Investigação no Windows e vulnerabilidades', about: 'Contas, eventos de logon, tarefas e serviços, e como priorizar o que corrigir.', lessons: ['vuln'], labs: ['win-powershell', 'win-contas', 'win-persistencia'] },
-      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao', 'web-logs', 'id-incidente'] }
+      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao', 'web-logs', 'id-incidente', 'forense-linha-tempo', 'forense-ofuscacao'] }
     ],
     projeto: { lab: 'proj-soc', t: 'Projeto final: investigação de um incidente de ponta a ponta', about: 'Um alerta chega ao SOC. Você investiga os logs, confirma o comprometimento, identifica os indicadores, contém a ameaça e registra a linha do tempo.' },
     aval: { n: 30, min: 70 }
