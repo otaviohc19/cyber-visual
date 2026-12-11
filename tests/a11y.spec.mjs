@@ -66,6 +66,13 @@ const SCREENS = [
   ['labs', async p => { await p.goto('/#labs'); await expect(p.locator('.lbc').first()).toBeVisible(); }],
   ['lab aberto', async p => { await p.goto('/#lab-terminal'); const i = p.locator('#ltIn'); await i.fill('ls'); await i.press('Enter'); await expect(p.locator('.lt-l').last()).not.toBeEmpty(); }],
   ['flashcards', async p => { await p.goto('/#cia-1'); await p.locator('#exf').click(); await expect(p.locator('.fcdlg .fc-term')).toBeVisible(); await p.locator('.fcdlg .fc-card').click(); }],
+  ['ranking do time', async p => {
+    await p.route('**/api/turma/**', r => r.fulfill({ json: { codigo: 'ABCD-EFGH', nome: 'Time de suporte', membros: [{ id: 'a1', apelido: 'Ana', xp: 420, nivel: 3, licoes: 6, labs: 2, seq: 4 }, { id: 'b2', apelido: 'Bruno', xp: 120, nivel: 2, licoes: 2, labs: 0, seq: 0 }] } }));
+    await p.goto('/#cia-1');
+    await p.evaluate(() => localStorage.setItem('cv-turma', JSON.stringify({ codigo: 'ABCD-EFGH', nome: 'Time de suporte', apelido: 'Ana', id: 'a1', token: 't' })));
+    await p.goto('/#turma'); await expect(p.locator('.tm-t tbody tr')).toHaveCount(2);
+  }],
+  ['entrar numa turma', async p => { await p.goto('/#cia-1'); await p.evaluate(() => localStorage.removeItem('cv-turma')); await p.goto('/#turma'); await expect(p.locator('#tmC')).toBeVisible(); }],
   ['painel de XP', async p => { await p.goto('/#cia-1'); await p.locator('#xpB').click(); await expect(p.locator('.xpdlg')).toBeVisible(); }],
   ['diálogo de confirmação', async p => { await p.goto('/#cia-1'); await p.evaluate(() => { CVDlg.confirm('Tem certeza?', { title: 'Sair do simulado', danger: true }); }); await expect(p.locator('.cvdlg')).toBeVisible(); }],
   ['diálogo com campo', async p => { await p.goto('/#cia-1'); await p.evaluate(() => { CVDlg.prompt('Seu nome', { title: 'Certificado', label: 'Nome completo' }); }); await expect(p.locator('#cvdlgIn')).toBeVisible(); }],

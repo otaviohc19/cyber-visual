@@ -25,7 +25,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r).catch(() => caches.match('/', { cacheName: CACHE })));
     return;

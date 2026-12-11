@@ -180,7 +180,12 @@
     }
     h += `<ol class="lab-tasks">${lab.tasks.map((x, i) => `<li class="${i < k || st.done ? 'ok' : i === k ? 'cur' : ''}"><i>${i < k || st.done ? '✓' : i + 1}</i>${esc(x.t)}</li>`).join('')}</ol>` +
       `<div class="lab-ref"><small>Comandos deste lab</small><div>${lab.cmds.map(c => `<button type="button" data-ins="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
+    /* feedback: não recria o bloco a cada missão, para não apagar um comentário pela metade */
+    const old = $('#labSide .fb');
+    if (window.CVFeedback) h += old && old.dataset.fb === 'lab:' + lab.id ? '<div class="fb-slot"></div>' : CVFeedback.html('lab', lab.id, 'este lab');
+    const keep = old && old.dataset.fb === 'lab:' + lab.id ? old : null;
     $('#labSide').innerHTML = h;
+    if (keep) $('#labSide .fb-slot').replaceWith(keep);
   }
 
   /* ---------- terminal ---------- */

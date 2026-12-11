@@ -350,3 +350,89 @@ test('páginas estáticas: formações, parceiros, PDF e sitemap', async ({ requ
   expect(sm).toContain('/formacao/fundamentos/');
   expect(sm).toContain('/parceiros/');
 });
+
+test('feedback da lição e do lab vai para /api/feedback', async ({ page }) => {
+  const sent = [];
+  await page.route('**/api/feedback', async r => { sent.push(r.request().postDataJSON()); await r.fulfill({ status: 201, json: { ok: true } }); });
+  await page.goto('/#cia-1');
+  const fb = page.locator('#exam .fb');
+  await fb.getByRole('button', { name: /Não muito/ }).click();
+  await fb.locator('textarea').fill('O passo 3 ficou confuso');
+  await fb.getByRole('button', { name: 'Enviar' }).click();
+  await expect(fb).toContainText('Obrigado');
+  expect(sent[0]).toMatchObject({ tipo: 'licao', id: 'cia', ok: false, msg: 'O passo 3 ficou confuso' });
+  /* não pergunta de novo nesta lição */
+  await page.reload();
+  await expect(page.locator('#exam .fb')).toContainText('Obrigado');
+  /* no lab: o bloco sobrevive à conclusão de uma missão (não apaga o que foi digitado) */
+  await page.goto('/#lab-terminal');
+  await page.locator('#labSide .fb [data-fbok="1"]').click();
+  await page.locator('#labSide .fb textarea').fill('Gostei');
+  const inp = page.locator('#ltIn');
+  await inp.fill('pwd'); await inp.press('Enter');
+  await expect(page.locator('#labSide .fb textarea')).toHaveValue('Gostei');
+  await page.locator('#labSide .fb').getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.locator('#labSide .fb')).toContainText('Obrigado');
+  expect(sent[1]).toMatchObject({ tipo: 'lab', id: 'terminal', ok: true, msg: 'Gostei' });
+});
+
+test('feedback sem servidor mostra aviso em vez de quebrar', async ({ page }) => {
+  await page.route('**/api/feedback', r => r.fulfill({ status: 503, json: { erro: 'sem banco' } }));
+  await page.goto('/#cia-1');
+  const fb = page.locator('#exam .fb');
+  await fb.getByRole('button', { name: /Sim/ }).click();
+  await fb.getByRole('button', { name: 'Enviar' }).click();
+  await expect(fb.locator('.fb-s')).toContainText('Não deu para enviar');
+});
+
+test('ranking do time: criar turma, ver o ranking, convite e sair', async ({ page }) => {
+  const db = { turma: null, membros: [] };
+  await page.route('**/api/turma**', async r => {
+    const q = r.request(), u = new URL(q.url()), m = q.method();
+    if (u.pathname === '/api/turma' && m === 'POST') { db.turma = { codigo: 'ABCD-EFGH', nome: q.postDataJSON().nome }; return r.fulfill({ status: 201, json: db.turma }); }
+    if (u.pathname === '/api/turma/ABCD-EFGH' && m === 'GET') return r.fulfill({ json: Object.assign({}, db.turma, { membros: db.membros }) });
+    if (u.pathname === '/api/turma/ABCD-EFGH/eu' && m === 'PUT') {
+      const b = q.postDataJSON(), tok = q.headers()['x-cv-token'];
+      const me = db.membros.find(x => x.token === tok);
+      if (me) { Object.assign(me, b); return r.fulfill({ json: { id: me.id } }); }
+      db.membros.push(Object.assign({ id: 'id' + db.membros.length, token: 'tk' + db.membros.length }, b));
+      return r.fulfill({ status: 201, json: { id: 'id' + (db.membros.length - 1), token: 'tk' + (db.membros.length - 1) } });
+    }
+    if (u.pathname === '/api/turma/ABCD-EFGH/eu' && m === 'DELETE') { db.membros = db.membros.filter(x => x.token !== q.headers()['x-cv-token']); return r.fulfill({ json: { ok: true } }); }
+    return r.fulfill({ status: 404, json: { erro: 'Turma não encontrada. Confira o código.' } });
+  });
+  await page.goto('/#cia-1');
+  await page.locator('#xpB').click();
+  await page.locator('.xpdlg [data-turma]').click();
+  const d = page.locator('.tmdlg');
+  await expect(d).toBeVisible();
+  await d.locator('#tmN').fill('Time de suporte');
+  await d.locator('#tmA2').fill('Otávio');
+  await d.getByRole('button', { name: 'Criar e entrar' }).click();
+  await expect(d.locator('.tm-ok')).toContainText('Turma criada');
+  await expect(d.locator('.tm-code')).toContainText('ABCD-EFGH');
+  await expect(d.locator('tbody tr')).toHaveCount(1);
+  await expect(d.locator('tbody tr').first()).toContainText('Otávio (você)');
+  expect(db.membros[0]).toMatchObject({ apelido: 'Otávio', nivel: 1 });
+  /* ganhar XP manda a atualização sozinho */
+  await page.evaluate(() => CVGame.award('teste:turma', 50, 'teste'));
+  await expect.poll(() => db.membros[0].xp, { timeout: 8000 }).toBeGreaterThanOrEqual(50);
+  /* código errado avisa sem quebrar */
+  await page.evaluate(() => localStorage.removeItem('cv-turma'));
+  await page.goto('/#turma-zzzz-zzzz');
+  await expect(d.locator('#tmC')).toHaveValue('ZZZZ-ZZZZ');
+  await d.locator('#tmA').fill('Bruno');
+  await d.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(d.locator('.tm-err')).toContainText('Turma não encontrada');
+  /* link de convite entra direto */
+  await page.goto('/#turma-abcd-efgh');
+  await expect(d.locator('#tmA')).toBeFocused();
+  await d.locator('#tmA').fill('Bruno');
+  await d.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(d.locator('tbody tr')).toHaveCount(2);
+  /* sair apaga o registro */
+  await d.getByRole('button', { name: 'Sair da turma' }).click();
+  await page.locator('.cvdlg').getByRole('button', { name: 'Sair' }).click();
+  await expect(d.locator('#tmC')).toBeVisible();
+  expect(db.membros.map(x => x.apelido)).toEqual(['Otávio']);
+});

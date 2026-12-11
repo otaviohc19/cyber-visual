@@ -96,7 +96,8 @@
       `<div class="terms"><small>Termos-chave${window.CVCards ? ' · clique para ver a definição' : ''}</small><div>${L.exam.terms.map(t => window.CVCards ? `<button type="button" data-term="${esc(t)}">${esc(t)}</button>` : `<span>${esc(t)}</span>`).join('')}</div></div>` +
       (window.CVQuiz && CVQuiz.has(L.id) ? `<button type="button" class="exq" id="exq">✎ Testar esta lição <small>${CVQuiz.countOf(L.id)} questões</small></button>` : '') +
       (window.CVCards ? `<button type="button" class="exq exf" id="exf">▣ Flashcards dos termos <small>${L.exam.terms.length} cartões</small></button>` : '') +
-      (window.CVLabs ? CVLabs.forLesson(L.id).slice(0, 2).map(b => `<a class="exq exl" href="#lab-${b.id}">⌨ Pratique no lab <small>${esc(b.title)}</small></a>`).join('') : '');
+      (window.CVLabs ? CVLabs.forLesson(L.id).slice(0, 2).map(b => `<a class="exq exl" href="#lab-${b.id}">⌨ Pratique no lab <small>${esc(b.title)}</small></a>`).join('') : '') +
+      (window.CVFeedback ? CVFeedback.html('licao', L.id, 'esta lição') : '');
   }
 
   $('#exam').addEventListener('click', e => {
@@ -226,6 +227,23 @@
   /* ---------- página de certificações ---------- */
   let certSel = 'secplus';
   const wlab = d => d.wl || (d.w + '%');
+  /* Preparação para a prova: lições feitas em cada domínio, ponderadas pelo peso do domínio,
+     e a sugestão de por onde continuar (o domínio com mais peso ainda por fazer). */
+  function prep(cur) {
+    let tot = 0, got = 0, best = null;
+    cur.domains.forEach(d => {
+      const rd = d.lessons.map(info).filter(l => l && l.ready);
+      if (!rd.length) return;
+      const nd = rd.filter(l => done[l.id]).length, falta = d.w * (1 - nd / rd.length);
+      tot += d.w; got += d.w * nd / rd.length;
+      if (falta > 0 && (!best || falta > best.falta)) best = { d, falta, l: rd.find(l => !done[l.id]) };
+    });
+    const pct = tot ? Math.round(got / tot * 100) : 0;
+    return `<div class="cprep"><div class="cprep-n"><b>${pct}%</b><small>da prova estudado</small></div>` +
+      `<div class="cprep-t"><div class="pbar" role="progressbar" aria-label="Preparação para a ${esc(cur.short)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>` +
+      `<p>${pct >= 100 ? 'Você fez todas as lições ligadas a esta prova. Agora treine no simulado e nos labs de cada domínio.' : best ? `Próximo passo: o domínio <b>${esc(best.d.code)} ${esc(best.d.t)}</b> (${wlab(best.d)} da prova) ainda tem lições por fazer. <a href="#${best.l.id}-1">Começar por ${esc(best.l.t)}</a>.` : ''}</p>` +
+      `<small>Conta as lições concluídas em cada domínio, com o peso que ele tem na prova. É um guia de estudo, não uma previsão de nota.</small></div></div>`;
+  }
   function certs() {
     const cur = CERTS.find(c => c.id === certSel) || CERTS[0];
     let h = `<div class="sph-head"><small>Certificações</small><h1>Para onde este curso leva</h1>` +
@@ -237,14 +255,21 @@
       }).join('') + `</div>`;
     h += `<div class="cdet" id="cdet" role="tabpanel" aria-labelledby="cpk-${cur.id}"><div class="cd-head"><h2>${esc(cur.name)} <span>${esc(cur.code)}</span></h2><p>${esc(cur.intro)}</p></div>` +
       `<div class="facts">${cur.facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` +
-      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + (window.CVForm ? CVForm.forCert(cur.id) : '') + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
+      `<div class="cgap${cur.full ? ' full' : ''}"><b>${cur.full ? 'Cobertura completa' : 'Cobertura parcial'}</b><span>${esc(cur.gaps)}</span></div>` + prep(cur) + (window.CVForm ? CVForm.forCert(cur.id) : '') + (window.CVCert ? CVCert.block(cur.id) : '') + `<div class="doms">`;
     const wmax = Math.max(...cur.domains.map(d => d.w));
+    const labsDone = (() => { try { return JSON.parse(localStorage.getItem('cv-labs')) || {}; } catch (e) { return {}; } })();
     cur.domains.forEach(d => {
-      const ls = d.lessons.map(info).filter(Boolean);
+      const ls = d.lessons.map(info).filter(Boolean), rd = ls.filter(l => l.ready), nd = rd.filter(l => done[l.id]).length;
+      /* labs para praticar o domínio: os que as lições dele indicam, sem repetir */
+      const lb = window.CVLabs ? [...new Map(d.lessons.flatMap(id => CVLabs.forLesson(id)).map(b => [b.id, b])).values()].slice(0, 5) : [];
       h += `<article class="card dom"><div class="domh"><span class="code">${d.code}</span><h3>${esc(d.t)}</h3><b class="w">${wlab(d)}</b></div>` +
-        `<div class="pbar"><i style="width:${d.w / wmax * 100}%"></i></div><p>${esc(d.about)}</p><ul>` +
+        `<div class="pbar"><i style="width:${d.w / wmax * 100}%"></i></div><p>${esc(d.about)}</p>` +
+        (rd.length ? `<div class="dom-me"><span>Você fez <b>${nd} de ${rd.length}</b> ${rd.length === 1 ? 'lição' : 'lições'} deste domínio</span><div class="pbar me" role="progressbar" aria-label="Lições feitas em ${esc(d.t)}" aria-valuemin="0" aria-valuemax="${rd.length}" aria-valuenow="${nd}"><i style="width:${nd / rd.length * 100}%"></i></div></div>` : '') +
+        `<ul>` +
         ls.map(l => `<li class="${l.ready ? 'rd' : ''}">${l.ready ? `<a href="#${l.id}-1">${esc(l.t)}</a>` : `<span>${esc(l.t)}</span><small>em breve</small>`}${done[l.id] ? '<small class="ok">✓ feita</small>' : ''}</li>`).join('') +
-        '</ul></article>';
+        '</ul>' +
+        (lb.length ? `<div class="dom-labs"><small>Pratique nos labs</small><div>${lb.map(b => `<a href="#lab-${b.id}" class="${labsDone[b.id] && labsDone[b.id].done ? 'ok' : ''}">⌨ ${esc(b.title)}${labsDone[b.id] && labsDone[b.id].done ? ' <span class="sr-only">(concluído)</span><span aria-hidden="true">✓</span>' : ''}</a>`).join('')}</div></div>` : '') +
+        '</article>';
     });
     h += `</div><p class="note">${esc(cur.note)}</p></div>`;
     $('#secplus').innerHTML = h;
@@ -520,6 +545,8 @@
     const h = location.hash.slice(1);
     if (!h || h === 'inicio') return view('home');
     if (h === 'simulado') return view('quiz');
+    const tm = /^turma(?:-([a-z2-9]{4}-[a-z2-9]{4}))?$/i.exec(h);
+    if (tm && window.CVTurma) { if (!S.view) view('home'); return CVTurma.open(null, tm[1]); }
     if (h === 'labs') { labSel = null; return view('labs'); }
     const lb = /^lab-([a-z0-9-]+)$/.exec(h);
     if (lb && CVLabs.has(lb[1])) { labSel = lb[1]; S.view = null; return view('labs'); }

@@ -6,6 +6,9 @@
 # Segredos necessários (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN  — token com permissão "Cloudflare Pages: Edit"
 #   CLOUDFLARE_ACCOUNT_ID — ID da conta Cloudflare
+# Banco do feedback e do ranking (functions/api): um D1 ligado ao projeto no painel da Cloudflare
+# (Workers & Pages → cyber-visual → Settings → Bindings → D1 database, nome da variável DB).
+# Sem ele o site funciona normalmente; só o feedback e o ranking avisam que estão indisponíveis.
 name: Deploy
 
 on:
@@ -66,6 +69,10 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      # functions/ (a API do feedback e do ranking) é publicada junto: o wrangler procura a pasta onde roda
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: functions
       - uses: actions/download-artifact@v8
         with:
           name: dist

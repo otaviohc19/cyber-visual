@@ -127,6 +127,7 @@
       if (!G.keys['dia:' + d]) { G.keys['dia:' + d] = 1; G.xp += 5; }
     }
     const after = level(G.xp);
+    try { document.dispatchEvent(new CustomEvent('cv-xp', { detail: { xp: G.xp } })); } catch (e) { /* navegador antigo */ }
     if (!silent) {
       toast(`<b>+${xp} XP</b> ${esc(why || '')}`);
       if (after.n > before) toast(`⬆️ Nível ${after.n}: <b>${esc(after.name)}</b>`, 'up');
@@ -153,7 +154,10 @@
       dlg.className = 'fcdlg xpdlg';
       dlg.setAttribute('aria-labelledby', 'xpT');
       document.body.appendChild(dlg);
-      dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-xpx]')) dlg.close(); });
+      dlg.addEventListener('click', e => {
+        if (e.target === dlg || e.target.closest('[data-xpx]')) dlg.close();
+        else if (e.target.closest('[data-turma]')) { const b = dlg._back; dlg._back = null; dlg.close(); CVTurma.open(b); }
+      });
       /* devolve o foco a quem abriu o painel */
       dlg.addEventListener('close', () => { if (dlg._back && dlg._back.isConnected) dlg._back.focus(); dlg._back = null; });
     }
@@ -169,6 +173,7 @@
       `<p class="xp-hint">${st.today ? 'Você já estudou hoje. Volte amanhã para manter a sequência.' : 'Estude hoje para ' + (st.cur ? 'manter a sequência.' : 'começar uma sequência.')} A revisão do caderno de erros e os flashcards contam.</p>` +
       `<h3>Conquistas</h3><ul class="xp-bd">${BADGES.map(([id, ic, t, d]) => `<li class="${G.badges[id] ? 'on' : ''}"><span aria-hidden="true">${G.badges[id] ? ic : '🔒'}</span><b>${esc(t)}<span class="sr-only">${G.badges[id] ? ' (conquistada)' : ' (bloqueada)'}</span></b><small>${esc(d)}</small></li>`).join('')}</ul>` +
       `<h3>Como ganhar XP</h3><ul class="xp-how"><li>Concluir uma lição <b>+50</b></li><li>Questão certa no simulado <b>+2</b> (e <b>+20</b> com 80% ou mais)</li><li>Missão de laboratório <b>+10</b>, flag <b>+50</b></li><li>Questão que sai do caderno de erros <b>+15</b></li><li>Rodada de flashcards <b>+15</b> (uma por baralho por dia)</li><li>Primeira atividade do dia <b>+5</b> · certificado <b>+100</b></li><li>Avaliação final de formação aprovada <b>+50</b> · formação concluída <b>+200</b></li></ul>` +
+      (window.CVTurma ? `<button type="button" class="hb sm xp-turma" data-turma>👥 Ranking do time${CVTurma.nome() ? ': ' + esc(CVTurma.nome()) : ''}</button>` : '') +
       `<p class="xp-note">Fica salvo só neste navegador. Para levar para outro aparelho, use Exportar progresso na trilha (☰).</p>`;
     if (!dlg.open) dlg.showModal();
     dlg.querySelector('[data-xpx]').focus();
@@ -183,7 +188,7 @@
       const b = document.getElementById('xpB');
       if (b) b.addEventListener('click', panel);
     },
-    award, bump, level, streak, panel, toast,
+    award, bump, level, streak, panel, toast, stats,
     today,
     get xp() { return G.xp; }
   };
