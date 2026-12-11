@@ -57,7 +57,7 @@ window.FORMACOES = [
       { t: 'SIEM e caça a ameaças com KQL', about: 'Do alerta isolado ao incidente: consultas, correlação e inteligência.', lessons: ['intel'], labs: ['kql-basico', 'kql-cacada', 'kql-incidente'] },
       { t: 'Análise de tráfego e de artefatos', about: 'Pacotes, e-mails e arquivos: onde a evidência costuma estar.', lessons: ['analise', 'email'], labs: ['email-cabecalhos', 'net-sniffing', 'net-handshakes', 'net-filtros', 'net-interfaces'] },
       { t: 'Investigação no Windows e vulnerabilidades', about: 'Contas, eventos de logon, tarefas e serviços, e como priorizar o que corrigir.', lessons: ['vuln'], labs: ['win-powershell', 'win-contas', 'win-persistencia'] },
-      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao'] }
+      { t: 'Resposta a incidentes', about: 'O servidor foi invadido: descubra por onde, cace a persistência e faça a contenção.', lessons: ['ir'], labs: ['webshell', 'persistencia', 'iocs', 'contencao', 'web-logs'] }
     ],
     projeto: { lab: 'proj-soc', t: 'Projeto final: investigação de um incidente de ponta a ponta', about: 'Um alerta chega ao SOC. Você investiga os logs, confirma o comprometimento, identifica os indicadores, contém a ameaça e registra a linha do tempo.' },
     aval: { n: 30, min: 70 }
@@ -102,7 +102,7 @@ window.FORMACOES = [
     certs: [], prepara: 'Base para o CompTIA PenTest+',
     modulos: [
       { t: 'Planejamento e reconhecimento', about: 'Autorização primeiro; depois, descobrir o que existe na rede.', lessons: ['rede'], labs: ['escopo', 'recon', 'net-sniffing', 'net-interfaces'] },
-      { t: 'Aplicações web e configuração', about: 'As falhas mais exploradas em aplicações e servidores.', lessons: ['web'], labs: ['configuracao', 'net-handshakes'] },
+      { t: 'Aplicações web e configuração', about: 'As falhas mais exploradas em aplicações e servidores.', lessons: ['web'], labs: ['configuracao', 'net-handshakes', 'web-logs', 'web-cabecalhos', 'web-idor', 'web-waf'] },
       { t: 'Vulnerabilidades e relatório', about: 'Priorizar o que importa e transformar achados em correções.', lessons: ['vuln'], labs: ['net-filtros', 'relatorio'] }
     ],
     projeto: { lab: 'proj-pentest', t: 'Projeto final: teste de invasão autorizado', about: 'Com o escopo assinado, você reconhece o ambiente, encontra as falhas sem explorá-las além do permitido e entrega o relatório com as recomendações.' },
