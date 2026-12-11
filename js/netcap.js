@@ -1693,6 +1693,34 @@
     return { e: `Invalid command '${sub}'; type "help" for a list.`, c: 1 };
   };
 
-  /* para scripts/pcap.mjs e para os testes */
-  G.CVNet = { build, pcapFile, bpfCompile, dfCompile, tdPacket, tsSummary, verbose, certInfo, sha256b };
+  /* ---------- wireshark: abre a captura no visualizador de pacotes do navegador (js/pktview.js) ---------- */
+  NETHELP.wireshark = 'abre uma captura no visualizador de pacotes, no estilo do Wireshark (wireshark ~/capturas/arquivo.pcap)';
+  P.c_wireshark = function (a) {
+    if (!this.net) return noNet('wireshark');
+    const files = [];
+    for (let i = 0; i < a.length; i++) { if (a[i] === '-r') files.push(a[++i]); else if (!a[i].startsWith('-')) files.push(a[i]); }
+    if (!files[0]) return { e: 'wireshark: informe o arquivo de captura, por exemplo: wireshark ~/capturas/arquivo.pcap', c: 1 };
+    const r = this.openCap('tshark', files[0]);
+    if (r.err) return { e: r.err.replace(/^tshark/, 'wireshark'), c: 2 };
+    const w = this.walk(this.tilde(files[0]));
+    return { o: `Abrindo ${this.tilde(files[0])} no visualizador de pacotes (${r.pkts.length} pacote${r.pkts.length === 1 ? '' : 's'}).`, c: 0, wire: { key: w.n.cap, name: this.tilde(files[0]).split('/').pop() } };
+  };
+
+  /* Visualizador de pacotes (js/pktview.js): as MESMAS funções do tshark simulado, sem passar pelo terminal.
+     rows: as colunas do resumo do tshark; tree: o texto do -V; filter: o -Y (com a mesma mensagem de erro). */
+  const view = {
+    rows(pkts) { CUR = anaOf(pkts); return pkts.map(pk => { const [s, d] = addrs(pk); return { no: pk.no, time: sec(pk.rel), src: s, dst: d, proto: proto(pk), len: pk.b.length, info: info(pk).replace(/\s+$/, '') }; }); },
+    tree(pkts, pk, prevDispUs) { CUR = anaOf(pkts); return verbose(pk, CUR.get(pk), prevDispUs); },
+    filter(pkts, src) {
+      let f;
+      try { f = dfCompile(src); } catch (e) { if (e instanceof DfErr) return { err: 'tshark: ' + e.message }; throw e; }
+      CUR = anaOf(pkts);
+      return { list: pkts.filter(pk => f(pk)) };
+    },
+    hex: wsHex,
+    FL
+  };
+
+  /* para scripts/pcap.mjs, para o visualizador de pacotes e para os testes */
+  G.CVNet = { build, pcapFile, bpfCompile, dfCompile, tdPacket, tsSummary, verbose, certInfo, sha256b, view };
 })(typeof window !== 'undefined' ? window : globalThis);

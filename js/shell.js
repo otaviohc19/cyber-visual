@@ -234,6 +234,7 @@
       if (c.redir.err !== '/dev/null' && r.e) errs.push(r.e);
       last = r.c;
       if (r.clear) res.clear = true;
+      if (r.wire) res.wire = r.wire; /* wireshark: abre o visualizador de pacotes (js/netcap.js e js/pktview.js) */
       if (c.op === '|') stdin = strip(r.o || '');
       else { if (r.o) outs.push(r.o); stdin = null; }
     }

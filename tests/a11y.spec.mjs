@@ -65,6 +65,9 @@ const SCREENS = [
   ['simulado: questão', async p => { await p.goto('/#cia-1'); await p.locator('#exq').click(); await expect(p.locator('.qz-top')).toBeVisible(); const o = p.locator('.qz-o'); if (await o.count()) await o.first().click(); }],
   ['labs', async p => { await p.goto('/#labs'); await expect(p.locator('.lbc').first()).toBeVisible(); }],
   ['lab aberto', async p => { await p.goto('/#lab-terminal'); const i = p.locator('#ltIn'); await i.fill('ls'); await i.press('Enter'); await expect(p.locator('.lt-l').last()).not.toBeEmpty(); }],
+  ['capturas (visualizador de pacotes)', async p => { await p.goto('/#pacotes'); await expect(p.locator('.pv-cap').first()).toBeVisible(); }],
+  ['visualizador de pacotes', async p => { await p.goto('/#pacotes-chamados-http'); await p.locator('.pv-list tbody tr').nth(5).click(); await p.locator('.pv-tree > [role="treeitem"]').last().locator('> .pv-tl .pv-tw').click(); await p.locator('.pv-hb [data-o="70"]').click(); const f = p.locator('.pv-fi input'); await f.fill('ip.addr = 1'); await f.press('Enter'); await expect(p.locator('.pv-err')).not.toBeEmpty(); }],
+  ['visualizador de pacotes no lab (wireshark)', async p => { await p.goto('/#lab-net-handshakes'); const i = p.locator('#ltIn'); await i.fill('wireshark ~/capturas/erp-tls12.pcap'); await i.press('Enter'); await expect(p.locator('.pvdlg')).toBeVisible(); }],
   ['flashcards', async p => { await p.goto('/#cia-1'); await p.locator('#exf').click(); await expect(p.locator('.fcdlg .fc-term')).toBeVisible(); await p.locator('.fcdlg .fc-card').click(); }],
   ['painel de XP', async p => { await p.goto('/#cia-1'); await p.locator('#xpB').click(); await expect(p.locator('.xpdlg')).toBeVisible(); }],
   ['diálogo de confirmação', async p => { await p.goto('/#cia-1'); await p.evaluate(() => { CVDlg.confirm('Tem certeza?', { title: 'Sair do simulado', danger: true }); }); await expect(p.locator('.cvdlg')).toBeVisible(); }],
@@ -317,7 +320,7 @@ test('zoom de 200% (viewport de 640 px): sem rolagem lateral e com o conteúdo �
   test.setTimeout(90000);
   await fresh(page);
   await page.setViewportSize({ width: 640, height: 400 });
-  for (const u of ['/', '/#cia-1', '/#formacoes', '/#formacao-soc', '/#security-plus', '/#simulado', '/#labs', '/#lab-terminal', ...STATIC]) {
+  for (const u of ['/', '/#cia-1', '/#formacoes', '/#formacao-soc', '/#security-plus', '/#simulado', '/#labs', '/#lab-terminal', '/#pacotes', '/#pacotes-erp-tls12', ...STATIC]) {
     await page.goto(u);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));

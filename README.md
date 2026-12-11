@@ -40,6 +40,7 @@ npm run e2e     # testes no navegador (Playwright) contra a dist/ (antes: npx pl
 | `js/cert.js` | certificado de conclusão, LinkedIn e exportação do progresso |
 | `js/cards.js`, `js/dialog.js` | flashcards e janelas de aviso |
 | `js/shell.js`, `js/labs.js` | terminal Linux simulado e a aba Labs |
+| `js/netcap.js`, `js/pktview.js` | tcpdump/tshark simulados e o visualizador de pacotes no estilo do Wireshark (#pacotes) |
 | `js/game.js` | XP, níveis, sequência de dias e conquistas |
 | `js/load.js` | carregamento sob demanda (lições, questões, busca, flashcards) |
 | `scripts/sw.js` | service worker: site offline depois da primeira visita |

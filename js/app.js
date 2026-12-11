@@ -298,7 +298,7 @@
     heroRun(v === 'home');
     if (v === 'home') { home(); history.replaceState(null, '', location.pathname + location.search); document.title = 'Cyber Visual · aprenda cibersegurança vendo'; }
     else if (v === 'quiz') { CVQuiz.show(); document.title = 'Simulado · Cyber Visual'; history.replaceState(null, '', '#simulado'); }
-    else if (v === 'labs') { CVLabs.show(labSel); document.title = (labSel ? CVLabs.title(labSel) + ' · Labs' : 'Labs') + ' · Cyber Visual'; history.replaceState(null, '', labSel ? '#lab-' + labSel : '#labs'); }
+    else if (v === 'labs') { CVLabs.show(labSel); document.title = (labSel ? CVLabs.title(labSel) + ' · Labs' : 'Labs') + ' · Cyber Visual'; history.replaceState(null, '', CVLabs.hash(labSel)); }
     else if (v === 'forms') {
       CVForm.show(formSel); document.title = CVForm.title(formSel) + ' · Cyber Visual';
       const [k, id] = (formSel || '').split(':');
@@ -523,6 +523,8 @@
     if (h === 'labs') { labSel = null; return view('labs'); }
     const lb = /^lab-([a-z0-9-]+)$/.exec(h);
     if (lb && CVLabs.has(lb[1])) { labSel = lb[1]; S.view = null; return view('labs'); }
+    const pv = /^pacotes(?:-([a-z0-9-]+))?$/.exec(h); /* visualizador de pacotes (js/pktview.js), dentro da aba Labs */
+    if (pv) { labSel = 'pk:' + (pv[1] || ''); S.view = null; return view('labs'); }
     if (h === 'formacoes') { formSel = null; S.view = null; return view('forms'); }
     const fm = /^(formacao|certificado)-([a-z0-9]+)$/.exec(h);
     if (fm && window.CVForm && CVForm.has(fm[2])) { formSel = (fm[1] === 'certificado' ? 'c:' : 'f:') + fm[2]; S.view = null; return view('forms'); }

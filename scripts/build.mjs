@@ -44,7 +44,7 @@ fs.mkdirSync(path.join(OUT, 'c'));
 const chunk = (name, body) => { const f = `c/${name}.${hash(body)}.js`; fs.writeFileSync(path.join(OUT, f), body); return f; };
 const isLes = f => f.startsWith('data/lessons/'), isQuiz = f => f.startsWith('data/quiz/'), isCard = f => f.startsWith('data/cards/');
 /* labs: os terminais simulados e os dados dos labs vão num arquivo só, baixado ao abrir a aba Labs */
-const LAB_ENGINES = ['js/shell.js', 'js/netcap.js', 'js/pwsh.js', 'js/kql.js'];
+const LAB_ENGINES = ['js/shell.js', 'js/netcap.js', 'js/pktview.js', 'js/pwsh.js', 'js/kql.js'];
 const isLab = f => f.startsWith('data/labs/') || LAB_ENGINES.includes(f);
 const chunks = { les: {} };
 files.filter(isLes).forEach(f => { const id = path.basename(f, '.js'); if (id !== HERO) chunks.les[id] = chunk('l-' + id, read(f)); });
@@ -81,7 +81,7 @@ html = html.replace(/<!-- (dados|questões do simulado|flashcards|laboratórios|
 /* Pré-carregamento: um script mínimo no <head> olha o endereço e já pede o arquivo da lição
    (ou o banco de questões) junto com o pacote principal, em vez de esperar ele terminar. */
 const preMap = { les: chunks.les, quiz: chunks.quiz, labs: chunks.labs };
-const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:/^labs?(-|$)/.test(h)?C.labs:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
+const preJs = `(function(){var C=${JSON.stringify(preMap)},h=location.hash.slice(1),m=/^([a-z0-9]+)(?:-\\d+)?$/.exec(h),u=h==='simulado'?C.quiz:/^(labs?|pacotes)(-|$)/.test(h)?C.labs:m&&C.les[m[1]];if(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l);}})();`;
 html = html.replace('</head>', `<script>${preJs}</script>\n</head>`);
 /* Cloudflare Web Analytics: contagem anônima de visitas, sem cookies. Entra só no site publicado
    (no desenvolvimento local não conta visita). O token é público: aparece no HTML de qualquer site que usa. */
