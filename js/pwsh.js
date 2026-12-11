@@ -71,6 +71,19 @@
   D.prototype.tm = function (sec) { const [, , , h, mi, s] = this.p(); return `${h % 12 || 12}:${z2(mi)}${sec ? ':' + z2(s) : ''} ${h < 12 ? 'AM' : 'PM'}`; };
   D.prototype.toString = function () { return this.d() + ' ' + this.tm(true); };
   D.prototype.long = function () { const [y, m, d] = this.p(); return `${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}, ${y} ${this.tm(true)}`; };
+  /* aritmética de datas: D <-> milissegundos (as datas do simulador não têm fuso) */
+  const dMs = d => { const [y, m, dd, h, mi, se] = d.p(); return Date.UTC(y, m - 1, dd, h, mi, se); };
+  const msD = ms => new D(new Date(ms).toISOString().slice(0, 19));
+  /* DateTime.ToString(formato) e Get-Date -Format: os formatos-padrão mais usados e os personalizados simples */
+  function fmtDate(d, f) {
+    const [y, m, dd, h, mi, se] = d.p(), wd = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
+    const STD = { d: 'M/d/yyyy', D: 'dddd, MMMM d, yyyy', t: 'h:mm tt', T: 'h:mm:ss tt', g: 'M/d/yyyy h:mm tt', G: 'M/d/yyyy h:mm:ss tt', s: "yyyy-MM-dd'T'HH:mm:ss", u: "yyyy-MM-dd HH:mm:ss'Z'", o: "yyyy-MM-dd'T'HH:mm:ss.fffffff" };
+    if (f == null || f === '') f = 'G';
+    if (f.length === 1) { if (!STD[f]) throw new PErr('Exception calling "ToString" with "1" argument(s): "Input string was not in a correct format."', true); f = STD[f]; }
+    const T = { yyyy: String(y), yy: z2(y % 100), MMMM: MONTHS[m - 1], MMM: MONTHS[m - 1].slice(0, 3), MM: z2(m), M: String(m), dddd: WD[wd], ddd: WD[wd].slice(0, 3), dd: z2(dd), d: String(dd),
+      HH: z2(h), H: String(h), hh: z2(h % 12 || 12), h: String(h % 12 || 12), mm: z2(mi), m: String(mi), ss: z2(se), s: String(se), tt: h < 12 ? 'AM' : 'PM', fffffff: '0000000', fff: '000' };
+    return f.replace(/'([^']*)'|yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|tt|fffffff|fff/g, (x, lit) => (lit != null ? lit : T[x]));
+  }
   function toD(v, now) {
     if (v instanceof D) return v;
     if (v == null) return null;
@@ -156,12 +169,36 @@
     }
     if (v == null) return null;
     if (typeof v === 'string') return l === 'length' ? v.length : l === 'count' ? 1 : null;
-    if (v instanceof D) { const [y, mo, d, h, mi, s] = v.p(); return { year: y, month: mo, day: d, hour: h, minute: mi, second: s }[l] ?? null; }
+    if (v instanceof D) {
+      const [y, mo, d, h, mi, s] = v.p();
+      if (l === 'date') return new D(v.iso.slice(0, 11) + '00:00:00');
+      if (l === 'dayofweek') return WD[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
+      if (l === 'dayofyear') return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+      return { year: y, month: mo, day: d, hour: h, minute: mi, second: s, millisecond: 0 }[l] ?? null;
+    }
     if (isObj(v)) { const r = getProp(v, n); return r == null && l === 'count' ? 1 : r; }
     return l === 'count' ? 1 : null;
   }
   function callM(v, n, a) {
     const l = lc(n), s = str(v);
+    if (v instanceof D) {
+      const num = () => { const x = Number(str(a[0])); if (a.length !== 1 || isNaN(x)) throw new PErr(`Cannot find an overload for "${n}" and the argument count: "${a.length}".`, true); return x; };
+      const addMon = k => { const [y, m, d] = v.p(), t = new Date(Date.UTC(y, m - 1 + k, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(d, last)); return new D(t.toISOString().slice(0, 11) + v.iso.slice(11)); };
+      switch (l) {
+        case 'adddays': return msD(dMs(v) + num() * 864e5);
+        case 'addhours': return msD(dMs(v) + num() * 36e5);
+        case 'addminutes': return msD(dMs(v) + num() * 6e4);
+        case 'addseconds': return msD(dMs(v) + num() * 1e3);
+        case 'addmonths': return addMon(Math.trunc(num()));
+        case 'addyears': return addMon(12 * Math.trunc(num()));
+        case 'tostring': return a.length ? fmtDate(v, str(a[0])) : s;
+        case 'toshortdatestring': return v.d();
+        case 'tolongdatestring': return fmtDate(v, 'D');
+        case 'toshorttimestring': return v.tm(false);
+        case 'tolongtimestring': return v.tm(true);
+      }
+      throw new PErr(`Method invocation failed because [System.DateTime] does not contain a method named '${n}'.`, true);
+    }
     switch (l) {
       case 'tolower': return s.toLowerCase();
       case 'toupper': return s.toUpperCase();
@@ -400,6 +437,7 @@
     this.ip = cfg.ip || '10.0.50.30';
     this.sidBase = cfg.sidBase || 'S-1-5-21-3623811015-3361044348-30300820';
     this.hist = [];
+    this.vars = {};
     this.errs = [];
     this.home = ['Users', this.user];
     this.initFs();
@@ -696,12 +734,23 @@
     return [].concat(...st.map(s => this.pipe(s.els)));
   };
   P.pipe = function (els) {
+    /* $nome = expressão ou pipeline: guarda o resultado (um objeto, uma lista ou $null) */
+    const a0 = els[0];
+    if (a0.length > 1 && a0[0].k === 'v' && !(a0[0].m || []).length && a0[1].k === 'w' && a0[1].v === '=') {
+      const name = lc(a0[0].v);
+      if (['true', 'false', 'null', '_', 'psitem', 'home', 'pwd'].includes(name) || name.startsWith('env:')) throw new PErr(`Cannot overwrite variable ${a0[0].v} because it is read-only or constant.`, true);
+      const rest = [a0.slice(2)].concat(els.slice(1));
+      if (!rest[0].length) throw new PErr(`ParserError: You must provide a value expression following the '=' operator.`, true);
+      const r = this.pipe(rest);
+      this.vars[name] = r.length === 1 ? r[0] : r.length ? r : null;
+      return [];
+    }
     let data = null;
     els.forEach((el, k) => {
       const t0 = el[0];
       if (t0.k !== 'w' || t0.num) {
         if (k) throw new PErr('ParserError: Expressions are only allowed as the first element of a pipeline.', true);
-        if (el.length > 1 && el[1].k === 'w' && /^[+\-*/]?=$/.test(el[1].v)) throw new PErr('variáveis ($x = ...) não são suportadas neste simulador: encadeie os comandos com | ou use (comando).Propriedade.', true);
+        if (el.length > 1 && el[1].k === 'w' && /^[+\-*/]=$/.test(el[1].v)) throw new PErr(`o operador ${el[1].v} não é suportado neste simulador: use $x = ... com o valor completo.`, true);
         if (el.length > 1) throw new PErr(`ParserError: Unexpected token '${tokText(el[1])}' in expression or statement.`, true);
         const v = this.ev(t0);
         data = v == null ? [] : isArr(v) ? v : [v];
@@ -836,6 +885,7 @@
     if (l.startsWith('env:')) { const v = this.env()[l.slice(4)]; return v == null ? null : v; }
     if (l === 'home') return this.full(this.home);
     if (l === 'pwd') return mk('PathInfo', { Path: this.full(this.cwd) });
+    if (this.vars && Object.prototype.hasOwnProperty.call(this.vars, l)) return this.vars[l];
     return null;
   };
   P.applyM = function (v, ms, item) {
@@ -1218,7 +1268,7 @@
     return p.Count ? H.slice(-p.Count) : H;
   });
   def('Clear-Host', ['cls', 'clear'], '', 'limpa a tela', function () { this.clear = true; return []; }, { fn: true });
-  def('Get-Date', [], 'Format:s', 'mostra a data e a hora', function (p) { return [p.Format ? this.now.iso.replace('T', ' ') : this.now]; });
+  def('Get-Date', [], 'Format:s', 'mostra a data e a hora do lab (sempre a mesma); (Get-Date).AddDays(-90) volta 90 dias', function (p) { return [p.Format != null ? fmtDate(this.now, str(p.Format)) : this.now]; });
   def('Write-Output', ['echo', 'write'], 'InputObject:any:0', 'escreve um valor na saída', function (p, input) { return p.InputObject != null ? flat(p.InputObject) : input || []; });
   def('Write-Host', [], 'Object:any:0 ForegroundColor:s NoNewline:sw', 'escreve um texto na tela', function (p) { return [flat(p.Object).map(str).join(' ')]; });
   def('Out-Host', ['oh', 'more'], 'Paging:sw', 'mostra a saída na tela (aqui, igual a não usar nada)', function (p, input) { return input || []; });
@@ -1754,6 +1804,12 @@
       if (c === "'" || c === '"') { const j = src.indexOf(c, i + 1); if (j < 0) throw err('syntax error'); T.push({ k: 'v', v: src.slice(i + 1, j) }); i = j + 1; continue; }
       if ((m = /^-[A-Za-z]+/.exec(src.slice(i)))) { T.push({ k: 'op', v: lc(m[0].slice(1)) }); i += m[0].length; continue; }
       if ((m = /^\$(true|false|null)\b/i.exec(src.slice(i)))) { T.push({ k: 'v', v: lc(m[1]) === 'true' ? true : lc(m[1]) === 'false' ? false : null }); i += m[0].length; continue; }
+      if ((m = /^\$(\w+)((?:\.\w+)*)/.exec(src.slice(i)))) {
+        /* variável do console ($d = (Get-Date).AddDays(-90)), também com .Propriedade, como no módulo AD */
+        const vn = lc(m[1]);
+        if (!Object.prototype.hasOwnProperty.call(this.vars, vn)) throw new PErr(`Variable: '${m[1]}' found in expression: $${m[1]} is not defined.`);
+        T.push({ k: 'v', v: this.applyM(this.vars[vn], m[2].split('.').filter(Boolean).map(n => ({ n }))) }); i += m[0].length; continue;
+      }
       if (c === '$') throw new PErr(`Variable: '${src.slice(i + 1).split(/\W/)[0]}' found in expression: $${src.slice(i + 1).split(/\W/)[0]} is not defined.`);
       if ((m = /^[^\s()'"]+/.exec(src.slice(i)))) { T.push({ k: 'w', v: m[0] }); i += m[0].length; continue; }
     }

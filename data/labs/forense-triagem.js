@@ -7,7 +7,7 @@ window.LABS = window.LABS || [];
 (function () {
   /* strings da amostra: o que um loader de verdade costuma trazer, com endereços reservados para documentação */
   const NOTA = ['KERNEL32.dll', 'CreateMutexA', 'GetTempPathA', 'WININET.dll', 'InternetOpenA', 'InternetOpenUrlA', 'InternetReadFile', 'ADVAPI32.dll', 'RegSetValueExA', 'RegOpenKeyExA',
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.1', 'http://cdn-update.example.net/gate.php', '203.0.113.77', 'Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'AdobeUpdater',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.1', 'http://cdn-update.example.net/gate.php', '198.51.100.143', 'Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'AdobeUpdater',
     '%APPDATA%\\Adobe\\AdobeUpdater.exe', 'Global\\nl-7f3a9c', 'cmd.exe /c timeout 3 & del "%s"', 'CyberVisual: amostra didatica, sem codigo executavel'];
   window.LABS.push({
     id: 'forense-triagem', mod: 'forense', n: 1, ic: 'flask',
@@ -42,7 +42,7 @@ window.LABS = window.LABS || [];
         d: 'Muitos relatórios, regras e ferramentas antigas ainda usam <b>MD5</b> (32 dígitos) e <b>SHA-1</b> (40). Os dois têm colisões conhecidas, então não servem para provar integridade, mas continuam úteis como identificador numa lista de IOCs. Calcule o MD5: <code>md5sum ~/quarentena/nota_fiscal_8841.pdf.exe</code> (e, se quiser, o <code>sha1sum</code>). Anote os três: um relatório de triagem costuma trazer todos.',
         hint: 'md5sum ~/quarentena/nota_fiscal_8841.pdf.exe',
         ok: c => c.ok && /^(md5sum|sha1sum)\b.*nota_fiscal/.test(c.line) && /^[0-9a-f]{32,40} /.test(c.out) },
-      { t: 'Consultar a base de reputação', sol: 'grep ec8cb74ec91f ~/intel/vt-offline.csv',
+      { t: 'Consultar a base de reputação', sol: 'grep 479e58ffafe8 ~/intel/vt-offline.csv',
         d: 'A estação não tem internet, mas o SOC mantém uma cópia offline da base de reputação em <code>~/intel/vt-offline.csv</code>. Procure o hash nela: copie o SHA-256 (ou os primeiros 12 caracteres, ou o MD5) e rode <code>grep COLE-AQUI ~/intel/vt-offline.csv</code>. Consultar pelo hash é seguro; enviar o arquivo para um site público, não: avisa o atacante e pode vazar dados da empresa que estejam dentro dele.',
         hint: 'grep seguido do começo do hash (copie da saída do sha256sum) e do arquivo ~/intel/vt-offline.csv',
         ok: c => { const n = c.sh.node('/home/lia/quarentena/nota_fiscal_8841.pdf.exe'), F = c.sh.constructor.fx, b = F.bytesOf(n), hs = [F.sha256(b), F.md5(b)]; const m = c.line.match(/[0-9a-f]{8,}/g) || []; return /vt-offline\.csv/.test(c.line) && /NotaLoader/.test(c.out) && (m.some(x => hs.some(h => h.includes(x))) || /\|\s*(cut|awk)\b.*grep\b.*-\w*f/.test(c.line)); } },
@@ -53,12 +53,12 @@ window.LABS = window.LABS || [];
       { t: 'Separar os indicadores', sol: "strings ~/quarentena/nota_fiscal_8841.pdf.exe | grep -E 'http|[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+'",
         d: 'Agora filtre só o que vira bloqueio: URLs e IPs. Ligue o <code>strings</code> num <code>grep -E</code> com as duas expressões: <code>strings ~/quarentena/nota_fiscal_8841.pdf.exe | grep -E \'http|[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\'</code>. Esses são <b>IOCs de rede</b>: o servidor de comando e controle (<b>C2</b>) de onde o loader baixa a próxima etapa. Junto com o hash, eles vão para o firewall, o proxy e o SIEM.',
         hint: "strings ARQUIVO | grep -E 'http|[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+'",
-        ok: c => c.ok && /^strings\b.*\|\s*grep\b/.test(c.line) && /cdn-update\.example\.net/.test(c.out) && /203\.0\.113\.77/.test(c.out) && !/KERNEL32/.test(c.out) },
+        ok: c => c.ok && /^strings\b.*\|\s*grep\b/.test(c.line) && /cdn-update\.example\.net/.test(c.out) && /198\.51\.100\.143/.test(c.out) && !/KERNEL32/.test(c.out) },
       { t: 'Enviar a flag', sol: 'submit CV{notaloader}', flag: true,
         d: 'Segundo a base de reputação, a que família de malware a amostra pertence? Envie em minúsculas: <code>submit CV{familia}</code>.',
         hint: 'É o nome na terceira coluna da linha que o grep encontrou, em minúsculas.',
         ok: c => /^CV\{notaloader\}$/i.test(c.flag) }
     ],
-    end: 'Triagem completa, sem executar nada: o “PDF” é um <b>executável do Windows</b> (PE32) com extensão dupla; os hashes <b>SHA-256, SHA-1 e MD5</b> identificam a amostra; a base de reputação diz que é o <b>NotaLoader</b>, um loader que baixa ransomware; e o <code>strings</code> entregou os IOCs de rede (<b>cdn-update.example.net/gate.php</b> e <b>203.0.113.77</b>), a persistência na chave <b>Run</b> disfarçada de “AdobeUpdater” e o mutex. Executar a amostra, mesmo numa máquina “qualquer”, poderia criptografar arquivos, espalhar-se pela rede e avisar o atacante; a análise dinâmica, quando é necessária, acontece numa sandbox isolada. No próximo lab você transforma essas strings numa regra YARA para achar outras cópias.'
+    end: 'Triagem completa, sem executar nada: o “PDF” é um <b>executável do Windows</b> (PE32) com extensão dupla; os hashes <b>SHA-256, SHA-1 e MD5</b> identificam a amostra; a base de reputação diz que é o <b>NotaLoader</b>, um loader que baixa ransomware; e o <code>strings</code> entregou os IOCs de rede (<b>cdn-update.example.net/gate.php</b> e <b>198.51.100.143</b>), a persistência na chave <b>Run</b> disfarçada de “AdobeUpdater” e o mutex. Executar a amostra, mesmo numa máquina “qualquer”, poderia criptografar arquivos, espalhar-se pela rede e avisar o atacante; a análise dinâmica, quando é necessária, acontece numa sandbox isolada. No próximo lab você transforma essas strings numa regra YARA para achar outras cópias.'
   });
 })();

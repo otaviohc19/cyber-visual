@@ -41,21 +41,31 @@
     const DESC = {
       0: '',
       50126: 'Error validating credentials due to invalid username or password.',
-      50053: 'Account is locked because user tried to sign in too many times with an incorrect user ID or password.',
+      50053: 'Sign-in was blocked because it came from an IP address with malicious activity.',
       50074: 'Strong Authentication is required.',
       500121: 'Authentication failed during strong authentication request.'
     };
     const CA1 = 'CA001 - Exigir MFA para todos os usuários', CA2 = 'CA002 - Bloquear autenticação legada', CA3 = 'CA003 - MFA resistente a phishing para administradores';
     const LEGACY = ['IMAP4', 'POP3', 'Authenticated SMTP', 'Exchange ActiveSync', 'Other clients'];
-    /* resultado de cada política de acesso condicional, como a SigninLogs grava em ConditionalAccessPolicies */
-    const pol = (name, grant, result) => ({ displayName: name, enforcedGrantControls: grant, result });
+    /* resultado de cada política de acesso condicional, como a SigninLogs grava em ConditionalAccessPolicies.
+       As políticas valem para todos os apps; o que muda é o alvo:
+       - CA001 (MFA): todos os usuários menos o grupo de exclusão do diretor, e só os client apps "Navegador" e
+         "Apps móveis e clientes desktop" (autenticação moderna). Login por IMAP, POP3, SMTP AUTH... não casa com
+         a condição clientType, então a CA001 dá notApplied: por isso existe a CA002;
+       - CA002 (bloquear autenticação legada): client apps "Exchange ActiveSync" e "Outros clientes", em report-only;
+       - CA003 (MFA resistente a phishing): só o grupo de administradores.
+       conditionsSatisfied / conditionsNotSatisfied dizem quais condições a entrada atendeu ou não. */
+    const COND = ['application', 'users', 'clientType'];
+    const pol = (name, grant, result, miss) => ({ displayName: name, enforcedGrantControls: grant, result,
+      conditionsSatisfied: COND.filter(x => x !== miss).join(','), conditionsNotSatisfied: miss || 'none' });
     function caOf(user, rt, client) {
       if (rt === 50126 || rt === 50053) return { st: 'notApplied', ps: [] };
       const legacy = LEGACY.includes(client), adm = ADMINS.includes(user);
-      if (legacy) return { st: 'notApplied', ps: [pol(CA1, ['Mfa'], 'notApplied'), pol(CA2, ['Block'], 'reportOnlyFailure'), pol(CA3, ['RequireAuthenticationStrength'], 'notApplied')] };
-      if (user === 'ricardo.prado') return { st: 'notApplied', ps: [pol(CA1, ['Mfa'], 'notApplied'), pol(CA2, ['Block'], 'reportOnlyNotApplied'), pol(CA3, ['RequireAuthenticationStrength'], 'notApplied')] };
+      const ca3 = r => pol(CA3, ['RequireAuthenticationStrength'], adm ? r : 'notApplied', adm ? (r === 'notApplied' ? 'clientType' : null) : 'users');
+      if (legacy) return { st: 'notApplied', ps: [pol(CA1, ['Mfa'], 'notApplied', 'clientType'), pol(CA2, ['Block'], 'reportOnlyFailure'), ca3('notApplied')] };
+      if (user === 'ricardo.prado') return { st: 'notApplied', ps: [pol(CA1, ['Mfa'], 'notApplied', 'users'), pol(CA2, ['Block'], 'reportOnlyNotApplied', 'clientType'), pol(CA3, ['RequireAuthenticationStrength'], 'notApplied', 'users')] };
       const r1 = rt === 0 ? 'success' : 'failure';
-      return { st: r1, ps: [pol(CA1, ['Mfa'], r1), pol(CA2, ['Block'], 'reportOnlyNotApplied'), pol(CA3, ['RequireAuthenticationStrength'], adm ? r1 : 'notApplied')] };
+      return { st: r1, ps: [pol(CA1, ['Mfa'], r1), pol(CA2, ['Block'], 'reportOnlyNotApplied', 'clientType'), ca3(r1)] };
     }
 
     /* ---------- SigninLogs ---------- */
@@ -82,7 +92,9 @@
     sign(D(10, 8, 9, 30), 'svc-impressora', OFFICE, 0, 'Office 365 Exchange Online', 'BR', 'Authenticated SMTP');
     /* 10/12: password spraying por IMAP4, uma senha comum contra cada conta */
     NAMES.forEach((u, k) => sign(add(D(10, 3, 10), k * 57 + Math.floor(rnd() * 20)), u, SPRAY, u === 'juliana.rocha' ? 0 : 50126, 'Office 365 Exchange Online', 'US', 'IMAP4'));
-    /* segunda rodada: o bloqueio inteligente (smart lockout) do Entra já barra o IP */
+    /* segunda rodada: o Entra já barra as entradas que vêm desse IP, agora conhecido por atividade maliciosa (50053).
+       Não é o smart lockout: ele trava a CONTA depois de várias senhas erradas (limite padrão: 10), e aqui cada
+       conta teve uma falha só. O 50053 cobre os dois casos; a descrição diz qual foi. */
     ['ana.souza', 'beatriz.costa', 'lucas.martins', 'diego.ramos', 'aline.teixeira', 'ricardo.prado'].forEach((u, k) => sign(add(D(10, 3, 31), k * 70), u, SPRAY, 50053, 'Office 365 Exchange Online', 'US', 'IMAP4'));
     /* 10/12: início do expediente */
     for (let i = 0; i < 64; i++) { const u = pick(NAMES.filter(normal)); sign(add(D(10, 7, 0), Math.floor(rnd() * 290 * 60)), u, rnd() < 0.78 ? OFFICE : pick(HOME), 0, pick(APPS), 'BR', modern()); }
@@ -136,7 +148,7 @@
     const O = [];
     const off = (t, op, wl, u, ip, params, obj) => O.push({ TimeGenerated: iso(t), Operation: op, OfficeWorkload: wl, UserId: u + dom, ClientIP: ip, ResultStatus: wl === 'Exchange' ? 'True' : 'Succeeded', Parameters: params ? JSON.stringify(params) : '', OfficeObjectId: obj || '' });
     const P = o => Object.entries(o).map(([Name, Value]) => ({ Name, Value }));
-    const SP = 'https://auroratech.sharepoint.com/sites/';
+    const SP = 'https://auroratechexemplo.sharepoint.com/sites/';
     off(D(9, 12, 33, 9), 'New-InboxRule', 'Exchange', 'beatriz.costa', OFFICE, P({ Name: 'Newsletters', From: 'news@example.org', MoveToFolder: 'Newsletters', StopProcessingRules: 'False', Force: 'False', AlwaysDeleteOutlookRulesBlob: 'False' }));
     for (let i = 0; i < 14; i++) { const u = pick(NAMES.filter(normal)); off(add(D(9, 11, 30), Math.floor(rnd() * 8 * 3600)), pick(['FileAccessed', 'FileAccessed', 'FileModified']), 'SharePoint', u, rnd() < 0.8 ? OFFICE : pick(HOME), null, SP + pick(['Comercial/Shared Documents/propostas-2026.docx', 'Financeiro/Shared Documents/fluxo-de-caixa.xlsx', 'RH/Shared Documents/escala-dezembro.xlsx'])); }
     for (let i = 0; i < 10; i++) { const u = pick(NAMES.filter(normal)); off(add(D(10, 7, 20), Math.floor(rnd() * 4 * 3600)), pick(['FileAccessed', 'FileModified']), 'SharePoint', u, rnd() < 0.8 ? OFFICE : pick(HOME), null, SP + pick(['Comercial/Shared Documents/propostas-2026.docx', 'Financeiro/Shared Documents/fluxo-de-caixa.xlsx'])); }
@@ -169,29 +181,29 @@
     cmds: ['SigninLogs', '| where', '| summarize count() by', 'dcount()', 'in (...)', '| project', 'LocationDetails.city', 'tostring()', '| sort by', 'submit'],
     cfg: { user: 'ana', host: 'law-aurora-identidade', prompt: 'KQL>', now: '2026-12-10T12:00:00Z', tables: { SigninLogs: T.SigninLogs } },
     tasks: [
-      { t: 'Os códigos de erro do Entra', sol: 'SigninLogs | where ResultType != 0 | summarize Falhas = count() by ResultType, ResultDescription',
-        d: 'Cada entrada no Microsoft Entra ID vira uma linha da <b>SigninLogs</b>. A coluna <b>ResultType</b> é o código do resultado: <code>0</code> é sucesso e o resto é erro, com a explicação em <b>ResultDescription</b>. Agrupe as falhas por código: <code>SigninLogs | where ResultType != 0 | summarize Falhas = count() by ResultType, ResultDescription</code>. Os que você vai ver: <b>50126</b> (usuário ou senha errados), <b>50053</b> (conta ou IP bloqueado pelo <i>smart lockout</i> depois de tentativas demais), <b>50074</b> (a senha estava <b>certa</b> e o Entra pediu o segundo fator) e <b>500121</b> (o segundo fator falhou: o pedido de MFA foi recusado ou expirou).',
-        hint: 'SigninLogs | where ResultType != 0 | summarize Falhas = count() by ResultType, ResultDescription',
+      { t: 'Os códigos de erro do Entra', sol: 'SigninLogs | where ResultType != "0" | summarize Falhas = count() by ResultType, ResultDescription',
+        d: 'Cada entrada no Microsoft Entra ID vira uma linha da <b>SigninLogs</b>. A coluna <b>ResultType</b> é o código do resultado: <code>"0"</code> é sucesso e o resto é erro, com a explicação em <b>ResultDescription</b>. No Sentinel, ResultType é <b>texto</b> (string), então o código vai entre aspas. Agrupe as falhas por código: <code>SigninLogs | where ResultType != "0" | summarize Falhas = count() by ResultType, ResultDescription</code>. Os que você vai ver: <b>50126</b> (usuário ou senha errados), <b>50053</b> (conta travada pelo <i>smart lockout</i>, ou entrada bloqueada por vir de IP com atividade maliciosa conhecida: o caso aqui, como diz a ResultDescription), <b>50074</b> (a senha estava <b>certa</b> e o Entra pediu o segundo fator) e <b>500121</b> (o segundo fator falhou: o pedido de MFA foi recusado ou expirou).',
+        hint: 'SigninLogs | where ResultType != "0" | summarize Falhas = count() by ResultType, ResultDescription',
         ok: c => c.ok && /summarize/.test(c.line) && has(c, 'ResultType') && ['50126', '50053', '50074', '500121'].every(x => rows(c).some(r => r.ResultType === x)) && rows(c).every(r => r.ResultType !== '0') },
-      { t: 'Muitas contas, poucas tentativas', sol: 'SigninLogs | where ResultType in (50126, 50053) | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc',
-        d: 'Na <b>força bruta</b>, um IP tenta muitas senhas contra <b>uma</b> conta. No <b>password spraying</b> é o contrário: uma ou duas senhas comuns (Verao2026!, Aurora@123) contra <b>muitas</b> contas, para não disparar o bloqueio de nenhuma. A assinatura é um IP com muitas contas diferentes e quase uma falha por conta. Conte as duas coisas por IP: <code>SigninLogs | where ResultType in (50126, 50053) | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc</code>.',
-        hint: 'SigninLogs | where ResultType in (50126, 50053) | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc',
+      { t: 'Muitas contas, poucas tentativas', sol: 'SigninLogs | where ResultType in ("50126", "50053") | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc',
+        d: 'Na <b>força bruta</b>, um IP tenta muitas senhas contra <b>uma</b> conta. No <b>password spraying</b> é o contrário: uma ou duas senhas comuns (Verao2026!, Aurora@123) contra <b>muitas</b> contas, para não disparar o bloqueio de nenhuma. A assinatura é um IP com muitas contas diferentes e quase uma falha por conta. Conte as duas coisas por IP: <code>SigninLogs | where ResultType in ("50126", "50053") | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc</code>.',
+        hint: 'SigninLogs | where ResultType in ("50126", "50053") | summarize Falhas = count(), Contas = dcount(UserPrincipalName) by IPAddress | sort by Contas desc',
         ok: c => c.ok && /dcount\(\s*UserPrincipalName\s*\)/.test(c.line) && has(c, 'IPAddress') && rows(c).length > 1 && rows(c)[0].IPAddress === SPRAY },
       { t: 'De onde veio o spraying?', sol: `submit CV{${SPRAY}}`, flag: true, ans: true,
         d: `Qual IP pulverizou senhas contra ${nSprayUsers - 1} ou mais contas? Responda: <code>submit CV{ip}</code>.`,
         hint: 'É o IP do topo da consulta anterior, com mais contas diferentes.',
         ok: c => norm(c.flag) === SPRAY },
-      { t: 'Alguma senha funcionou?', sol: `SigninLogs | where IPAddress == "${SPRAY}" and ResultType == 0 | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement`,
-        d: `Spraying só importa se acertou alguma senha. Filtre os <b>sucessos</b> desse IP e veja por qual cliente entraram: <code>SigninLogs | where IPAddress == "${SPRAY}" and ResultType == 0 | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement</code>. Repare em <b>ClientAppUsed</b>: <i>IMAP4</i> é um protocolo de <b>autenticação legada</b> (como POP3 e SMTP AUTH), que manda usuário e senha e não sabe pedir MFA. Por isso <b>AuthenticationRequirement</b> diz <i>singleFactorAuthentication</i>.`,
-        hint: `SigninLogs | where IPAddress == "${SPRAY}" and ResultType == 0 | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement`,
+      { t: 'Alguma senha funcionou?', sol: `SigninLogs | where IPAddress == "${SPRAY}" and ResultType == "0" | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement`,
+        d: `Spraying só importa se acertou alguma senha. Filtre os <b>sucessos</b> desse IP e veja por qual cliente entraram: <code>SigninLogs | where IPAddress == "${SPRAY}" and ResultType == "0" | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement</code>. Repare em <b>ClientAppUsed</b>: <i>IMAP4</i> é um protocolo de <b>autenticação legada</b> (como POP3 e SMTP AUTH), que manda usuário e senha e não sabe pedir MFA. Por isso <b>AuthenticationRequirement</b> diz <i>singleFactorAuthentication</i>.`,
+        hint: `SigninLogs | where IPAddress == "${SPRAY}" and ResultType == "0" | project TimeGenerated, UserPrincipalName, AppDisplayName, ClientAppUsed, AuthenticationRequirement`,
         ok: c => c.ok && has(c, 'UserPrincipalName') && has(c, 'ClientAppUsed') && rows(c).length === 1 && rows(c)[0].UserPrincipalName === JU && rows(c)[0].ClientAppUsed === 'IMAP4' },
-      { t: 'Países que entram na empresa', sol: 'SigninLogs | where ResultType == 0 | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc',
-        d: 'A Aurora Tech só tem escritório em São Paulo. A coluna <b>Location</b> traz o país do IP (código ISO de duas letras). Veja de onde vêm as entradas que <b>deram certo</b>: <code>SigninLogs | where ResultType == 0 | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc</code>. Quase tudo é BR; os países raros, com uma conta só, merecem um olhar.',
-        hint: 'SigninLogs | where ResultType == 0 | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc',
+      { t: 'Países que entram na empresa', sol: 'SigninLogs | where ResultType == "0" | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc',
+        d: 'A Aurora Tech só tem escritório em São Paulo. A coluna <b>Location</b> traz o país do IP (código ISO de duas letras). Veja de onde vêm as entradas que <b>deram certo</b>: <code>SigninLogs | where ResultType == "0" | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc</code>. Quase tudo é BR; os países raros, com uma conta só, merecem um olhar.',
+        hint: 'SigninLogs | where ResultType == "0" | summarize Entradas = count(), Contas = dcount(UserPrincipalName) by Location | sort by Entradas desc',
         ok: c => c.ok && has(c, 'Location') && !has(c, 'UserPrincipalName') && ['BR', 'PT', 'JP', 'US'].every(x => rows(c).some(r => r.Location === x)) && rows(c)[0].Location === 'BR' },
-      { t: 'Quem está lá fora?', sol: 'SigninLogs | where ResultType == 0 and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress',
-        d: 'Agora, quem entrou de fora do Brasil, de qual IP e em que intervalo: <code>SigninLogs | where ResultType == 0 and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress</code>. País incomum <b>não é prova</b> de ataque: o RH avisou que o Pedro está em Lisboa a trabalho desde o dia 8, e as entradas dele são de um IP só, por dias, com MFA. Contexto separa o falso positivo do incidente. Duas linhas são da mesma pessoa, de dois países diferentes, no mesmo dia.',
-        hint: 'SigninLogs | where ResultType == 0 and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress',
+      { t: 'Quem está lá fora?', sol: 'SigninLogs | where ResultType == "0" and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress',
+        d: 'Agora, quem entrou de fora do Brasil, de qual IP e em que intervalo: <code>SigninLogs | where ResultType == "0" and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress</code>. País incomum <b>não é prova</b> de ataque: o RH avisou que o Pedro está em Lisboa a trabalho desde o dia 8, e as entradas dele são de um IP só, por dias, com MFA. Contexto separa o falso positivo do incidente. Duas linhas são da mesma pessoa, de dois países diferentes, no mesmo dia.',
+        hint: 'SigninLogs | where ResultType == "0" and Location != "BR" | summarize Entradas = count(), Inicio = min(TimeGenerated), Fim = max(TimeGenerated) by UserPrincipalName, Location, IPAddress',
         ok: c => c.ok && has(c, 'UserPrincipalName') && has(c, 'Location') && rows(c).some(r => r.Location === 'JP' && r.UserPrincipalName === JU) && rows(c).some(r => r.Location === 'PT') && rows(c).every(r => r.Location !== 'BR') },
       { t: 'Viagem impossível', sol: `SigninLogs | where UserPrincipalName == "${JU}" and TimeGenerated > datetime(2026-12-10T08:00:00Z) | project TimeGenerated, IPAddress, Cidade = tostring(LocationDetails.city), ResultType, AppDisplayName`,
         d: `A coluna <b>LocationDetails</b> é do tipo <b>dynamic</b> (um objeto JSON com cidade, estado e país). Um campo de dentro se lê com ponto: <code>LocationDetails.city</code>, e <code>tostring()</code> transforma em texto. Veja a manhã da Juliana: <code>SigninLogs | where UserPrincipalName == "${JU}" and TimeGenerated &gt; datetime(2026-12-10T08:00:00Z) | project TimeGenerated, IPAddress, Cidade = tostring(LocationDetails.city), ResultType, AppDisplayName</code>. Às 09:02 ela entra do escritório em São Paulo; às 09:31 alguém entra de Tóquio, a 18.500 km. Ninguém viaja isso em meia hora: é a <b>viagem impossível</b>, um dos sinais que o Entra ID Protection usa para calcular o risco da entrada.`,
@@ -206,6 +218,6 @@
         hint: 'É a conta que teve sucesso pelo IMAP4 de madrugada e entrou de Tóquio de manhã.',
         ok: c => [JU, 'juliana.rocha'].includes(norm(c.flag)) }
     ],
-    end: 'Resumo da madrugada e da manhã: das <b>03:10 às 03:38</b>, 198.51.100.60 pulverizou uma senha comum contra 21 contas por <b>IMAP4</b> (MITRE ATT&CK <b>T1110.003</b> Password Spraying) e acertou a da Juliana, sem MFA porque o protocolo é legado. Às <b>09:31</b>, de Tóquio, o atacante usou essa senha no navegador e bombardeou a Juliana com pedidos de MFA até ela aprovar às <b>09:41</b> (<b>T1621</b> Multi-Factor Authentication Request Generation), meia hora depois de ela entrar do escritório em São Paulo. Guarde os códigos <b>0</b>, <b>50126</b>, <b>50053</b>, <b>50074</b> e <b>500121</b>, e a diferença entre força bruta (um alvo, muitas senhas) e spraying (muitos alvos, poucas senhas). Na SC-900, isso é o <b>Microsoft Entra ID Protection</b> (risco de entrada e de usuário, viagem impossível, IP anônimo) e o <b>bloqueio inteligente</b>. No próximo lab, você descobre por que a autenticação legada passou e o que o acesso condicional deveria ter barrado.'
+    end: 'Resumo da madrugada e da manhã: das <b>03:10 às 03:38</b>, 198.51.100.60 pulverizou uma senha comum contra 21 contas por <b>IMAP4</b> (MITRE ATT&CK <b>T1110.003</b> Password Spraying) e acertou a da Juliana, sem MFA porque o protocolo é legado. Às <b>09:31</b>, de Tóquio, o atacante usou essa senha no navegador e bombardeou a Juliana com pedidos de MFA até ela aprovar às <b>09:41</b> (<b>T1621</b> Multi-Factor Authentication Request Generation), meia hora depois de ela entrar do escritório em São Paulo. Guarde os códigos <b>0</b>, <b>50126</b>, <b>50053</b>, <b>50074</b> e <b>500121</b> (no KQL, entre aspas: a coluna ResultType é texto), e a diferença entre força bruta (um alvo, muitas senhas) e spraying (muitos alvos, poucas senhas). Na SC-900, isso é o <b>Microsoft Entra ID Protection</b> (risco de entrada e de usuário, viagem impossível, IP anônimo) e o <b>bloqueio inteligente</b> (<i>smart lockout</i>, que trava a conta depois de senhas erradas demais). No próximo lab, você descobre por que a autenticação legada passou e o que o acesso condicional deveria ter barrado.'
   });
 })();

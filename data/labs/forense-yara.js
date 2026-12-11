@@ -7,8 +7,8 @@ window.LABS = window.LABS || [];
   /* as mesmas strings da amostra do lab de triagem; a variante muda a versão, o servidor e o IP */
   const API = ['KERNEL32.dll', 'CreateMutexA', 'GetTempPathA', 'WININET.dll', 'InternetOpenA', 'InternetOpenUrlA', 'InternetReadFile', 'ADVAPI32.dll', 'RegSetValueExA', 'RegOpenKeyExA'];
   const tail = ['Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'AdobeUpdater', '%APPDATA%\\Adobe\\AdobeUpdater.exe', 'Global\\nl-7f3a9c', 'cmd.exe /c timeout 3 & del "%s"', 'CyberVisual: amostra didatica, sem codigo executavel'];
-  const V21 = API.concat(['Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.1', 'http://cdn-update.example.net/gate.php', '203.0.113.77'], tail);
-  const V22 = API.concat(['Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.2', 'http://static.cdn-update.example.net/g2.php', '203.0.113.79'], tail);
+  const V21 = API.concat(['Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.1', 'http://cdn-update.example.net/gate.php', '198.51.100.143'], tail);
+  const V22 = API.concat(['Mozilla/5.0 (Windows NT 10.0; Win64; x64) NotaLoader/2.2', 'http://static.cdn-update.example.net/g2.php', '198.51.100.149'], tail);
   const INV = ['KERNEL32.dll', 'WININET.dll', 'ADVAPI32.dll', 'RegSetValueExA', 'Aurora Inventario 3.4', 'https://inventario.aurora-tech.com/api/v1/coleta', 'Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'AuroraInventario', 'Copyright (C) 2026 Aurora Tech'];
   const V1 = 'rule NotaLoader_v1\n{\n    meta:\n        author = "SOC Aurora Tech"\n        description = "Primeira versao, com as strings da triagem"\n        date = "2026-12-03"\n\n    strings:\n        $url = "gate.php"\n        $run = "Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run"\n\n    condition:\n        any of them\n}\n';
   const T = '2026-12-03 09:02:';

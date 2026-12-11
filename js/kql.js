@@ -33,7 +33,7 @@
 
   /* ---------- ajuda (Tab e help) ---------- */
   const HELP = {
-    SigninLogs: 'entradas (logins) no Microsoft Entra ID: quem, de onde, se deu certo (ResultType 0 = sucesso)',
+    SigninLogs: 'entradas (logins) no Microsoft Entra ID: quem, de onde, se deu certo (ResultType "0" = sucesso; a coluna é texto)',
     SecurityEvent: 'eventos de segurança do Windows (4624 logon, 4625 falha, 4688 processo, 4720 conta criada, 4732 grupo)',
     Syslog: 'logs de servidores Linux (sshd, sudo, cron...) enviados pelo agente',
     DeviceNetworkEvents: 'conexões de rede vistas pelo Defender for Endpoint em cada dispositivo',
@@ -56,7 +56,8 @@
     count: 'conta as linhas do resultado: | count',
     getschema: 'mostra as colunas e os tipos da tabela: SigninLogs | getschema',
     render: 'desenha um gráfico simples: | render columnchart (ou timechart, barchart)',
-    search: 'procura um texto em todas as tabelas: search "203.0.113.45"',
+    search: 'procura um texto em todas as tabelas: search "203.0.113.45" (search * pega todas as linhas)',
+    union: 'junta tabelas: union withsource=Tabela SigninLogs, AuditLogs (ou union withsource=Tabela * | distinct Tabela)',
     'count()': 'agregação: número de linhas de cada grupo (dentro de summarize)',
     'dcount()': 'agregação: quantos valores diferentes (dcount(UserPrincipalName))',
     'countif()': 'agregação: conta só as linhas em que a condição é verdadeira',
@@ -69,13 +70,14 @@
     'isnotempty()': 'verdadeiro se o valor não está vazio',
     'tostring()': 'transforma em texto (útil com campos dynamic: tostring(InitiatedBy.user.userPrincipalName))',
     'array_length()': 'número de itens de uma lista dynamic',
+    'parse_json()': 'lê um texto JSON como dynamic: extend P = parse_json(Parameters) | mv-expand P (todynamic() é o mesmo)',
     '.campo': 'lê um campo de uma coluna dynamic: LocationDetails.city, TargetResources[0].displayName',
-    '.show tables': 'lista as tabelas do workspace (tables também funciona)',
+    'search * | distinct $table': 'lista as tabelas do workspace que têm dados (tables é um atalho deste simulador)',
     help: 'esta ajuda (help where mostra um item)', clear: 'limpa a tela'
   };
   const OPS = ['where', 'project', 'project-away', 'project-rename', 'extend', 'summarize', 'sort', 'order', 'top', 'take', 'limit', 'distinct', 'mv-expand', 'count', 'getschema', 'render'];
-  const SOON = { join: 'join', union: 'union', parse: 'parse', lookup: 'lookup', 'make-series': 'make-series', evaluate: 'evaluate', let: 'let', 'as': 'as', invoke: 'invoke', serialize: 'serialize', sample: 'sample', facet: 'facet', fork: 'fork' };
-  const FUNCS = ['ago', 'now', 'bin', 'floor', 'strcat', 'tolower', 'toupper', 'tostring', 'toint', 'tolong', 'todatetime', 'datetime', 'isempty', 'isnotempty', 'isnull', 'isnotnull', 'strlen', 'iff', 'iif', 'not', 'startofday', 'substring', 'datetime_diff', 'hourofday', 'array_length'];
+  const SOON = { join: 'join', parse: 'parse', lookup: 'lookup', 'make-series': 'make-series', evaluate: 'evaluate', let: 'let', 'as': 'as', invoke: 'invoke', serialize: 'serialize', sample: 'sample', facet: 'facet', fork: 'fork' };
+  const FUNCS = ['ago', 'now', 'bin', 'floor', 'strcat', 'tolower', 'toupper', 'tostring', 'toint', 'tolong', 'todatetime', 'datetime', 'isempty', 'isnotempty', 'isnull', 'isnotnull', 'strlen', 'iff', 'iif', 'not', 'startofday', 'substring', 'datetime_diff', 'hourofday', 'array_length', 'parse_json', 'todynamic'];
   const AGGS = ['count', 'countif', 'dcount', 'min', 'max', 'sum', 'avg', 'make_set', 'make_list', 'take_any', 'any', 'arg_max', 'arg_min'];
   const STROPS = ['has', 'contains', 'startswith', 'endswith', 'has_cs', 'contains_cs', 'startswith_cs', 'endswith_cs'];
 
@@ -334,6 +336,12 @@
       case 'tolower': n(1); return r => sval(a[0](r)).toLowerCase();
       case 'toupper': n(1); return r => sval(a[0](r)).toUpperCase();
       case 'tostring': n(1); return r => { const v = a[0](r); return v == null ? '' : sval(v); };
+      /* texto JSON → dynamic, como no Kusto: dynamic fica como está; texto que não é JSON válido volta como texto */
+      case 'parse_json': case 'todynamic': n(1); return r => {
+        const v = a[0](r);
+        if (v == null || typeof v !== 'string') return v == null ? null : v;
+        try { return JSON.parse(v); } catch (e) { return v; }
+      };
       case 'array_length': n(1); return r => { const v = a[0](r); return Array.isArray(v) ? v.length : null; };
       case 'strlen': n(1); return r => sval(a[0](r)).length;
       case 'substring': n(2, 3); return r => { const s = sval(a[0](r)), b = +a[1](r); return a[2] ? s.substr(b, +a[2](r)) : s.slice(b); };
@@ -428,14 +436,18 @@
     const fn = Object.keys(HELP).filter(k => k.endsWith('()')).map(o => '  ' + pad(o, 15) + HELP[o]).join('\n');
     return { out: this.listTables() + '\n\nOperadores (depois de |):\n' + op + '\n\nFunções:\n' + fn +
       '\n\nComparações: ==  !=  =~ (ignora maiúsculas)  >  <  >=  <=  has  contains  startswith  in (...)  and  or' +
-      '\nOutros comandos: search "texto", .show tables, help <item>, clear, submit CV{...}' +
+      '\nOutros comandos: search "texto", search * | distinct $table, union withsource=Tabela *, help <item>, clear, submit CV{...}' +
       '\nDica: ↑ e ↓ repetem consultas; Tab completa nomes de tabelas, operadores e colunas.' };
   };
 
   K.run = function (q) {
     q = q.replace(/;\s*$/, '');
     if (/^help\b/i.test(q)) return this.help(q.slice(4).trim());
-    if (/^(\.show\s+tables|show\s+tables|tables)$/i.test(q)) return { out: this.listTables() };
+    if (/^tables$/i.test(q)) return { out: this.listTables() };
+    /* comandos de gerenciamento (.show, .create...) são do Azure Data Explorer; o Log Analytics só aceita consultas */
+    if (/^\.|^show\s+tables$/i.test(q)) throw new KErr(`Syntax error: Query could not be parsed at '${q[0] === '.' ? '.' : 'show'}' on line [1,0]` +
+      `\n'.show tables' e os outros comandos que começam com ponto são de gerenciamento do Azure Data Explorer (ADX) e não rodam no Log Analytics nem no Sentinel.` +
+      ` Para listar as tabelas: search * | distinct $table  (ou: union withsource=Tabela * | distinct Tabela)`);
     if (/^(clear|cls)$/i.test(q)) return { clear: true };
     const T = lex(q);
     if (!T.length) return { out: '' };
@@ -466,16 +478,17 @@
 
   K.source = function (S) {
     const t = S[0];
-    if (!t) throw new KErr(`Syntax error: a query must start with a table name, not with '|' (ex.: SigninLogs | take 10). Digite .show tables para ver as tabelas.`);
-    if (t.t !== 'id') throw new KErr(`Syntax error: a query must start with a table name (ex.: SigninLogs | take 10). Digite .show tables para ver as tabelas.`);
+    if (!t) throw new KErr(`Syntax error: a query must start with a table name, not with '|' (ex.: SigninLogs | take 10). Para ver as tabelas: search * | distinct $table`);
+    if (t.t !== 'id') throw new KErr(`Syntax error: a query must start with a table name (ex.: SigninLogs | take 10). Para ver as tabelas: search * | distinct $table`);
     if (t.v === 'search') return this.search(S.slice(1));
+    if (t.v === 'union') return this.union(S.slice(1));
     if (t.v === 'print') throw new KErr(`print: não é suportado neste simulador. Comece pela tabela (ex.: SigninLogs | take 10).`);
     if (SOON[t.v]) throw new KErr(`${t.v}: este simulador ainda não suporta '${t.v}'. Faça uma consulta por tabela e cruze os resultados pelo valor em comum (IP, usuário, horário).`);
     const tb = this.tables[t.v];
     if (!tb) {
       const ci = Object.keys(this.tables).find(n => n.toLowerCase() === t.v.toLowerCase());
       if (OPS.includes(t.v)) throw new KErr(`Syntax error: '${t.v}' must come after a table and a pipe (ex.: ${Object.keys(this.tables)[0] || 'SigninLogs'} | ${t.v} ...)`);
-      throw new KErr(`'${t.v}': Failed to resolve table or column expression named '${t.v}'` + (ci ? `. Did you mean '${ci}'? Table names are case-sensitive.` : '. Type .show tables to list the tables.'));
+      throw new KErr(`'${t.v}': Failed to resolve table or column expression named '${t.v}'` + (ci ? `. Did you mean '${ci}'? Table names are case-sensitive.` : '. Para ver as tabelas: search * | distinct $table'));
     }
     if (S.length > 1) {
       const n = S[1];
@@ -493,8 +506,8 @@
       while (S[i] && S[i].v !== ')') { if (S[i].t === 'id') { if (!this.tables[S[i].v]) throw new KErr(`'${S[i].v}': Failed to resolve table or column expression named '${S[i].v}'`); names.push(S[i].v); } i++; }
       i++;
     }
-    const term = S[i];
-    if (!term || term.t !== 'str' || S.length > i + 1) throw new KErr(`Syntax error: use search "texto" (o termo entre aspas), por exemplo: search "203.0.113.45"`);
+    const term = S[i], all = !!term && term.t === 'op' && term.v === '*';
+    if (!term || (term.t !== 'str' && !all) || S.length > i + 1) throw new KErr(`Syntax error: use search "texto" (o termo entre aspas), por exemplo: search "203.0.113.45", ou search * para todas as linhas`);
     const cols = [{ n: '$table', t: 'string' }];
     names.forEach(n => this.tables[n].cols.forEach(c => { if (!cols.some(x => x.n === c.n)) cols.push({ n: c.n, t: c.t }); }));
     const rows = [];
@@ -502,7 +515,7 @@
       const tb = this.tables[n];
       const map = tb.cols.map(c => cols.findIndex(x => x.n === c.n));
       tb.rows.forEach(r => {
-        if (!r.some(v => hasTerm(show(v), term.v))) return;
+        if (!all && !r.some(v => hasTerm(show(v), term.v))) return;
         const o = new Array(cols.length).fill(null); o[0] = n; r.forEach((v, k) => { o[map[k]] = v; });
         rows.push(o);
       });
@@ -510,6 +523,47 @@
     /* como no portal, cada linha só preenche as colunas da sua tabela; aqui some com as que ficaram vazias */
     const keep = cols.map((c, k) => k).filter(k => !k || rows.some(r => r[k] != null && r[k] !== ''));
     return { cols: keep.map(k => cols[k]), rows: rows.map(r => keep.map(k => r[k])) };
+  };
+
+  /* union [kind=outer] [withsource=Coluna] [isfuzzy=true] Tabela1, Tabela2 | Prefixo* | *
+     As colunas são a união das colunas das tabelas (kind=outer, o padrão); com withsource, a primeira coluna diz de
+     qual tabela veio cada linha. Sem withsource não há essa coluna, como no Kusto. */
+  K.union = function (S) {
+    let i = 0, src = null;
+    const ex = 'union withsource=Tabela SigninLogs, AuditLogs  (ou union withsource=Tabela * | distinct Tabela)';
+    while (S[i] && S[i].t === 'id' && S[i + 1] && S[i + 1].t === 'op' && S[i + 1].v === '=' && ['kind', 'withsource', 'isfuzzy'].includes(S[i].v.toLowerCase())) {
+      const k = S[i].v.toLowerCase(), v = S[i + 2];
+      if (!v || (v.t !== 'id' && v.t !== 'lit')) throw new KErr(`Syntax error: expected a value after '${S[i].v}=' (ex.: ${ex})`);
+      if (k === 'withsource') src = v.v;
+      else if (k === 'kind' && !['outer', 'inner'].includes(String(v.v))) throw new KErr(`Syntax error: union kind must be outer or inner`);
+      else if (k === 'kind' && v.v === 'inner') throw new KErr(`union: este simulador só faz kind=outer (o padrão), que junta todas as colunas`);
+      i += 3;
+    }
+    const all = Object.keys(this.tables), names = [];
+    for (;;) {
+      const t = S[i];
+      if (!t) throw new KErr(`Syntax error: union needs at least one table (ex.: ${ex})`);
+      if (t.t === 'op' && t.v === '(') throw new KErr(`union: este simulador não aceita subconsultas entre parênteses; use nomes de tabelas (ex.: ${ex})`);
+      let hit;
+      if (t.t === 'op' && t.v === '*') { hit = all; i++; }
+      else if (t.t === 'id' && S[i + 1] && S[i + 1].t === 'op' && S[i + 1].v === '*') { hit = all.filter(n => n.startsWith(t.v)); i += 2; }
+      else if (t.t === 'id') {
+        if (!this.tables[t.v]) throw new KErr(`'${t.v}': Failed to resolve table or column expression named '${t.v}'`);
+        hit = [t.v]; i++;
+      } else throw new KErr(`Syntax error: unexpected '${t.raw || t.v}' in 'union' (ex.: ${ex})`);
+      hit.forEach(n => { if (!names.includes(n)) names.push(n); });
+      if (S[i] && S[i].t === 'op' && S[i].v === ',') { i++; continue; }
+      if (S[i]) throw new KErr(`Syntax error: unexpected '${S[i].raw || S[i].v}' in 'union'. Separe as tabelas com vírgula.`);
+      break;
+    }
+    const cols = src ? [{ n: src, t: 'string' }] : [];
+    names.forEach(n => this.tables[n].cols.forEach(c => { if (!cols.some(x => x.n === c.n)) cols.push({ n: c.n, t: c.t }); }));
+    const rows = [];
+    names.forEach(n => {
+      const tb = this.tables[n], map = tb.cols.map(c => cols.findIndex(x => x.n === c.n));
+      tb.rows.forEach(r => { const o = new Array(cols.length).fill(null); if (src) o[0] = n; r.forEach((v, k) => { o[map[k]] = v; }); rows.push(o); });
+    });
+    return { cols, rows };
   };
 
   /* lista "a, b = expr, ..." para project, extend, summarize by */
@@ -523,8 +577,11 @@
       const start = p.i;
       const f = p.expr();
       const one = p.i === start + 1 && p.T[start].t === 'id' ? p.T[start].v : null;
+      /* Coluna.campo.sub sem nome vira Coluna_campo_sub, como no Kusto */
+      const seg = p.T.slice(start, p.i), dotted = !one && seg.length >= 3 && seg.every((t, j) => (j % 2 ? t.t === 'op' && t.v === '.' : t.t === 'id')) ? seg.filter(t => t.t === 'id').map(t => t.v).join('_') : null;
       if (!name) {
         if (one) name = one;
+        else if (dotted) name = dotted;
         else if (named && p.T[start].t === 'id' && p.T[start].v === 'bin' && p.T[start + 2] && p.T[start + 2].t === 'id') name = p.T[start + 2].v;
         else name = 'Column' + (++auto);
       }
@@ -542,7 +599,7 @@
     if (S[0].t !== 'id') throw new KErr(`Syntax error: expected a query operator after '|' but found '${S[0].raw || S[0].v}'`);
     switch (name) {
       case 'where': case 'filter': {
-        if (p.end()) throw new KErr(`Syntax error: 'where' needs a condition (ex.: | where ResultType == 0)`);
+        if (p.end()) throw new KErr(`Syntax error: 'where' needs a condition (ex.: | where ResultType == "0")`);
         const f = p.expr();
         if (!p.end()) { const t = p.peek(); throw new KErr(`Syntax error: unexpected '${t.raw || t.v}' in 'where'. Para juntar condições use and / or.`); }
         return { cols: cur.cols, rows: cur.rows.filter(r => !!f(r)) };
@@ -616,12 +673,17 @@
         if (p.end()) throw new KErr(`Syntax error: 'mv-expand' needs a dynamic column (ex.: | mv-expand ConditionalAccessPolicies)`);
         let nn = null;
         if (p.peek(1) && p.peek(1).t === 'op' && p.peek(1).v === '=') { nn = p.ident('a new column name'); p.next(); }
-        const src = p.ident('a dynamic column'), k = p.colIx(src);
+        /* mv-expand Coluna, ou mv-expand Nome = expressão (ex.: P = parse_json(Parameters)), que cria a coluna Nome */
+        const single = p.peek() && p.peek().t === 'id' && p.T.length - p.i === 1;
+        let k, get;
+        if (single) { const src = p.ident('a dynamic column'); k = p.colIx(src); get = r => r[k]; }
+        else { if (!nn) throw new KErr(`Syntax error: to expand an expression give it a name (ex.: | mv-expand P = parse_json(Parameters))`); const f = p.expr(); get = f; k = -1; }
         if (!p.end()) { const t = p.peek(); throw new KErr(`Syntax error: unexpected '${t.raw || t.v}' in 'mv-expand'. Este simulador expande uma coluna por vez.`); }
         const cols = cur.cols.slice(), rows = [];
-        if (nn && nn !== src) cols[k] = { n: nn, t: 'dynamic' };
-        cur.rows.forEach(r => {
-          const v = r[k];
+        if (k < 0) { k = cols.findIndex(c => c.n === nn); if (k < 0) { cols.push({ n: nn, t: 'dynamic' }); k = cols.length - 1; } else cols[k] = { n: nn, t: 'dynamic' }; }
+        else if (nn && nn !== cols[k].n) cols[k] = { n: nn, t: 'dynamic' };
+        cur.rows.forEach(r0 => {
+          const v = get(r0), r = r0.slice(); while (r.length < cols.length) r.push(null);
           const items = Array.isArray(v) ? v : isDyn(v) ? Object.keys(v).map(x => ({ [x]: v[x] })) : v == null || v === '' ? [] : [v];
           items.forEach(x => { const o = r.slice(); o[k] = x; rows.push(o); });
         });
@@ -658,7 +720,7 @@
       p.want(')', `to close ${fn}(`);
       const need = { count: 0, countif: 1, dcount: 1, min: 1, max: 1, sum: 1, avg: 1, make_set: 1, make_list: 1, take_any: 1, any: 1, arg_max: 2, arg_min: 2 }[fn];
       if (fn === 'count' && args.length) throw new KErr(`Semantic error: count() takes no arguments here. Para contar valores diferentes use dcount(${args[0].src || 'Coluna'})`);
-      if (fn !== 'count' && args.length < need) throw new KErr(`Semantic error: ${fn}() needs ${need === 1 ? 'a column' : need + ' arguments'} (ex.: ${fn}(${fn === 'countif' ? 'ResultType != 0' : 'TimeGenerated'}))`);
+      if (fn !== 'count' && args.length < need) throw new KErr(`Semantic error: ${fn}() needs ${need === 1 ? 'a column' : need + ' arguments'} (ex.: ${fn}(${fn === 'countif' ? 'ResultType != "0"' : 'TimeGenerated'}))`);
       if (fn === 'arg_max' || fn === 'arg_min') throw new KErr(`${fn}: este simulador não suporta ${fn}(). Use max()/min() ou sort + take.`);
       const src = args[0] && args[0].src;
       const def = { count: 'count_', countif: 'countif_', dcount: 'dcount_' + (src || ''), min: 'min_' + (src || ''), max: 'max_' + (src || ''), sum: 'sum_' + (src || ''), avg: 'avg_' + (src || ''), make_set: 'set_' + (src || ''), make_list: 'list_' + (src || ''), take_any: src || 'any_', any: src || 'any_' }[fn];
@@ -732,7 +794,7 @@
       return [...new Set(o)].sort().map(x => lead + x + (typeof suf === 'function' ? suf(x) : suf));
     };
     const line = before + lead;
-    if (!line.trim()) return pick(Object.keys(this.tables).concat(['search', 'help', '.show tables', 'submit', 'clear']), ' ');
+    if (!line.trim()) return pick(Object.keys(this.tables).concat(['search', 'union', 'help', 'submit', 'clear']), ' ');
     if (/\|\s*$/.test(line)) return pick(OPS, ' ');
     const t0 = /^\s*([\w$]+)/.exec(before);
     const tb = t0 && this.tables[t0[1]];

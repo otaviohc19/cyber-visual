@@ -175,7 +175,7 @@
     $('#ltOut').addEventListener('click', () => { if (!getSelection().toString()) inp.focus(); });
     print(`<span class="t-d">${{
       pwsh: 'PowerShell simulado de uma máquina Windows. Digite <b>Get-Help</b> (ou <b>help</b>) para ver os comandos. Os erros aparecem em inglês, como num sistema real.',
-      kql: 'Console de consultas KQL simulado, como no Microsoft Sentinel. Digite <b>.show tables</b> para ver as tabelas e <b>help</b> para os operadores. Os erros aparecem em inglês, como no produto real.'
+      kql: 'Console de consultas KQL simulado, como no Microsoft Sentinel. Digite <b>search * | distinct $table</b> para ver as tabelas e <b>help</b> para os operadores. Os erros aparecem em inglês, como no produto real.'
     }[lab.shell] || 'Terminal simulado de um servidor Linux. Digite <b>help</b> para ver os comandos. Os erros aparecem em inglês, como num sistema real.'}</span>`);
     if (cur.st.hist.length) print(`<span class="t-d">Progresso restaurado: ${cur.st.hist.length === 1 ? '1 comando anterior foi refeito' : cur.st.hist.length + ' comandos anteriores foram refeitos'} nesta máquina.</span>`);
     prompt(); side();

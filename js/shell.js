@@ -189,10 +189,12 @@
     end(null);
     return cmds.filter(c => c.words.length || c.redir.out || c.redir.err);
   };
-  /* Expande curingas sem aspas (ex.: /var/log/*.log). */
+  /* Expande o til e os curingas sem aspas (ex.: ~/revisao/*.http, /var/log/*.log). Como no bash, o ~ ou ~/ no
+     começo de uma palavra sem aspas vira a home antes do curinga, e o programa recebe o caminho já expandido. */
   P.expand = function (words) {
-    const out = [];
-    for (const { v, q } of words) {
+    const out = [], home = (this.users[this.user] || {}).home;
+    for (const w0 of words) {
+      const q = w0.q, v = !q && home ? w0.v.replace(/^~(?=\/|$)/, home) : w0.v;
       if (q || !/[*?]/.test(v)) { out.push(v); continue; }
       const a = v.startsWith('/') ? '' : null;
       const slash = v.lastIndexOf('/'), dirPart = slash >= 0 ? v.slice(0, slash) || '/' : '.', pat = v.slice(slash + 1);
@@ -299,7 +301,21 @@
   };
   const lines = s => (s === '' ? [] : s.replace(/\n$/, '').split('\n'));
   /* Regex básica do grep/sed (BRE) para JavaScript: \( \) \| \+ \? \{ \} são especiais; sem a barra, são literais. */
-  const bre = p => p.replace(/\\([|+?(){}])/g, '\u0000$1').replace(/([|+?(){}])/g, '\\$1').replace(/\u0000\\?/g, '');
+  /* Como no GNU grep: na BRE, $ só é âncora no fim do padrão (ou antes de \) e \|) e ^ só no começo (ou depois
+     de \( e \|); em outro lugar são caracteres comuns ('$_GET' acha o texto $_GET). Colchetes ficam como estão. */
+  const breAnchors = p => {
+    let o = '';
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i];
+      if (c === '\\') { o += c + (p[i + 1] || ''); i++; continue; }
+      if (c === '[') { let j = i + 1; if (p[j] === '^') j++; if (p[j] === ']') j++; while (j < p.length && p[j] !== ']') j++; o += p.slice(i, j + 1); i = j; continue; }
+      if (c === '$' && !(i === p.length - 1 || /^\\[)|]/.test(p.slice(i + 1, i + 3)))) { o += '\\$'; continue; }
+      if (c === '^' && !(i === 0 || /\\[(|]$/.test(p.slice(Math.max(0, i - 2), i)))) { o += '\\^'; continue; }
+      o += c;
+    }
+    return o;
+  };
+  const bre = p => breAnchors(p).replace(/\\([|+?(){}])/g, '\u0000$1').replace(/([|+?(){}])/g, '\\$1').replace(/\u0000\\?/g, '');
 
   P.c_help = function () {
     const H = Object.assign({}, HELP, this.cmds);

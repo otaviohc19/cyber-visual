@@ -29,7 +29,8 @@ function machine() {
       '/home/lia/t/helper': { elf: { str: ['UPX!', 'hello from elf'], pad: 512 }, ts: '2024-04-08 15:21:44.000000000' },
       '/home/lia/t/auth.log.2.gz': { gz: 'Nov 25 03:12:15 srv sshd[1]: Invalid user oracle from 198.51.100.61\nlinha com acentuação: ação\nNov 25 03:12:33 srv sshd[2]: Failed password for suporte from 198.51.100.61\n', ts: '2026-11-29 00:00:01.879004261' },
       '/home/lia/t/notas.txt': { c: 'primeira linha\n\tcom tab e espaço\nabc\nfim do arquivo\n', ts: { m: '2026-12-03 08:05:40.310992114', a: '2026-12-03 09:00:00.5' } },
-      '/home/lia/t/vazio.txt': { c: '', ts: '2026-12-01 10:00:00' }
+      '/home/lia/t/vazio.txt': { c: '', ts: '2026-12-01 10:00:00' },
+      '/home/lia/t/boleto.pdf': { c: '%PDF-1.7\n%\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n% Boleto (documento de exemplo)\n%%EOF\n', ts: '2026-11-30 10:00:00' }
     }
   });
 }
@@ -44,7 +45,7 @@ function mirror(sh, dir) {
     real('touch', ['-a', '-d', sh.exec(`stat -c %x ${name}`).out, p]);
   }
 }
-const FILES = ['amostra.exe', 'helper', 'auth.log.2.gz', 'notas.txt', 'vazio.txt'];
+const FILES = ['amostra.exe', 'helper', 'auth.log.2.gz', 'notas.txt', 'vazio.txt', 'boleto.pdf'];
 
 test.describe('comandos forenses iguais aos reais', () => {
   test.skip(({ isMobile }) => isMobile, 'só precisa rodar uma vez');
@@ -68,7 +69,7 @@ test.describe('comandos forenses iguais aos reais', () => {
       expect(sim(`${cmd} -c lista`)).toBe(real(cmd, ['-c', 'lista'], dir));
     });
   }
-  test('file reconhece PE, ELF, gzip e texto e alinha as colunas', () => {
+  test('file reconhece PE, ELF, gzip, PDF e texto e alinha as colunas', () => {
     test.skip(!has('file'), 'file não instalado');
     expect(sim(`file ${FILES.join(' ')}`)).toBe(real('file', FILES, dir));
     expect(sim('file amostra.exe')).toBe(real('file', ['amostra.exe'], dir));

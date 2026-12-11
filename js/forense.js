@@ -216,21 +216,33 @@
       if (!c || !/\{\{(md5|sha1|sha256):/.test(c)) return;
       this.node(p).c = c.replace(/^\n/, '').replace(/\{\{(md5|sha1|sha256):([^}]+)\}\}/g, (m, alg, q) => { const x = this.node(q); return x ? HASH[alg](bytesOf(x)) : m; });
     });
-    /* datas MAC: as do lab (ts) ou, sem elas, a data curta (mt); as pastas e arquivos padrão ficam numa data antiga */
+    /* datas MAC: as do lab (ts) ou, sem elas, a data curta (mt); as pastas e arquivos padrão ficam numa data antiga.
+       Birth (criação): a do lab (ts.b) ou, sem ela, a mais antiga das datas informadas, porque um arquivo não pode
+       nascer depois de ser lido ou mudado. Arquivo que já existia e foi alterado depois deve trazer ts.b.
+       Pasta sem ts.b nasceu no máximo junto com o arquivo mais antigo dentro dela: gravar um arquivo novo numa
+       pasta muda a mtime e a ctime dela, mas não a criação. */
     const DATE0 = this.root.mt, spec = Object.assign({}, cfg.dirs || {}, files);
     const rec = (path, n) => {
       const s = spec[path] && typeof spec[path] === 'object' ? spec[path].ts : null;
-      let ts;
+      let ts, bFixed = false;
       if (s) {
         const o = typeof s === 'string' ? { m: s } : s, m = parseTs(o.m);
-        ts = { m, a: o.a ? parseTs(o.a) : m, c: o.c ? parseTs(o.c) : m, b: o.b ? parseTs(o.b) : m };
-        ['m', 'a', 'c', 'b'].forEach(x => { ts['f' + x] = fracOf(o[x] || o.m); });
+        ts = { m, a: o.a ? parseTs(o.a) : m, c: o.c ? parseTs(o.c) : m };
+        ['m', 'a', 'c'].forEach(x => { ts['f' + x] = fracOf(o[x] || o.m); });
+        if (o.b) { ts.b = parseTs(o.b); ts.fb = fracOf(o.b); bFixed = true; }
+        else { const k = ['m', 'a', 'c'].reduce((x, y) => (ts[y] < ts[x] ? y : x), 'm'); ts.b = ts[k]; ts.fb = ts['f' + k]; }
       } else {
         const t = n.mt === DATE0 && !(spec[path] && spec[path].mt) ? this.fx.base + (seedOf(path) % 86400) / 7 : this.fxFromMt(n.mt, path);
         ts = { a: t, m: t, c: t, b: t };
       }
       n.mt = ts.mt = this.lsDate(ts.m); n.ts = ts;
-      if (n.t === 'd') Object.keys(n.ch).forEach(k => rec((path === '/' ? '' : path) + '/' + k, n.ch[k]));
+      if (n.t === 'd') {
+        Object.keys(n.ch).forEach(k => {
+          const ch = n.ch[k];
+          rec((path === '/' ? '' : path) + '/' + k, ch);
+          if (!bFixed && ch.ts.b < ts.b) { ts.b = ch.ts.b; ts.fb = ch.ts.fb; }
+        });
+      }
     };
     rec('/', this.root);
   });
@@ -338,12 +350,21 @@
     if (hasNul(n)) return 'data';
     return null;
   };
+  /* PDF como no file 5.45: a versão vem logo depois de "%PDF-" (até o primeiro espaço) e, se houver um "/Count",
+     o primeiro número depois dele vira a contagem de páginas ("PDF document, version 1.7, 0 page(s)") */
+  const pdfDesc = c => {
+    const m = /^%PDF-(\S*)/.exec(c || '');
+    if (!m) return null;
+    const i = c.indexOf('/Count'), pg = i < 0 ? null : /\d+/.exec(c.slice(i + 6));
+    return `PDF document, version ${m[1]}` + (pg ? `, ${pg[0]} page(s)` : '');
+  };
   P.c_file = function (a) {
     if (!this.fx) return file0.call(this, a);
     const out = [], list = a.filter(x => !/^-/.test(x)), W = Math.max(0, ...list.map(p => p.length + 1));
     list.forEach(p => {
       const w = this.walk(p), n = w.n;
-      const d = n && n.t === 'f' && n.bin && this.can(n, 4) ? describe(bytesOf(n), n) : file0.call(this, [p]).o.slice(p.length + 2);
+      const pdf = n && n.t === 'f' && !n.bin && this.can(n, 4) ? pdfDesc(n.c) : null;
+      const d = pdf || (n && n.t === 'f' && n.bin && this.can(n, 4) ? describe(bytesOf(n), n) : file0.call(this, [p]).o.slice(p.length + 2));
       /* com vários arquivos, o file alinha as descrições numa coluna */
       out.push(pad(p + ':', list.length > 1 ? W : 0) + ' ' + d);
     });
@@ -732,7 +753,7 @@
         while (is('id') && !['strings', 'condition'].includes(peek().v)) {
           const key = next().v; want('=');
           const v = next();
-          if (v.t === 'str') r.meta.push([key, `"${v.v}"`]); else if (v.t === 'num') r.meta.push([key, String(v.v)]);
+          if (v.t === 'str') r.meta.push([key, `"${yEsc(v.v)}"`]); else if (v.t === 'num') r.meta.push([key, String(v.v)]);
           else if (v.t === '-' && is('num')) r.meta.push([key, '-' + next().v]);
           else if (v.t === 'id' && (v.v === 'true' || v.v === 'false')) r.meta.push([key, v.v]);
           else { k--; E(`syntax error, unexpected ${desc(v)}`); }
@@ -865,8 +886,17 @@
     }
     return out;
   };
-  const yShow = (s, d) => (s.kind === 'hex' ? Array.from(d).map(ch => ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join(' ') :
-    Array.from(d).map(ch => { const v = ch.charCodeAt(0); return ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : ch === '\\' ? '\\\\' : v >= 32 && v < 127 ? ch : '\\x' + v.toString(16).toUpperCase().padStart(2, '0'); }).join(''));
+  /* como o cli/yara.c do yara 4.x: -s mostra string hexadecimal com print_hex_string (até 64 bytes e " ...") e
+     texto ou regex com print_string (32 a 126 como estão, inclusive a barra invertida; o resto vira \xHH) */
+  const yShow = (s, d) => (s.kind === 'hex' ? Array.from(d.slice(0, 64)).map(ch => ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join(' ') + (d.length > 64 ? ' ...' : '') :
+    Array.from(d).map(ch => { const v = ch.charCodeAt(0); return v >= 32 && v <= 126 ? ch : '\\x' + v.toString(16).toUpperCase().padStart(2, '0'); }).join(''));
+  /* -m: os textos do meta passam pelo print_escaped (\\, \" e \' com barra; \t \n \r...; o resto em octal \ooo) */
+  const yEsc = t => Array.from(unescape(encodeURIComponent(t))).map(ch => { /* bytes UTF-8 */
+    const v = ch.charCodeAt(0), ce = { 7: 'a', 8: 'b', 9: 't', 10: 'n', 11: 'v', 12: 'f', 13: 'r' }[v];
+    if (ch === '"' || ch === "'" || ch === '\\') return '\\' + ch;
+    if (v >= 127 || (v < 32 && !ce)) return '\\' + v.toString(8).padStart(3, '0');
+    return v < 32 ? '\\' + ce : ch;
+  }).join('');
   P.c_yara = function (a) {
     const fl = {}, args = [];
     const LONG = { '--print-strings': 's', '--recursive': 'r', '--print-tags': 'g', '--print-meta': 'm', '--negate': 'n', '--no-warnings': 'w', '--count': 'c' };
